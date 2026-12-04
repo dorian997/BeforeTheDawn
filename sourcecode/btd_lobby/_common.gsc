@@ -8,7 +8,7 @@
 //   btd_server_role     ""      = normal BTD server (default, nothing changes)
 //                       "lobby" = safe zone: no zombies, no damage, upgrades and queue
 //                       "game"  = match server: only accepts players sent by the lobby
-//   btd_server_id       id of this game server, must match an entry in btd_game_servers
+//   btd_server_id       id of this game server, set by the supervisor ("g<port>")
 //   btd_lobby_address   ip:port of the safe zone, game servers send players back there
 //   btd_data_dir        folder (inside fs_game) shared by all servers, default "btd_data"
 //   btd_ticket_time     seconds a match ticket stays valid, default 60

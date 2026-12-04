@@ -1,0 +1,158 @@
+// Safe zone lobby browser. All text comes from client dvars set by btd_lobby\_lobbies.gsc:
+//   ui_btd_lb0..7     lobby rows             ui_btd_lb_page   "Page 1/1"
+//   ui_btd_mt0..3     running match rows
+//   ui_btd_inlobby    "1" when the player is in a lobby, ui_btd_leader "1" for the leader
+//   ui_btd_my         lobby status line      ui_btd_members   member names
+// Buttons send script menu responses: open, close, create, leave, start, slots, allowjoin,
+// next, prev, join0..join7, match0..match3.
+#include "ui/menudef.h"
+
+#define BTD_LABEL( py, ptext, pcolor ) \
+		itemDef \
+		{ \
+			style WINDOW_STYLE_EMPTY \
+			textscale TEXTSIZE_SMALL \
+			rect 10 py 460 18 0 0 \
+			textalign ITEM_ALIGN_LEFT \
+			textaligny 14 \
+			textfont UI_FONT_NORMAL \
+			forecolor pcolor \
+			text ptext \
+			visible 1 \
+			decoration \
+		}
+
+#define BTD_TEXT( px, py, textexp, visexp ) \
+		itemDef \
+		{ \
+			style WINDOW_STYLE_EMPTY \
+			textscale TEXTSIZE_SMALL \
+			rect px py 460 18 0 0 \
+			textalign ITEM_ALIGN_LEFT \
+			textaligny 14 \
+			textfont UI_FONT_NORMAL \
+			forecolor 1 1 1 1 \
+			exp text( textexp ); \
+			visible when( visexp ); \
+			decoration \
+		}
+
+#define BTD_ROW( py, dvarname, response ) \
+		itemDef \
+		{ \
+			type ITEM_TYPE_BUTTON \
+			style WINDOW_STYLE_FILLED \
+			rect 10 py 460 18 0 0 \
+			backcolor 0.2 0.2 0.2 0.5 \
+			forecolor 1 1 1 1 \
+			textscale TEXTSIZE_SMALL \
+			textalign ITEM_ALIGN_LEFT \
+			textalignx 6 \
+			textaligny 14 \
+			textfont UI_FONT_NORMAL \
+			exp text( dvarString( dvarname ) ); \
+			visible when( dvarString( dvarname ) != "" ); \
+			action { scriptMenuResponse response; } \
+		}
+
+#define BTD_BUTTON( px, py, pw, ptext, visexp, response ) \
+		itemDef \
+		{ \
+			type ITEM_TYPE_BUTTON \
+			style WINDOW_STYLE_FILLED \
+			rect px py pw 20 0 0 \
+			backcolor 0.35 0.25 0.1 0.8 \
+			forecolor 1 1 1 1 \
+			textscale TEXTSIZE_SMALL \
+			textalign ITEM_ALIGN_CENTER \
+			textalignx 0 \
+			textaligny 15 \
+			textfont UI_FONT_NORMAL \
+			text ptext \
+			visible when( visexp ); \
+			action { scriptMenuResponse response; } \
+		}
+
+{
+	menuDef
+	{
+		name "btd_lobbies"
+		visible 0
+		fullscreen 0
+		rect 80 30 480 420 0 0
+		focusColor COLOR_FOCUSED
+		style WINDOW_STYLE_FILLED
+		border 1
+		popup
+		onOpen
+		{
+			scriptMenuResponse "open";
+		}
+		onClose
+		{
+			scriptMenuResponse "close";
+		}
+		onEsc
+		{
+			close self;
+		}
+
+		itemDef
+		{
+			name window
+			rect 0 0 480 420 0 0
+			style WINDOW_STYLE_FILLED
+			border 1
+			bordercolor .1 .1 .1 .1
+			backcolor 0 0 0 .7
+			visible 1
+			decoration
+		}
+
+		itemDef
+		{
+			name title
+			text "Lobbies"
+			style WINDOW_STYLE_EMPTY
+			textscale TEXTSIZE_DEFAULT
+			rect 10 4 300 24 0 0
+			textalign ITEM_ALIGN_LEFT
+			textaligny 20
+			textfont UI_FONT_NORMAL
+			forecolor 1 0.8 0.4 1
+			visible 1
+			decoration
+		}
+
+		// Your lobby
+		BTD_TEXT( 10, 32, "^3Your lobby: ^7" + dvarString( "ui_btd_my" ), dvarString( "ui_btd_inlobby" ) == "1" )
+		BTD_TEXT( 10, 50, dvarString( "ui_btd_members" ), dvarString( "ui_btd_inlobby" ) == "1" )
+		BTD_BUTTON( 10, 72, 110, "Start match", dvarString( "ui_btd_leader" ) == "1", "start" )
+		BTD_BUTTON( 126, 72, 110, "Change slots", dvarString( "ui_btd_leader" ) == "1", "slots" )
+		BTD_BUTTON( 242, 72, 110, "Join during match", dvarString( "ui_btd_leader" ) == "1", "allowjoin" )
+		BTD_BUTTON( 358, 72, 110, "Leave lobby", dvarString( "ui_btd_inlobby" ) == "1", "leave" )
+		BTD_TEXT( 10, 32, "You are not in a lobby. Join one below or create your own.", dvarString( "ui_btd_inlobby" ) != "1" )
+		BTD_BUTTON( 10, 72, 140, "Create lobby", dvarString( "ui_btd_inlobby" ) != "1", "create" )
+
+		// Open lobbies
+		BTD_LABEL( 104, "Open lobbies (click to join)", 1 0.8 0.4 1 )
+		BTD_ROW( 124, "ui_btd_lb0", "join0" )
+		BTD_ROW( 144, "ui_btd_lb1", "join1" )
+		BTD_ROW( 164, "ui_btd_lb2", "join2" )
+		BTD_ROW( 184, "ui_btd_lb3", "join3" )
+		BTD_ROW( 204, "ui_btd_lb4", "join4" )
+		BTD_ROW( 224, "ui_btd_lb5", "join5" )
+		BTD_ROW( 244, "ui_btd_lb6", "join6" )
+		BTD_ROW( 264, "ui_btd_lb7", "join7" )
+		BTD_BUTTON( 10, 288, 70, "< Prev", 1, "prev" )
+		BTD_TEXT( 200, 290, dvarString( "ui_btd_lb_page" ), 1 )
+		BTD_BUTTON( 400, 288, 70, "Next >", 1, "next" )
+
+		// Running matches
+		BTD_LABEL( 316, "Running matches (click to join, you play from the next wave)", 1 0.8 0.4 1 )
+		BTD_ROW( 336, "ui_btd_mt0", "match0" )
+		BTD_ROW( 356, "ui_btd_mt1", "match1" )
+		BTD_ROW( 376, "ui_btd_mt2", "match2" )
+		BTD_ROW( 396, "ui_btd_mt3", "match3" )
+	}
+}
