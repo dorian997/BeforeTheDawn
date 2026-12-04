@@ -32,7 +32,6 @@ main()
 	precacheString(&"Currency: ");
 	precacheString(&"Press ^3[{+activate}]^7 to open upgrades");
 	precacheString(&"Press ^3[{+activate}]^7 to open the trader shop");
-	precacheString(&"Press ^3[{+activate}]^7 to open the lobby browser");
 
 	btd_lobby\_lobbies::main();
 
@@ -382,7 +381,7 @@ gate_trigger()
 {
 	is_use = (self.classname == "trigger_use" || self.classname == "trigger_use_touch");
 	if(is_use)
-		self setHintString(&"Press ^3[{+activate}]^7 to open the lobby browser");
+		self setHintString("Press ^3[{+activate}]^7 to open the lobby list"); // plain string: a localized &"..." with spaces breaks developer mode
 
 	while(1)
 	{
