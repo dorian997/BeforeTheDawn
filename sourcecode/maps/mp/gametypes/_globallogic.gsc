@@ -5216,7 +5216,7 @@ Callback_PlayerKilled(eInflictor, attacker, iDamage, sMeansOfDeath, sWeapon, vDi
 	#/
 
 /////// Added By KiLL3R //////////
-	if(isDefined(eInflictor) && eInflictor.targetname == "zom")
+	if(isDefined(eInflictor) && isDefined(eInflictor.targetname) && eInflictor.targetname == "zom")
 	{
 		dokillcam = true;
 		if(lpattacknum < 0)
