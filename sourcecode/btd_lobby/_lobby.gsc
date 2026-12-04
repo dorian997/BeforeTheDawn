@@ -308,9 +308,9 @@ parse_servers()
 		s = spawnStruct();
 		s.id = parts[0];
 		s.address = parts[1];
-		s.size = 4;
+		s.slots = 4;
 		if(parts.size > 2 && int(parts[2]) > 0)
-			s.size = int(parts[2]);
+			s.slots = int(parts[2]);
 		s.queue = [];
 		s.state = "unknown";
 		s.players = 0;
@@ -407,7 +407,7 @@ toggle_queue(id)
 	self.btd_queue = id;
 	self.btd_queue_since = getTime();
 	s.queue[s.queue.size] = self;
-	self iPrintLnBold("You joined the queue for ^3" + id + " ^7(" + s.queue.size + "/" + s.size + ")");
+	self iPrintLnBold("You joined the queue for ^3" + id + " ^7(" + s.queue.size + "/" + s.slots + ")");
 }
 
 leave_queue()
@@ -498,7 +498,7 @@ dispatcher()
 				continue;
 
 			waited = (getTime() - s.queue[0].btd_queue_since) / 1000;
-			if(s.queue.size >= s.size || waited >= level.btd_queue_wait)
+			if(s.queue.size >= s.slots || waited >= level.btd_queue_wait)
 				send_group(s);
 		}
 	}
@@ -506,7 +506,7 @@ dispatcher()
 
 send_group(s)
 {
-	count = s.size;
+	count = s.slots;
 	if(s.queue.size < count)
 		count = s.queue.size;
 

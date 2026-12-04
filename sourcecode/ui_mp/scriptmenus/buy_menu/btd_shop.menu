@@ -9,7 +9,7 @@
 		name "btd_shop"
 		visible 0
 		fullscreen 0
-		rect 20 60 300 280
+		rect 20 60 300 280 0 0
 		focusColor 1 1 1 1
 		style WINDOW_STYLE_EMPTY
 		popup
@@ -30,7 +30,7 @@
 		itemDef
 		{
 			type ITEM_TYPE_BUTTON
-			rect 10 240 280 20
+			rect 10 240 280 20 0 0
 			style WINDOW_STYLE_FILLED
 			backcolor 0 0 0 0
 			forecolor 1 1 1 1

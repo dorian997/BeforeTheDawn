@@ -105,8 +105,8 @@ category_weapons(cat)
 show_page()
 {
 	list = category_weapons(self.btd_shop_cat);
-	size = level.btd_shop_page_size;
-	pages = int((list.size + size - 1) / size);
+	page_size = level.btd_shop_page_size;
+	pages = int((list.size + page_size - 1) / page_size);
 	if(pages < 1)
 		pages = 1;
 
@@ -118,9 +118,9 @@ show_page()
 	lvl = self btd_lobby\_progress::get_level();
 	self.btd_shop_slots = [];
 
-	for(i = 0; i < size; i++)
+	for(i = 0; i < page_size; i++)
 	{
-		index = self.btd_shop_page * size + i;
+		index = self.btd_shop_page * page_size + i;
 		text = "";
 		if(index < list.size)
 		{

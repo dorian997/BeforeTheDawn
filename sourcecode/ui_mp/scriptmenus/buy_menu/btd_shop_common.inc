@@ -4,7 +4,7 @@
 		itemDef \
 		{ \
 			type ITEM_TYPE_BUTTON \
-			rect 10 y 280 20 \
+			rect 10 y 280 20 0 0 \
 			style WINDOW_STYLE_FILLED \
 			backcolor 0 0 0 0 \
 			forecolor 1 1 1 1 \
@@ -24,7 +24,7 @@
 		itemDef \
 		{ \
 			style WINDOW_STYLE_EMPTY \
-			rect 10 y 280 20 \
+			rect 10 y 280 20 0 0 \
 			textscale scale \
 			textfont UI_FONT_NORMAL \
 			textalign ITEM_ALIGN_LEFT \
@@ -39,7 +39,7 @@
 #define BTD_SHOP_WINDOW( height ) \
 		itemDef \
 		{ \
-			rect 0 0 300 height \
+			rect 0 0 300 height 0 0 \
 			style WINDOW_STYLE_FILLED \
 			border 1 \
 			bordercolor .1 .1 .1 .3 \

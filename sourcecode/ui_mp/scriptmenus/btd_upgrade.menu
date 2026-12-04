@@ -17,7 +17,7 @@
 		{ \
 			style WINDOW_STYLE_EMPTY \
 			textscale TEXTSIZE_SMALL \
-			rect 10 y 280 20 \
+			rect 10 y 280 20 0 0 \
 			textalign ITEM_ALIGN_LEFT \
 			textfont UI_FONT_NORMAL \
 			forecolor 1 1 1 1 \
@@ -36,7 +36,7 @@
 		name "btd_upgrade"
 		visible 0
 		fullscreen 0
-		rect 0 0 300 340
+		rect 0 0 300 340 0 0
 		focusColor COLOR_FOCUSED
 		style WINDOW_STYLE_FILLED
 		border 1
@@ -45,7 +45,7 @@
 		itemDef
 		{
 			name window
-			rect 0 -20 300 380
+			rect 0 -20 300 380 0 0
 			style WINDOW_STYLE_FILLED
 			border 1
 			bordercolor .1 .1 .1 .1
@@ -61,7 +61,7 @@
 			text "Upgrade Bench"
 			style WINDOW_STYLE_EMPTY
 			textscale TEXTSIZE_DEFAULT
-			rect 10 0 280 24
+			rect 10 0 280 24 0 0
 			textalign ITEM_ALIGN_LEFT
 			textfont UI_FONT_NORMAL
 			forecolor 1 0.8 0.4 1

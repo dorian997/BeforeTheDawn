@@ -11,7 +11,7 @@
 		name "btd_shop_items"
 		visible 0
 		fullscreen 0
-		rect 20 60 300 330
+		rect 20 60 300 330 0 0
 		focusColor 1 1 1 1
 		style WINDOW_STYLE_EMPTY
 		popup
