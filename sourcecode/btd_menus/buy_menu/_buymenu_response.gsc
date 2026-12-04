@@ -595,7 +595,7 @@ makehud()
 
 	self.moneyhud = newClientHudElem(self);
 	self.moneyhud.x = 40;
-	self.moneyhud.y = 415;
+	self.moneyhud.y = 440; // below the health bar
 	self.moneyhud.alignX = "left";
 	self.moneyhud.alignY = "middle";
 	self.moneyhud.horzAlign = "left";
@@ -609,7 +609,7 @@ makehud()
 
 	self.money_num = newClientHudElem(self);
 	self.money_num.x = 90;
-	self.money_num.y = 415;
+	self.money_num.y = 440;
 	self.money_num.alignX = "left";
 	self.money_num.alignY = "middle";
 	self.money_num.horzAlign = "left";

@@ -186,7 +186,7 @@ create_hud()
 {
 	self.btd_currency_hud = newClientHudElem(self);
 	self.btd_currency_hud.x = 40;
-	self.btd_currency_hud.y = 395;
+	self.btd_currency_hud.y = 455;
 	self.btd_currency_hud.alignX = "left";
 	self.btd_currency_hud.alignY = "middle";
 	self.btd_currency_hud.horzAlign = "left";
@@ -198,7 +198,7 @@ create_hud()
 
 	self.btd_queue_hud = newClientHudElem(self);
 	self.btd_queue_hud.x = 40;
-	self.btd_queue_hud.y = 375;
+	self.btd_queue_hud.y = 380;
 	self.btd_queue_hud.alignX = "left";
 	self.btd_queue_hud.alignY = "middle";
 	self.btd_queue_hud.horzAlign = "left";
