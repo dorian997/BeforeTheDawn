@@ -2,16 +2,21 @@
 // File Name  : _match_settings.gsc
 // File Info  : Safe zone: match settings the lobby leader picks before the match starts.
 //              They go into the lobby's request file as set_<dvar>=<value>; the supervisor
-//              passes the allowed ones to the game server as +set on its command line, and
-//              restarts the (still empty) game server when they change.
+//              passes the allowed ones to the game server as +set on its command line when
+//              it starts the server (Start match). They are locked from then on.
 //
 //              Rewards: currency and XP on the game server are multiplied by btd_reward_pct.
 //              It comes from the difficulty tier the settings really reach: the highest preset
 //              whose zombie health, damage and speed are all at or below the chosen values.
 //              Picking "Hard" and then lowering zombie health therefore lowers the reward.
 //
-// Dvars: btd_match_maps  maps the leader can pick, separated by spaces ("" = no map choice,
-//                        the supervisor's default_map is used)
+// Dvars: btd_match_maps        maps the leader can pick, separated by spaces ("" = all stock
+//                              CoD4 multiplayer maps)
+//        btd_match_maps_extra  maps added after that list, e.g. custom maps: "mp_pval mp_btd_maze"
+//        btd_match_map_names   display names for maps that are not stock, as map:Name pairs
+//                              separated by commas: "mp_pval:Pavlov,mp_btd_maze:BTD Maze"
+//        Custom maps must be on the game servers, and players need them too (usermaps folder
+//        or download through sv_wwwBaseURL).
 //================================================================================================
 
 init()
@@ -39,10 +44,83 @@ init()
 	add_difficulty("Hard",      300, 10, 9,  150);
 	add_difficulty("Nightmare", 600, 20, 10, 200);
 
+	// Stock maps in the order the -/+ buttons step through them (by display name).
+	level.btd_map_names = [];
+	level.btd_stock_maps = [];
+	add_map_name("mp_convoy", "Ambush");
+	add_map_name("mp_backlot", "Backlot");
+	add_map_name("mp_bloc", "Bloc");
+	add_map_name("mp_bog", "Bog");
+	add_map_name("mp_broadcast", "Broadcast");
+	add_map_name("mp_carentan", "Chinatown");
+	add_map_name("mp_countdown", "Countdown");
+	add_map_name("mp_crash", "Crash");
+	add_map_name("mp_creek", "Creek");
+	add_map_name("mp_crossfire", "Crossfire");
+	add_map_name("mp_citystreets", "District");
+	add_map_name("mp_farm", "Downpour");
+	add_map_name("mp_killhouse", "Killhouse");
+	add_map_name("mp_overgrown", "Overgrown");
+	add_map_name("mp_pipeline", "Pipeline");
+	add_map_name("mp_shipment", "Shipment");
+	add_map_name("mp_showdown", "Showdown");
+	add_map_name("mp_strike", "Strike");
+	add_map_name("mp_vacant", "Vacant");
+	add_map_name("mp_cargoship", "Wet Work");
+	add_map_name("mp_crash_snow", "Winter Crash");
+
 	level.btd_maps = strTok(getdvar("btd_match_maps"), " ");
+	if(!level.btd_maps.size)
+		level.btd_maps = level.btd_stock_maps;
+	extra = strTok(getdvar("btd_match_maps_extra"), " ");
+	for(m = 0; m < extra.size; m++)
+		level.btd_maps[level.btd_maps.size] = extra[m];
+
+	pairs = strTok(getdvar("btd_match_map_names"), ",");
+	for(m = 0; m < pairs.size; m++)
+	{
+		kv = strTok(pairs[m], ":");
+		if(kv.size == 2)
+			level.btd_map_names[trim(kv[0])] = trim(kv[1]);
+	}
+
 	i = setting_index("map");
 	level.btd_ms[i].max = level.btd_maps.size - 1;
+	level.btd_ms[i].def = 0;
+	for(m = 0; m < level.btd_maps.size; m++)
+	{
+		if(level.btd_maps[m] == "mp_crash")
+			level.btd_ms[i].def = m;
+	}
 }
+
+add_map_name(map, name)
+{
+	level.btd_map_names[map] = name;
+	level.btd_stock_maps[level.btd_stock_maps.size] = map;
+}
+
+// Drops spaces at both ends.
+trim(text)
+{
+	first = 0;
+	last = text.size - 1;
+	while(first <= last && text[first] == " ")
+		first++;
+	while(last >= first && text[last] == " ")
+		last--;
+	if(first > last)
+		return "";
+	return getSubStr(text, first, last + 1);
+}
+
+map_name(map)
+{
+	if(isDefined(level.btd_map_names[map]))
+		return level.btd_map_names[map];
+	return map;
+}
+
 
 add_setting(id, label, dvar, type, min, max, step, def)
 {
@@ -179,7 +257,7 @@ value_text(values, index)
 	{
 		if(!level.btd_maps.size)
 			return "";
-		return level.btd_maps[v];
+		return map_name(level.btd_maps[v]);
 	}
 	if(s.type == "bool")
 	{
@@ -204,7 +282,10 @@ row_text(values, index)
 // Short line for the lobby browser, e.g. "Hard, 20 waves".
 summary(values)
 {
-	return level.btd_diff[get_value(values, "difficulty")].name + ", " + get_value(values, "waves") + " waves";
+	text = level.btd_diff[get_value(values, "difficulty")].name + ", " + get_value(values, "waves") + " waves";
+	if(level.btd_maps.size)
+		text = map_name(level.btd_maps[get_value(values, "map")]) + ", " + text;
+	return text;
 }
 
 // Adds the settings to a request file's data.
