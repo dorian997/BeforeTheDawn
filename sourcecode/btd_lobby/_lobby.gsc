@@ -30,8 +30,6 @@ main()
 	precacheShader("compass_objpoint_satallite");
 	level.btd_next_objective = 0;
 	precacheString(&"Currency: ");
-	precacheString(&"Press ^3[{+activate}]^7 to open upgrades");
-	precacheString(&"Press ^3[{+activate}]^7 to open the trader shop");
 
 	btd_lobby\_lobbies::main();
 
@@ -262,14 +260,22 @@ trader_loop(origin)
 			if(!isDefined(p.btd_near_trader))
 			{
 				p.btd_near_trader = true;
-				p iPrintLn(&"Press ^3[{+activate}]^7 to open the trader shop");
+				p iPrintLn("Press ^3F^7 to open the trader shop");
 			}
 
-			if(!p useButtonPressed() || isDefined(p.btd_use_cooldown))
+			// Open only on a fresh press (rising edge). While a menu is open the key release can be
+			// swallowed, so a held/stuck key would re-send openMenu and toggle the window shut.
+			if(!p useButtonPressed())
+			{
+				p.btd_use_held = undefined;
+				continue;
+			}
+			if(isDefined(p.btd_use_held) || isDefined(p.btd_use_cooldown))
 				continue;
 
+			p.btd_use_held = true;
 			p thread use_cooldown();
-			logPrint("BTD lobby: " + p.name + " opened the trader shop\n");
+			logPrint("BTD lobby: " + p.name + " opened the trader shop (t=" + getTime() + ")\n");
 			p btd_menus\buy_menu\_shop::open_shop();
 		}
 	}
@@ -324,7 +330,7 @@ upgrade_trigger()
 {
 	is_use = (self.classname == "trigger_use" || self.classname == "trigger_use_touch");
 	if(is_use)
-		self setHintString(&"Press ^3[{+activate}]^7 to open upgrades");
+		self setHintString("Press ^3F^7 to open upgrades");
 
 	while(1)
 	{
@@ -381,7 +387,7 @@ gate_trigger()
 {
 	is_use = (self.classname == "trigger_use" || self.classname == "trigger_use_touch");
 	if(is_use)
-		self setHintString("Press ^3[{+activate}]^7 to open the lobby list"); // plain string: a localized &"..." with spaces breaks developer mode
+		self setHintString("Press ^3F^7 to open the lobby list"); // plain string, see trader_loop
 
 	while(1)
 	{
