@@ -11,7 +11,9 @@ main()
 	precacheShader("waypoint_trader");
 	
 	game["menu_buymenu"] = "buymenu";
-	precacheMenu(game["menu_buymenu"]);
+	// The safe zone uses btd_shop instead; it can't afford the old menus (CoD4 allows 32).
+	if(!btd_lobby\_common::is_lobby())
+		precacheMenu(game["menu_buymenu"]);
 
 	traderspawn = gettraderspawn();
 

@@ -7,12 +7,16 @@ init()
 	game["menu_LMG"] = "lmgmenu";
 	game["menu_pistol"] = "pistol";
 	game["menu_SMG"] = "SMG";
-	precacheMenu(game["menu_shotgun"]);
-	precacheMenu(game["menu_assault"]);
-	precacheMenu(game["menu_LMG"]);
-	precachemenu(game["menu_pistol"]);
-	precachemenu(game["menu_sniperb"]);
-	precachemenu(game["menu_SMG"]);
+	// Old buy menus: not used in the safe zone (btd_shop), and CoD4 allows only 32 precached menus.
+	if(!btd_lobby\_common::is_lobby())
+	{
+		precacheMenu(game["menu_shotgun"]);
+		precacheMenu(game["menu_assault"]);
+		precacheMenu(game["menu_LMG"]);
+		precachemenu(game["menu_pistol"]);
+		precachemenu(game["menu_sniperb"]);
+		precachemenu(game["menu_SMG"]);
+	}
 	precacheString(&"^9Money:");
 
 	if(getdvar("btd_secondary_weap") == "")
