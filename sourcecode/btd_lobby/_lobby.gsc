@@ -293,6 +293,26 @@ trader_loop(origin)
 	}
 }
 
+// Waypoint icon visible through walls, plus an icon on the minimap / compass, so players can
+// find the trader, bench and gates. compass_shader is the minimap icon.
+add_marker(origin, compass_shader)
+{
+	if(level.btd_next_objective < 16)	// the engine has 16 objective slots
+	{
+		objective_add(level.btd_next_objective, "active", origin, compass_shader);
+		level.btd_next_objective++;
+	}
+
+	marker = newHudElem();
+	marker.x = origin[0];
+	marker.y = origin[1];
+	marker.z = origin[2];
+	marker.alpha = 0.8;
+	marker.archived = true;
+	marker setShader("waypoint_trader", 8, 8);
+	marker setWayPoint(true, "waypoint_trader");
+}
+
 //================================================================================================
 // Upgrade bench
 //================================================================================================
