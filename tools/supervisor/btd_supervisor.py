@@ -54,6 +54,8 @@ import subprocess
 import sys
 import time
 
+import btd_maps
+
 DEFAULTS = {
     # Folder that holds requests/, assign/ and servers/. Must be the same folder the
     # servers use: <fs_homepath>/<fs_game>/<btd_data_dir>
@@ -105,6 +107,9 @@ DEFAULTS = {
     "allowed_maps": [],
     # Seconds to wait before starting a new server for a request whose server failed.
     "retry_delay": 15,
+    # Custom maps from GameBanana (map browser in the safe zone), see btd_maps.py for all keys.
+    # {"enabled": false} turns it off.
+    "maps": {},
 }
 
 
@@ -161,7 +166,7 @@ class GameServer:
 
 
 class Supervisor:
-    def __init__(self, config, popen=subprocess.Popen, clock=time.monotonic):
+    def __init__(self, config, popen=subprocess.Popen, clock=time.monotonic, map_threads=True):
         self.cfg = dict(DEFAULTS)
         self.cfg.update(config)
         self.popen = popen
@@ -176,6 +181,12 @@ class Supervisor:
         self.servers_dir = os.path.join(self.cfg["data_dir"], "servers")
         for d in (self.requests_dir, self.assign_dir, self.servers_dir):
             os.makedirs(d, exist_ok=True)
+
+        self.maps = None
+        if self.cfg["maps"].get("enabled", True):
+            self.maps = btd_maps.MapManager(self.cfg["maps"], self.cfg["data_dir"], self.cfg["server_dir"],
+                                            log=logging.getLogger("btd_maps"), test_loader=self.test_load_map,
+                                            threaded=map_threads)
 
     # ---------------------------------------------------------------- files
 
@@ -233,7 +244,8 @@ class Supervisor:
         game_map = request.get("map", "")
         allowed_maps = self.cfg["allowed_maps"]
         valid_name = game_map != "" and all(c.isalnum() or c == "_" for c in game_map)
-        if not valid_name or (allowed_maps and game_map not in allowed_maps):
+        installed = self.maps.installed_maps() if self.maps else []
+        if not valid_name or (allowed_maps and game_map not in allowed_maps and game_map not in installed):
             if game_map:
                 self.log.warning("ignoring map %r", game_map)
             game_map = self.cfg["default_map"]
@@ -295,6 +307,38 @@ class Supervisor:
         server.last_busy = self.clock()
         self.servers[server_id] = server
         return server
+
+    def test_load_map(self, map_name):
+        """Starts a throw-away game server with a newly installed map and waits for its first
+        heartbeat. Runs in the map download thread. Returns (ok, message)."""
+        port = self.cfg["maps"].get("test_port", btd_maps.MAP_DEFAULTS["test_port"])
+        timeout = self.cfg["maps"].get("test_timeout", btd_maps.MAP_DEFAULTS["test_timeout"])
+        cmd = self.build_command(port, "maptest", map_name, [])
+        status = self.status_path("maptest")
+        remove_file(status)
+        self.log.info("test loading %s on port %d", map_name, port)
+        try:
+            process = self.popen(cmd, cwd=self.cfg["server_dir"], stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError as e:
+            return False, "could not start the test server"
+        try:
+            deadline = time.monotonic() + timeout
+            while time.monotonic() < deadline:
+                if process.poll() is not None:
+                    return False, "server stopped"
+                if os.path.exists(status):
+                    return True, ""
+                time.sleep(1)
+            return False, "no heartbeat in %ds" % timeout
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+            remove_file(status)
 
     def stop_server(self, server, why):
         self.log.info("stopping %s (%s)", server.server_id, why)
@@ -380,6 +424,12 @@ class Supervisor:
                 self.stop_server(server, "idle for %ds" % self.cfg["idle_timeout"])
 
         self.write_running()
+
+        if self.maps:
+            try:
+                self.maps.tick()
+            except OSError as e:
+                self.log.error("map downloads: %s", e)
 
     def write_running(self):
         running = ",".join(sorted(self.servers))

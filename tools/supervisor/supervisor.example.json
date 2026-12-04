@@ -83,5 +83,21 @@
       200
     ]
   },
-  "allowed_maps": []
+  "allowed_maps": [],
+  "maps": {
+    "enabled": true,
+    "category": 5692,
+    "catalog_refresh": 3600,
+    "usermaps_dir": "/home/cod4/server/usermaps",
+    "max_download_mb": 300,
+    "max_unpacked_mb": 1024,
+    "max_files": 200,
+    "max_ratio": 100,
+    "clamav": "auto",
+    "test_load": true,
+    "test_port": 28999,
+    "test_timeout": 120,
+    "retry_failed_after": 3600,
+    "sevenzip": "7z"
+  }
 }
