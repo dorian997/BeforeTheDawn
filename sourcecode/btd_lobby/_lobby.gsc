@@ -238,12 +238,38 @@ setup_trader()
 		return;
 	}
 
-	trader = spawn("script_model", pos.origin);
+	// Put the trader on the floor, like the normal trader does.
+	origin = pos.origin;
+	trace = bulletTrace(pos.origin + (0, 0, 40), pos.origin - (0, 0, 300), false, undefined);
+	if(trace["fraction"] < 1)
+		origin = trace["position"];
+
+	trader = spawn("script_model", origin + (0, 0, 2));
 	trader.angles = pos.angles;
 	trader setModel("body_trader");
-	trader.trigger = spawn("trigger_radius", trader.origin, 0, 120, 120);
-	trader.trigger thread btd_general\_trader::traderdrop();
-	add_marker(trader.origin + (0, 0, 80), "waypoint_trader");
+
+	// Same kind of trigger as the upgrade bench (that one works), a bit bigger so it's easy to hit.
+	trader.trigger = spawn("trigger_radius", origin - (0, 0, 20), 0, 130, 160);
+	trader.trigger thread trader_trigger();
+	add_marker(origin + (0, 0, 80), "waypoint_trader");
+
+	println("BTD lobby: trader at " + int(origin[0]) + " " + int(origin[1]) + " " + int(origin[2]));
+}
+
+trader_trigger()
+{
+	while(1)
+	{
+		self waittill("trigger", player);
+		if(!isPlayer(player) || isDefined(player.btd_use_cooldown))
+			continue;
+		if(!player useButtonPressed())
+			continue;
+
+		player thread use_cooldown();
+		println("BTD lobby: " + player.name + " opened the trader shop");
+		player btd_menus\buy_menu\_shop::open_shop();
+	}
 }
 
 // Waypoint icon visible through walls, plus an icon on the minimap / compass, so players can
