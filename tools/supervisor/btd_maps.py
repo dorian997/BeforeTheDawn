@@ -48,6 +48,8 @@ import urllib.parse
 import urllib.request
 import zipfile
 
+import btd_thumbs
+
 MAP_DEFAULTS = {
     "enabled": True,
     "category": 5692,
@@ -66,6 +68,9 @@ MAP_DEFAULTS = {
     "test_timeout": 120,
     "retry_failed_after": 3600,     # a failed map can be requested again after this many seconds
     "sevenzip": "7z",               # needed for .rar and .7z archives (apt install p7zip-full / 7-zip)
+    "thumbs": True,                 # preview pictures for the map browser (test: 2 slots)
+    "thumbs_iwd": "",               # "" = <server_dir>/mods/btd/zz_btd_thumbs.iwd
+    "thumbs_refresh": 86400,        # rebuild the pictures at most once a day
 }
 
 STOCK_MAPS = {
@@ -142,6 +147,7 @@ class MapManager:
         for d in (self.dir, self.requests_dir, self.incoming_dir):
             os.makedirs(d, exist_ok=True)
         self.usermaps = self.cfg["usermaps_dir"] or os.path.join(server_dir, "usermaps")
+        self.thumbs_iwd = self.cfg["thumbs_iwd"] or os.path.join(server_dir, "mods", "btd", "zz_btd_thumbs.iwd")
 
         self.lock = threading.Lock()
         self.status = {}            # gb id (str) -> (state, map, message, clock time)
@@ -170,6 +176,7 @@ class MapManager:
 
     def refresh_catalog(self):
         entries = []
+        previews = {}
         page = 1
         while len(entries) < self.cfg["catalog_max"]:
             data = self.api_get("Mod/Index", {
@@ -182,6 +189,7 @@ class MapManager:
                     continue
                 author = (r.get("_aSubmitter") or {}).get("_sName", "")
                 entries.append((gb_id, clean_text(r.get("_sName"), 40), clean_text(author, 24)))
+                previews[gb_id] = btd_thumbs.preview_url(r)
             meta = data.get("_aMetadata") or {}
             if not records or meta.get("_bIsComplete"):
                 break
@@ -198,6 +206,52 @@ class MapManager:
             out["author%d" % i] = author
         write_kv(os.path.join(self.dir, "catalog.txt"), out)
         self.log.info("GameBanana list: %d maps", len(entries))
+        if self.cfg["thumbs"]:
+            try:
+                self.refresh_thumbs([e[0] for e in entries], previews)
+            except Exception as e:
+                self.log.warning("could not build map pictures: %s", e)
+
+    def refresh_thumbs(self, ids, previews):
+        """Fills the picture slots with the first maps of the list that have a preview.
+        Writes maps/thumbs.txt (gb<id>=<material>), which the safe zone reads at map start,
+        when it also loads the new iwd."""
+        path = os.path.join(self.dir, "thumbs.txt")
+        try:
+            age = self.clock() - os.path.getmtime(self.thumbs_iwd)
+            if os.path.exists(path) and age < self.cfg["thumbs_refresh"]:
+                return
+        except OSError:
+            pass
+        pictures, mapping = {}, {}
+        for gb_id in ids:
+            if len(pictures) == len(btd_thumbs.SLOTS):
+                break
+            url = previews.get(gb_id, "")
+            if not url:
+                continue
+            try:
+                check_url(url)
+                with self.http_open(url, timeout=30) as resp:
+                    check_url(getattr(resp, "geturl", lambda: url)())
+                    data = resp.read(2 * 1024 * 1024 + 1)
+                if len(data) > 2 * 1024 * 1024:
+                    continue
+                slot = btd_thumbs.SLOTS[len(pictures)]
+                rgba = btd_thumbs.picture_to_rgba(data)
+                if rgba is None:    # no Pillow: test pattern, so the mechanism can still be checked
+                    rgba = btd_thumbs.test_pattern(len(pictures))
+                pictures[slot] = rgba
+                mapping["gb" + gb_id] = slot
+            except Exception as e:
+                self.log.info("no picture for GameBanana %s: %s", gb_id, e)
+        if not pictures:
+            return
+        os.makedirs(os.path.dirname(self.thumbs_iwd), exist_ok=True)
+        btd_thumbs.build_iwd(self.thumbs_iwd, pictures)
+        write_kv(path, mapping)
+        self.log.info("map pictures: %d written to %s (players get them after the safe zone's next map start)",
+                      len(pictures), self.thumbs_iwd)
 
     def _catalog_thread(self):
         try:
