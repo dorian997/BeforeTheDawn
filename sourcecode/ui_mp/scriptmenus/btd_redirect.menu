@@ -1,0 +1,23 @@
+// Safe zone redirect. The server sets the client dvar ui_btd_target to "connect ip:port" and then
+// opens this menu; onOpen runs that command on the client and closes the menu.
+#include "ui/menudef.h"
+
+{
+	menuDef
+	{
+		name "btd_redirect"
+		rect 0 0 640 480
+		fullscreen 0
+		visible 0
+		style WINDOW_STYLE_EMPTY
+		onOpen
+		{
+			exec "vstr ui_btd_target";
+			close btd_redirect;
+		}
+		onEsc
+		{
+			close btd_redirect;
+		}
+	}
+}
