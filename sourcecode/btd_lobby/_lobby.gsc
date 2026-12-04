@@ -280,11 +280,19 @@ trader_loop(origin)
 				p iPrintLn("Press ^3F^7 to open the trader shop");
 			}
 
-			if(!p useButtonPressed() || isDefined(p.btd_use_cooldown))
+			// Open only on a fresh press (rising edge). While a menu is open the key release can be
+			// swallowed, so a held/stuck key would re-send openMenu and toggle the window shut.
+			if(!p useButtonPressed())
+			{
+				p.btd_use_held = undefined;
+				continue;
+			}
+			if(isDefined(p.btd_use_held) || isDefined(p.btd_use_cooldown))
 				continue;
 
+			p.btd_use_held = true;
 			p thread use_cooldown();
-			logPrint("BTD lobby: " + p.name + " opened the trader shop\n");
+			logPrint("BTD lobby: " + p.name + " opened the trader shop (t=" + getTime() + ")\n");
 			p btd_menus\buy_menu\_shop::open_shop();
 		}
 	}
