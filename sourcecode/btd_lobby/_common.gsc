@@ -19,6 +19,8 @@
 // Called once from _globallogic at gametype start, before any wait (precache happens here).
 init()
 {
+	btd_lobby\_progress::setup(); // XP settings and money per kill, used on every server
+
 	role = tolower(getdvar("btd_server_role"));
 	if(role != "lobby" && role != "game")
 		role = "";

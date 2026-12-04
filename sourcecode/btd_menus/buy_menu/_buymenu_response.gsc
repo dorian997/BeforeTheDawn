@@ -30,6 +30,8 @@ init()
 	if(getDvar("btd_wallstreet")== "")
 		setDvar("btd_wallstreet",1);
 		
+	btd_menus\buy_menu\_shop::init(); // new shop with levels, see _weapon_table.gsc
+
 	thread onPlayerConnect();
 }
 

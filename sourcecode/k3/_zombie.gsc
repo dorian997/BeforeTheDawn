@@ -337,6 +337,7 @@ dmg(health)
 //		attacker iPrintlnBold("^7You killed a ^1Zombie!");
 
 		attacker thread maps\mp\gametypes\_rank::giveRankXP("kill", 20);
+		attacker btd_lobby\_progress::on_zombie_kill(); // money + server-side XP
 		attacker.score += 20;
 		attacker.pers["score"] = attacker.score;
 		attacker.kills++;
@@ -354,6 +355,7 @@ dmg(health)
 				continue;
 
 			self.attackers[i] thread maps\mp\gametypes\_rank::giveRankXP("assist", 10);
+			self.attackers[i] btd_lobby\_progress::on_zombie_assist();
 			self.attackers[i].score += 10;
 			self.attackers[i].pers["score"] = self.attackers[i].score;
 			self.attackers[i].assists++;

@@ -161,6 +161,7 @@ playerConnected()
 	}
 
 	self create_hud();
+	self btd_lobby\_progress::create_level_hud();
 	self update_upgrade_dvars();
 	self thread onMenuResponse();
 

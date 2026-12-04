@@ -1,0 +1,129 @@
+//================================================================================================
+// File Name  : _weapon_table.gsc
+// File Info  : Every weapon the shop sells: weapon file, name in the menu, category, price and the
+//              level that unlocks it. Edit this list to change prices or unlocks; the order inside
+//              a category is the order in the menu. Categories: pistol, smg, shotgun, assault, lmg,
+//              sniper, launcher. All weapons here are stock CoD4 weapon files from weapons/mp.
+//================================================================================================
+
+build()
+{
+	level.btd_weapons = [];
+
+	// pistol
+	add("beretta_mp", "Beretta M9", "pistol", 200, 1);
+	add("usp_mp", "USP .45", "pistol", 200, 1);
+	add("colt45_mp", "M1911 .45", "pistol", 250, 2);
+	add("beretta_silencer_mp", "Beretta M9 Silenced", "pistol", 350, 6);
+	add("usp_silencer_mp", "USP .45 Silenced", "pistol", 500, 11);
+	add("deserteagle_mp", "Desert Eagle", "pistol", 650, 18);
+	add("colt45_silencer_mp", "M1911 .45 Silenced", "pistol", 850, 26);
+	add("deserteaglegold_mp", "Gold Desert Eagle", "pistol", 2700, 100);
+
+	// smg
+	add("mp5_mp", "MP5", "smg", 500, 1);
+	add("skorpion_mp", "Skorpion", "smg", 600, 3);
+	add("uzi_mp", "Mini-Uzi", "smg", 600, 5);
+	add("mp5_reflex_mp", "MP5 Red Dot", "smg", 700, 7);
+	add("ak74u_mp", "AK-74u", "smg", 700, 8);
+	add("skorpion_reflex_mp", "Skorpion Red Dot", "smg", 800, 12);
+	add("uzi_reflex_mp", "Mini-Uzi Red Dot", "smg", 850, 14);
+	add("p90_mp", "P90", "smg", 900, 17);
+	add("mp5_silencer_mp", "MP5 Silenced", "smg", 1050, 22);
+	add("ak74u_reflex_mp", "AK-74u Red Dot", "smg", 1100, 25);
+	add("skorpion_silencer_mp", "Skorpion Silenced", "smg", 1300, 31);
+	add("uzi_silencer_mp", "Mini-Uzi Silenced", "smg", 1350, 34);
+	add("p90_reflex_mp", "P90 Red Dot", "smg", 1400, 36);
+	add("mp5_acog_mp", "MP5 ACOG", "smg", 1500, 41);
+	add("ak74u_silencer_mp", "AK-74u Silenced", "smg", 1600, 44);
+	add("skorpion_acog_mp", "Skorpion ACOG", "smg", 1700, 47);
+	add("uzi_acog_mp", "Mini-Uzi ACOG", "smg", 1800, 53);
+	add("p90_silencer_mp", "P90 Silenced", "smg", 1900, 56);
+	add("ak74u_acog_mp", "AK-74u ACOG", "smg", 2000, 61);
+	add("p90_acog_mp", "P90 ACOG", "smg", 2200, 67);
+
+	// assault
+	add("m16_mp", "M16A4", "assault", 1000, 9);
+	add("m4_mp", "M4 Carbine", "assault", 1100, 13);
+	add("mp44_mp", "MP44", "assault", 1200, 16);
+	add("ak47_mp", "AK-47", "assault", 1300, 21);
+	add("m16_reflex_mp", "M16A4 Red Dot", "assault", 1400, 23);
+	add("g3_mp", "G3", "assault", 1500, 27);
+	add("m4_reflex_mp", "M4 Carbine Red Dot", "assault", 1500, 29);
+	add("g36c_mp", "G36C", "assault", 1600, 32);
+	add("ak47_reflex_mp", "AK-47 Red Dot", "assault", 1700, 35);
+	add("m14_mp", "M14", "assault", 1700, 37);
+	add("m16_silencer_mp", "M16A4 Silenced", "assault", 1800, 40);
+	add("g3_reflex_mp", "G3 Red Dot", "assault", 1900, 43);
+	add("m4_silencer_mp", "M4 Carbine Silenced", "assault", 1950, 46);
+	add("g36c_reflex_mp", "G36C Red Dot", "assault", 2000, 48);
+	add("ak47_silencer_mp", "AK-47 Silenced", "assault", 2100, 52);
+	add("m14_reflex_mp", "M14 Red Dot", "assault", 2150, 54);
+	add("g3_silencer_mp", "G3 Silenced", "assault", 2200, 57);
+	add("m16_acog_mp", "M16A4 ACOG", "assault", 2300, 59);
+	add("g36c_silencer_mp", "G36C Silenced", "assault", 2350, 62);
+	add("m4_acog_mp", "M4 Carbine ACOG", "assault", 2400, 64);
+	add("m14_silencer_mp", "M14 Silenced", "assault", 2450, 66);
+	add("ak47_acog_mp", "AK-47 ACOG", "assault", 2500, 69);
+	add("g3_acog_mp", "G3 ACOG", "assault", 2600, 72);
+	add("g36c_acog_mp", "G36C ACOG", "assault", 2650, 74);
+	add("m14_acog_mp", "M14 ACOG", "assault", 2700, 77);
+	add("m16_gl_mp", "M16A4 Grenade Launcher", "assault", 2750, 78);
+	add("m4_gl_mp", "M4 Carbine Grenade Launcher", "assault", 2850, 82);
+	add("ak47_gl_mp", "AK-47 Grenade Launcher", "assault", 2900, 84);
+	add("g3_gl_mp", "G3 Grenade Launcher", "assault", 3000, 88);
+	add("g36c_gl_mp", "G36C Grenade Launcher", "assault", 3050, 90);
+	add("m14_gl_mp", "M14 Grenade Launcher", "assault", 3100, 92);
+
+	// shotgun
+	add("winchester1200_mp", "W1200", "shotgun", 500, 1);
+	add("m1014_mp", "M1014", "shotgun", 600, 4);
+	add("winchester1200_reflex_mp", "W1200 Red Dot", "shotgun", 750, 10);
+	add("m1014_reflex_mp", "M1014 Red Dot", "shotgun", 1000, 19);
+	add("winchester1200_grip_mp", "W1200 Grip", "shotgun", 1200, 28);
+	add("m1014_grip_mp", "M1014 Grip", "shotgun", 1450, 38);
+
+	// lmg
+	add("saw_mp", "M249 SAW", "lmg", 1700, 20);
+	add("rpd_mp", "RPD", "lmg", 1950, 30);
+	add("saw_reflex_mp", "M249 SAW Red Dot", "lmg", 2200, 39);
+	add("m60e4_mp", "M60E4", "lmg", 2300, 45);
+	add("rpd_reflex_mp", "RPD Red Dot", "lmg", 2400, 49);
+	add("saw_grip_mp", "M249 SAW Grip", "lmg", 2600, 55);
+	add("m60e4_reflex_mp", "M60E4 Red Dot", "lmg", 2700, 60);
+	add("rpd_grip_mp", "RPD Grip", "lmg", 2800, 63);
+	add("saw_acog_mp", "M249 SAW ACOG", "lmg", 2900, 68);
+	add("m60e4_grip_mp", "M60E4 Grip", "lmg", 3000, 71);
+	add("rpd_acog_mp", "RPD ACOG", "lmg", 3100, 76);
+	add("m60e4_acog_mp", "M60E4 ACOG", "lmg", 3200, 79);
+
+	// sniper
+	add("m40a3_mp", "M40A3", "sniper", 1400, 15);
+	add("remington700_mp", "R700", "sniper", 1600, 24);
+	add("m21_mp", "M21", "sniper", 1800, 33);
+	add("dragunov_mp", "Dragunov", "sniper", 2050, 42);
+	add("m40a3_acog_mp", "M40A3 ACOG", "sniper", 2250, 50);
+	add("remington700_acog_mp", "R700 ACOG", "sniper", 2450, 58);
+	add("m21_acog_mp", "M21 ACOG", "sniper", 2600, 65);
+	add("aw50_mp", "AW50", "sniper", 2750, 70);
+	add("dragunov_acog_mp", "Dragunov ACOG", "sniper", 2900, 75);
+	add("barrett_mp", "Barrett .50cal", "sniper", 3000, 80);
+	add("aw50_acog_mp", "AW50 ACOG", "sniper", 3150, 86);
+	add("barrett_acog_mp", "Barrett .50cal ACOG", "sniper", 3400, 95);
+
+	// launcher
+	add("rpg_mp", "RPG-7", "launcher", 3300, 51);
+	add("at4_mp", "AT4", "launcher", 3800, 73);
+
+}
+
+add(weapon, name, category, price, unlock_level)
+{
+	w = spawnStruct();
+	w.weapon = weapon;
+	w.name = name;
+	w.category = category;
+	w.price = price;
+	w.unlock = unlock_level;
+	level.btd_weapons[level.btd_weapons.size] = w;
+}

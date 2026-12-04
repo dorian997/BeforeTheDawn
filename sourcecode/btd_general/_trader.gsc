@@ -62,7 +62,7 @@ traderdrop()
 		if ( player UseButtonPressed())
 		{
 			//player iprintlnBold("Buy Menu Comming Soon");
-			player openMenu(game["menu_buymenu"]);
+			player btd_menus\buy_menu\_shop::open_shop();
 		}	
 		
 		wait 1;
