@@ -119,6 +119,10 @@ heartbeat()
 	if(level.btd_server_id == "")
 		return;
 
+	// This runs from gametype init, before _globallogic creates level.players.
+	while(!isDefined(level.players))
+		wait 0.05;
+
 	while(1)
 	{
 		count = 0;

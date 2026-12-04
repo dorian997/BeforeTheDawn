@@ -3,7 +3,8 @@
 // File Info  : Every weapon the shop sells: weapon file, name in the menu, category, price and the
 //              level that unlocks it. Edit this list to change prices or unlocks; the order inside
 //              a category is the order in the menu. Categories: pistol, smg, shotgun, assault, lmg,
-//              sniper, launcher. All weapons here are stock CoD4 weapon files from weapons/mp.
+//              sniper, launcher. Only weapons that load in CoD4 multiplayer (AW50 and AT4 failed
+//              to load on the test server and crashed it when precached).
 //================================================================================================
 
 build()
@@ -105,15 +106,12 @@ build()
 	add("m40a3_acog_mp", "M40A3 ACOG", "sniper", 2250, 50);
 	add("remington700_acog_mp", "R700 ACOG", "sniper", 2450, 58);
 	add("m21_acog_mp", "M21 ACOG", "sniper", 2600, 65);
-	add("aw50_mp", "AW50", "sniper", 2750, 70);
 	add("dragunov_acog_mp", "Dragunov ACOG", "sniper", 2900, 75);
 	add("barrett_mp", "Barrett .50cal", "sniper", 3000, 80);
-	add("aw50_acog_mp", "AW50 ACOG", "sniper", 3150, 86);
 	add("barrett_acog_mp", "Barrett .50cal ACOG", "sniper", 3400, 95);
 
 	// launcher
 	add("rpg_mp", "RPG-7", "launcher", 3300, 51);
-	add("at4_mp", "AT4", "launcher", 3800, 73);
 
 }
 
