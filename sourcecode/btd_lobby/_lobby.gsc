@@ -27,6 +27,7 @@ main()
 	game["menu_btd_upgrade"] = "btd_upgrade";
 	precacheMenu(game["menu_btd_upgrade"]);
 	precacheModel("body_trader");
+	precacheShader("waypoint_trader");
 	precacheString(&"Currency: ");
 	precacheString(&"Queue position: ");
 	precacheString(&"Press ^3[{+activate}]^7 to open upgrades");
@@ -239,6 +240,20 @@ setup_trader()
 	trader setModel("body_trader");
 	trader.trigger = spawn("trigger_radius", trader.origin, 0, 120, 120);
 	trader.trigger thread btd_general\_trader::traderdrop();
+	add_marker(trader.origin + (0, 0, 80));
+}
+
+// Waypoint icon visible through walls, so players can find the trader, bench and gates.
+add_marker(origin)
+{
+	marker = newHudElem();
+	marker.x = origin[0];
+	marker.y = origin[1];
+	marker.z = origin[2];
+	marker.alpha = 0.8;
+	marker.archived = true;
+	marker setShader("waypoint_trader", 8, 8);
+	marker setWayPoint(true, "waypoint_trader");
 }
 
 //================================================================================================
@@ -258,6 +273,9 @@ setup_upgrade_bench()
 		}
 		triggers[0] = spawn("trigger_radius", pos.origin, 0, 80, 80);
 	}
+
+	for(i = 0; i < triggers.size; i++)
+		add_marker(triggers[i].origin + (0, 0, 60));
 
 	for(i = 0; i < triggers.size; i++)
 		triggers[i] thread upgrade_trigger();
@@ -354,6 +372,7 @@ setup_gates()
 		pos = parse_position(parts[1] + " " + parts[2] + " " + parts[3]);
 		trig = spawn("trigger_radius", pos.origin, 0, 64, 96);
 		trig thread gate_trigger(parts[0]);
+		add_marker(trig.origin + (0, 0, 60));
 	}
 }
 
