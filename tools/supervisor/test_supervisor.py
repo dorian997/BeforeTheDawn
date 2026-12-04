@@ -65,26 +65,22 @@ t[0]=400; sup.tick(); assert not os.path.exists(p); print("stale OK")
 # ---- match settings
 t=[1000.0]; procs.clear()
 d2=tempfile.mkdtemp()
-sup=S.Supervisor({"data_dir":d2,"public_ip":"1.2.3.4","max_servers":2,"settings_debounce":3}, popen=popen, clock=clock)
+sup=S.Supervisor({"data_dir":d2,"public_ip":"1.2.3.4","max_servers":3}, popen=popen, clock=clock)
 rq=os.path.join(d2,"requests"); asg=os.path.join(d2,"assign"); srv=os.path.join(d2,"servers")
-S.write_kv(os.path.join(rq,"lobby9.txt"),{"version":"1","map":"mp_crash","set_btd_zombiewaves":"20","set_btd_zomspeed":"99","set_rcon_password":"x","set_btd_night":"0"})
+S.write_kv(os.path.join(rq,"lobby9.txt"),{"active":"1","map":"mp_crash","set_btd_zombiewaves":"20","set_btd_zomspeed":"99","set_rcon_password":"x","set_btd_night":"0"})
 sup.tick(); cmd=procs[-1].cmd; print("cmd", cmd)
-assert cmd[cmd.index("+map")-3:cmd.index("+map")]==["+set","btd_zombiewaves","20"] or "btd_zombiewaves" in cmd
+assert "btd_zombiewaves" in cmd and cmd[cmd.index("btd_zombiewaves")+1]=="20"
 assert "rcon_password" not in cmd and "99" not in cmd
-assert cmd.index("btd_zombiewaves") > cmd.index("+exec")
-assert assign("lobby9")["version"]=="1"
+assert cmd.index("btd_zombiewaves") > cmd.index("+exec") and cmd.index("btd_zombiewaves") < cmd.index("+map")
 S.write_kv(os.path.join(srv,"g28961.txt"),{"state":"idle","players":"0","updated":"1"})
 t[0]+=1; sup.tick(); assert assign("lobby9")["state"]=="ready"
-# leader changes waves -> version 2; restart only after debounce
-S.write_kv(os.path.join(rq,"lobby9.txt"),{"version":"2","map":"mp_crash","set_btd_zombiewaves":"30"})
-t[0]+=1; sup.tick(); assert len(procs)==1
-t[0]+=1; sup.tick(); assert len(procs)==1
-t[0]+=3; sup.tick(); print("after debounce", len(procs), assign("lobby9"))
-assert len(procs)==2 and procs[0].rc==0 and "30" in procs[1].cmd and assign("lobby9")["version"]=="2" and assign("lobby9")["state"]=="starting"
-# version bump with identical effective settings -> no restart
-S.write_kv(os.path.join(rq,"lobby9.txt"),{"version":"3","map":"mp_crash","set_btd_zombiewaves":"30","set_bogus":"1"})
-t[0]+=1; sup.tick(); t[0]+=4; sup.tick(); assert len(procs)==2 and assign("lobby9")["version"]=="3"
+# a rewritten request (every 30 s) never restarts the server
+S.write_kv(os.path.join(rq,"lobby9.txt"),{"active":"1","map":"mp_crash","set_btd_zombiewaves":"30"})
+S.write_kv(os.path.join(srv,"g28961.txt"),{"state":"idle","players":"0","updated":"2"})
+for _ in range(5):
+    t[0]+=2; sup.tick()
+assert len(procs)==1 and procs[0].rc is None and assign("lobby9")["state"]=="ready"
 # bad map name is replaced by default
-S.write_kv(os.path.join(rq,"lobby9.txt"),{"version":"4","map":"mp_x; quit"})
-t[0]+=1; sup.tick(); t[0]+=4; sup.tick(); print(procs[-1].cmd[-1]); assert procs[-1].cmd[-1]=="mp_crash"
+S.write_kv(os.path.join(rq,"lobby10.txt"),{"active":"1","map":"mp_x; quit"})
+t[0]+=1; sup.tick(); print(procs[-1].cmd[-1]); assert procs[-1].cmd[-1]=="mp_crash"
 print("settings OK")

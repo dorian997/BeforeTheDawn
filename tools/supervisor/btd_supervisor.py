@@ -12,7 +12,6 @@ so the two talk through files in the shared btd_data folder:
                               supervisor then deletes the file. GSC writes active=0 instead of
                               deleting, so it does not depend on FS_Remove.
       created=<getRealTime>   informational
-      version=<n>             bumped by the safe zone whenever the match settings change
       set_<dvar>=<int>        match settings; only dvars in allowed_settings, within their
                               range, are passed to the game server as +set <dvar> <value>
       The safe zone rewrites an active request every 30 s. A request whose file has not
@@ -22,7 +21,6 @@ so the two talk through files in the shared btd_data folder:
       server_id=g28961
       address=1.2.3.4:28961
       state=starting | ready | failed | full
-      version=<n>             settings version the server was started with
       reason=...              only for failed / full
 
   btd_data/running.txt              written by this supervisor
@@ -34,7 +32,8 @@ so the two talk through files in the shared btd_data folder:
       updated=<getRealTime>
 
 Lifecycle of one game server:
-  1. A request appears -> start a server on the first free port, write assign
+  1. A request appears (the lobby leader pressed Start match; the match settings are
+     locked from then on) -> start a server on the first free port, write assign
      with state=starting.
   2. The first heartbeat arrives -> assign state=ready (the safe zone can now
      send players there).
@@ -104,9 +103,6 @@ DEFAULTS = {
     },
     # Maps the safe zone may ask for; empty = any map name made of letters, digits and _.
     "allowed_maps": [],
-    # When the settings of a request change while its server has no players, the server is
-    # restarted with the new settings once they have been unchanged for this many seconds.
-    "settings_debounce": 3,
     # Seconds to wait before starting a new server for a request whose server failed.
     "retry_delay": 15,
 }
@@ -159,8 +155,6 @@ class GameServer:
         self.request = request          # request name this server was started for
         self.process = process
         self.started = time.monotonic()
-        self.version = "0"
-        self.settings_key = ()
         self.ready = False
         self.last_busy = time.monotonic()   # last time it had a request or players
         self.last_heartbeat_seen = None     # (updated value, monotonic time we saw it change)
@@ -175,7 +169,6 @@ class Supervisor:
         self.servers = {}   # server_id -> GameServer
         self.last_running = None
         self.retry_after = {}   # request name -> clock time before which we don't retry
-        self.pending_version = {}   # request name -> (version, clock time first seen)
         self.log = logging.getLogger("btd_supervisor")
 
         self.requests_dir = os.path.join(self.cfg["data_dir"], "requests")
@@ -221,7 +214,6 @@ class Supervisor:
         if server is not None:
             data["server_id"] = server.server_id
             data["address"] = "%s:%d" % (self.cfg["public_ip"], server.port)
-            data["version"] = server.version
         if reason:
             data["reason"] = reason
         write_kv(self.assign_path(name), data)
@@ -299,20 +291,12 @@ class Supervisor:
             return False
 
         server = GameServer(server_id, port, request_name, process)
-        server.version = (request or {}).get("version", "0")
-        server.settings_key = (game_map, tuple(settings))
         server.started = self.clock()
         server.last_busy = self.clock()
         self.servers[server_id] = server
         return server
 
-    def server_for_request(self, name):
-        for server in self.servers.values():
-            if server.request == name:
-                return server
-        return None
-
-    def stop_server(self, server, why, keep_assign=False):
+    def stop_server(self, server, why):
         self.log.info("stopping %s (%s)", server.server_id, why)
         if server.process.poll() is None:
             server.process.terminate()
@@ -321,7 +305,7 @@ class Supervisor:
             except subprocess.TimeoutExpired:
                 server.process.kill()
         remove_file(self.status_path(server.server_id))
-        if not keep_assign and server.request and os.path.exists(self.request_path(server.request)):
+        if server.request and os.path.exists(self.request_path(server.request)):
             assign = read_kv(self.assign_path(server.request))
             if assign and assign.get("server_id") == server.server_id:
                 self.write_assign(server.request, None, "failed", why)
@@ -333,40 +317,6 @@ class Supervisor:
     def tick(self):
         now = self.clock()
         requests = self.list_requests()
-
-        # A lobby that changed its settings gets a fresh server, as long as nobody is on it yet.
-        for name in requests:
-            server = self.server_for_request(name)
-            if server is None:
-                continue
-            request = read_kv(self.request_path(name))
-            version = (request or {}).get("version", "0")
-            if version == server.version:
-                self.pending_version.pop(name, None)
-                continue
-            first_seen = self.pending_version.get(name)
-            if first_seen is None or first_seen[0] != version:
-                self.pending_version[name] = (version, now)
-                continue
-            if now - first_seen[1] < self.cfg["settings_debounce"]:
-                continue
-            status = read_kv(self.status_path(server.server_id)) or {}
-            if to_int(status.get("players")) > 0:
-                continue
-            game_map, settings = self.match_settings(request)
-            if (game_map, tuple(settings)) == server.settings_key:
-                server.version = version    # nothing that matters changed
-                self.write_assign(name, server, "ready" if server.ready else "starting")
-                continue
-            self.log.info("settings of %s changed, restarting %s", name, server.server_id)
-            self.stop_server(server, "settings changed", keep_assign=True)
-            self.pending_version.pop(name, None)
-            new = self.start_server(name, request)
-            if new:
-                self.write_assign(name, new, "starting")
-            else:
-                self.write_assign(name, None, "failed", "could not restart the server")
-                self.retry_after[name] = now + self.cfg["retry_delay"]
 
         # Requests whose assignment is gone (or never made) need a server.
         for name in requests:

@@ -3,7 +3,8 @@
 //   ui_btd_mt0..3     running match rows
 //   ui_btd_inlobby    "1" when the player is in a lobby, ui_btd_leader "1" for the leader
 //   ui_btd_my         lobby status line      ui_btd_members   member names
-// Buttons send script menu responses: open, close, create, leave, start, slots, allowjoin,
+//   ui_btd_locked     "1" while the match server starts (settings locked)
+// Buttons send script menu responses: open, close, create, leave, start, cancel, slots, allowjoin,
 // next, prev, settings, join0..join7, match0..match3.
 #include "ui/menudef.h"
 
@@ -127,7 +128,8 @@
 		// Your lobby
 		BTD_TEXT( 10, 32, "^3Your lobby: ^7" + dvarString( "ui_btd_my" ), dvarString( "ui_btd_inlobby" ) == "1" )
 		BTD_TEXT( 10, 50, dvarString( "ui_btd_members" ), dvarString( "ui_btd_inlobby" ) == "1" )
-		BTD_BUTTON( 10, 72, 110, "Start match", dvarString( "ui_btd_leader" ) == "1", "start" )
+		BTD_BUTTON( 10, 72, 110, "Start match", dvarString( "ui_btd_leader" ) == "1" && dvarString( "ui_btd_locked" ) != "1", "start" )
+		BTD_BUTTON( 10, 72, 110, "Cancel start", dvarString( "ui_btd_leader" ) == "1" && dvarString( "ui_btd_locked" ) == "1", "cancel" )
 		BTD_BUTTON( 126, 72, 110, "Change slots", dvarString( "ui_btd_leader" ) == "1", "slots" )
 		BTD_BUTTON( 242, 72, 110, "Join during match", dvarString( "ui_btd_leader" ) == "1", "allowjoin" )
 		BTD_BUTTON( 358, 72, 110, "Leave lobby", dvarString( "ui_btd_inlobby" ) == "1", "leave" )

@@ -32,7 +32,7 @@
 			textaligny 15 \
 			textfont UI_FONT_NORMAL \
 			text "-" \
-			visible when( dvarString( dvarname ) != "" && dvarString( "ui_btd_leader" ) == "1" ); \
+			visible when( dvarString( dvarname ) != "" && dvarString( "ui_btd_leader" ) == "1" && dvarString( "ui_btd_locked" ) != "1" ); \
 			action { scriptMenuResponse decresp; } \
 		} \
 		itemDef \
@@ -47,7 +47,7 @@
 			textaligny 15 \
 			textfont UI_FONT_NORMAL \
 			text "+" \
-			visible when( dvarString( dvarname ) != "" && dvarString( "ui_btd_leader" ) == "1" ); \
+			visible when( dvarString( dvarname ) != "" && dvarString( "ui_btd_leader" ) == "1" && dvarString( "ui_btd_locked" ) != "1" ); \
 			action { scriptMenuResponse incresp; } \
 		}
 

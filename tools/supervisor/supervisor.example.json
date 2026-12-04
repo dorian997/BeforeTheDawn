@@ -83,6 +83,5 @@
       200
     ]
   },
-  "allowed_maps": [],
-  "settings_debounce": 3
+  "allowed_maps": []
 }
