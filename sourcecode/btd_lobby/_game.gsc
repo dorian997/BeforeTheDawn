@@ -47,6 +47,7 @@ playerConnected()
 
 	if(level.btd_require_ticket && !self has_valid_ticket())
 	{
+		self.btd_persist = false;	// never save for a player who is being sent away
 		self send_to_lobby("^1Join matches through the Safe Zone.");
 		return;
 	}
@@ -61,6 +62,7 @@ playerConnected()
 		self save_player();
 	}
 
+	self btd_lobby\_progress::create_level_hud();
 	self thread apply_cash_bonus();
 	self thread apply_armor();
 }
@@ -116,6 +118,10 @@ heartbeat()
 {
 	if(level.btd_server_id == "")
 		return;
+
+	// This runs from gametype init, before _globallogic creates level.players.
+	while(!isDefined(level.players))
+		wait 0.05;
 
 	while(1)
 	{

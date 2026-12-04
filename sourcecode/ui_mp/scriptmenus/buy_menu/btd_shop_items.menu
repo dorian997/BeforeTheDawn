@@ -1,0 +1,37 @@
+// Trader shop: one page of weapons. Text comes from client dvars set by
+// btd_menus\buy_menu\_shop.gsc (ui_btd_shop0..7, ui_btd_shop_title, ui_btd_shop_info,
+// ui_btd_shop_prev, ui_btd_shop_next).
+#include "ui/menudef.h"
+#include "ui_mp/common_macro.inc"
+#include "ui_mp/scriptmenus/buy_menu/btd_shop_common.inc"
+
+{
+	menuDef
+	{
+		name "btd_shop_items"
+		visible 0
+		fullscreen 0
+		rect 20 60 300 330 0 0
+		focusColor 1 1 1 1
+		style WINDOW_STYLE_EMPTY
+		popup
+		onEsc { close self; }
+
+		BTD_SHOP_WINDOW( 330 )
+		BTD_SHOP_TEXT( 4, TEXTSIZE_DEFAULT, dvarString( "ui_btd_shop_title" ), 1, 0.8, 0.4 )
+		BTD_SHOP_TEXT( 28, TEXTSIZE_SMALL, dvarString( "ui_btd_shop_info" ), 0.7, 0.9, 0.7 )
+
+		BTD_SHOP_BUTTON( 60, dvarString( "ui_btd_shop0" ), dvarString( "ui_btd_shop0" ) != "", "item0" )
+		BTD_SHOP_BUTTON( 82, dvarString( "ui_btd_shop1" ), dvarString( "ui_btd_shop1" ) != "", "item1" )
+		BTD_SHOP_BUTTON( 104, dvarString( "ui_btd_shop2" ), dvarString( "ui_btd_shop2" ) != "", "item2" )
+		BTD_SHOP_BUTTON( 126, dvarString( "ui_btd_shop3" ), dvarString( "ui_btd_shop3" ) != "", "item3" )
+		BTD_SHOP_BUTTON( 148, dvarString( "ui_btd_shop4" ), dvarString( "ui_btd_shop4" ) != "", "item4" )
+		BTD_SHOP_BUTTON( 170, dvarString( "ui_btd_shop5" ), dvarString( "ui_btd_shop5" ) != "", "item5" )
+		BTD_SHOP_BUTTON( 192, dvarString( "ui_btd_shop6" ), dvarString( "ui_btd_shop6" ) != "", "item6" )
+		BTD_SHOP_BUTTON( 214, dvarString( "ui_btd_shop7" ), dvarString( "ui_btd_shop7" ) != "", "item7" )
+
+		BTD_SHOP_BUTTON( 250, "^1<^7 Previous page", dvarInt( "ui_btd_shop_prev" ) == 1, "prev" )
+		BTD_SHOP_BUTTON( 272, "Next page ^1>", dvarInt( "ui_btd_shop_next" ) == 1, "next" )
+		BTD_SHOP_BUTTON( 300, "^1[^7Back^1]", 1, "back" )
+	}
+}

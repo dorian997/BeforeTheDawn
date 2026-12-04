@@ -59,13 +59,13 @@ traderdrop()
 		//angles = player GetPlayerAngles();		
 		//player iprintlnBold("angles = " + angles);
 		
+		// Check every frame while someone stands here; only pause after opening the shop.
+		// (A 1 s wait on every check made a normal tap on F miss almost always.)
 		if ( player UseButtonPressed())
 		{
-			//player iprintlnBold("Buy Menu Comming Soon");
-			player openMenu(game["menu_buymenu"]);
-		}	
-		
-		wait 1;
+			player btd_menus\buy_menu\_shop::open_shop();
+			wait 1;
+		}
 	}
 }
 

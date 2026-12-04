@@ -337,6 +337,7 @@ dmg(health)
 //		attacker iPrintlnBold("^7You killed a ^1Zombie!");
 
 		attacker thread maps\mp\gametypes\_rank::giveRankXP("kill", 20);
+		attacker btd_lobby\_progress::on_zombie_kill(); // money + server-side XP
 		attacker.score += 20;
 		attacker.pers["score"] = attacker.score;
 		attacker.kills++;
@@ -354,6 +355,7 @@ dmg(health)
 				continue;
 
 			self.attackers[i] thread maps\mp\gametypes\_rank::giveRankXP("assist", 10);
+			self.attackers[i] btd_lobby\_progress::on_zombie_assist();
 			self.attackers[i].score += 10;
 			self.attackers[i].pers["score"] = self.attackers[i].score;
 			self.attackers[i].assists++;
@@ -460,6 +462,12 @@ bugged_zom_thingy()
 monitorplayers()
 {
 	level endon("game_ended");
+
+	// The safe zone must not end (and reload the map) when the last player leaves.
+	wait 0.05; // the server role is set right after this thread starts
+	if(btd_lobby\_common::is_lobby())
+		return;
+
 	had_playing_players = false;
 	while(1)
 	{

@@ -1,0 +1,49 @@
+// Trader shop: categories. Script: btd_menus\buy_menu\_shop.gsc
+#include "ui/menudef.h"
+#include "ui_mp/common_macro.inc"
+#include "ui_mp/scriptmenus/buy_menu/btd_shop_common.inc"
+
+{
+	menuDef
+	{
+		name "btd_shop"
+		visible 0
+		fullscreen 0
+		rect 20 60 300 280 0 0
+		focusColor 1 1 1 1
+		style WINDOW_STYLE_EMPTY
+		popup
+		onEsc { close self; }
+
+		BTD_SHOP_WINDOW( 280 )
+		BTD_SHOP_TEXT( 4, TEXTSIZE_DEFAULT, "Trader", 1, 0.8, 0.4 )
+		BTD_SHOP_TEXT( 28, TEXTSIZE_SMALL, dvarString( "ui_btd_shop_info" ), 0.7, 0.9, 0.7 )
+
+		BTD_SHOP_BUTTON( 60, "Pistols", 1, "pistol" )
+		BTD_SHOP_BUTTON( 82, "Sub Machine Guns", 1, "smg" )
+		BTD_SHOP_BUTTON( 104, "Shotguns", 1, "shotgun" )
+		BTD_SHOP_BUTTON( 126, "Assault Rifles", 1, "assault" )
+		BTD_SHOP_BUTTON( 148, "Light Machine Guns", 1, "lmg" )
+		BTD_SHOP_BUTTON( 170, "Sniper Rifles", 1, "sniper" )
+		BTD_SHOP_BUTTON( 192, "Launchers", 1, "launcher" )
+
+		itemDef
+		{
+			type ITEM_TYPE_BUTTON
+			rect 10 240 280 20 0 0
+			style WINDOW_STYLE_FILLED
+			backcolor 0 0 0 0
+			forecolor 1 1 1 1
+			textscale TEXTSIZE_SMALL
+			textfont UI_FONT_NORMAL
+			textalign ITEM_ALIGN_LEFT
+			textalignx 6
+			textaligny 16
+			text "^1[^7Close^1]"
+			visible 1
+			mouseEnter { setitemcolor self backcolor 1 1 1 0.15; }
+			mouseExit { setitemcolor self backcolor 0 0 0 0; }
+			action { play "mouse_click"; close self; }
+		}
+	}
+}

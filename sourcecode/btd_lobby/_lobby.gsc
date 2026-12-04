@@ -27,9 +27,15 @@ main()
 	game["menu_btd_upgrade"] = "btd_upgrade";
 	precacheMenu(game["menu_btd_upgrade"]);
 	precacheModel("body_trader");
+	precacheShader("waypoint_trader");
+	precacheShader("compass_waypoint_defend");
+	precacheShader("compass_waypoint_target");
+	precacheShader("compass_objpoint_satallite");
+	level.btd_next_objective = 0;
 	precacheString(&"Currency: ");
 	precacheString(&"Queue position: ");
 	precacheString(&"Press ^3[{+activate}]^7 to open upgrades");
+	precacheString(&"Press ^3[{+activate}]^7 to open the trader shop");
 	precacheString(&"Press ^3[{+activate}]^7 to join or leave the queue");
 
 	parse_servers();
@@ -161,6 +167,7 @@ playerConnected()
 	}
 
 	self create_hud();
+	self btd_lobby\_progress::create_level_hud();
 	self update_upgrade_dvars();
 	self thread onMenuResponse();
 
@@ -184,7 +191,7 @@ create_hud()
 {
 	self.btd_currency_hud = newClientHudElem(self);
 	self.btd_currency_hud.x = 40;
-	self.btd_currency_hud.y = 395;
+	self.btd_currency_hud.y = 367;
 	self.btd_currency_hud.alignX = "left";
 	self.btd_currency_hud.alignY = "middle";
 	self.btd_currency_hud.horzAlign = "left";
@@ -196,7 +203,7 @@ create_hud()
 
 	self.btd_queue_hud = newClientHudElem(self);
 	self.btd_queue_hud.x = 40;
-	self.btd_queue_hud.y = 375;
+	self.btd_queue_hud.y = 330;
 	self.btd_queue_hud.alignX = "left";
 	self.btd_queue_hud.alignY = "middle";
 	self.btd_queue_hud.horzAlign = "left";
@@ -233,11 +240,77 @@ setup_trader()
 		return;
 	}
 
-	trader = spawn("script_model", pos.origin);
+	// Put the trader on the floor, like the normal trader does.
+	origin = pos.origin;
+	trace = bulletTrace(pos.origin + (0, 0, 40), pos.origin - (0, 0, 300), false, undefined);
+	if(trace["fraction"] < 1)
+		origin = trace["position"];
+
+	trader = spawn("script_model", origin + (0, 0, 2));
 	trader.angles = pos.angles;
 	trader setModel("body_trader");
-	trader.trigger = spawn("trigger_radius", trader.origin, 0, 120, 120);
-	trader.trigger thread btd_general\_trader::traderdrop();
+	add_marker(origin + (0, 0, 80), "compass_objpoint_satallite");
+
+	thread trader_loop(origin);
+	logPrint("BTD lobby: trader at " + int(origin[0]) + " " + int(origin[1]) + " " + int(origin[2]) + "\n");
+}
+
+// Opens the shop when a player stands near the trader and presses use. This checks the distance
+// itself instead of using a trigger entity, so it doesn't depend on trigger sizes or heights.
+trader_loop(origin)
+{
+	while(1)
+	{
+		wait 0.1;
+
+		players = getEntArray("player", "classname");
+		for(i = 0; i < players.size; i++)
+		{
+			p = players[i];
+			if(!isDefined(p) || !isAlive(p) || p.sessionstate != "playing")
+				continue;
+
+			near = (distance(p.origin, origin) < 110);
+			if(!near)
+			{
+				p.btd_near_trader = undefined;
+				continue;
+			}
+
+			if(!isDefined(p.btd_near_trader))
+			{
+				p.btd_near_trader = true;
+				p iPrintLn(&"Press ^3[{+activate}]^7 to open the trader shop");
+			}
+
+			if(!p useButtonPressed() || isDefined(p.btd_use_cooldown))
+				continue;
+
+			p thread use_cooldown();
+			logPrint("BTD lobby: " + p.name + " opened the trader shop\n");
+			p btd_menus\buy_menu\_shop::open_shop();
+		}
+	}
+}
+
+// Waypoint icon visible through walls, plus an icon on the minimap / compass, so players can
+// find the trader, bench and gates. compass_shader is the minimap icon.
+add_marker(origin, compass_shader)
+{
+	if(level.btd_next_objective < 16)	// the engine has 16 objective slots
+	{
+		objective_add(level.btd_next_objective, "active", origin, compass_shader);
+		level.btd_next_objective++;
+	}
+
+	marker = newHudElem();
+	marker.x = origin[0];
+	marker.y = origin[1];
+	marker.z = origin[2];
+	marker.alpha = 0.8;
+	marker.archived = true;
+	marker setShader("waypoint_trader", 8, 8);
+	marker setWayPoint(true, "waypoint_trader");
 }
 
 //================================================================================================
@@ -257,6 +330,9 @@ setup_upgrade_bench()
 		}
 		triggers[0] = spawn("trigger_radius", pos.origin, 0, 80, 80);
 	}
+
+	for(i = 0; i < triggers.size; i++)
+		add_marker(triggers[i].origin + (0, 0, 60), "compass_waypoint_defend");
 
 	for(i = 0; i < triggers.size; i++)
 		triggers[i] thread upgrade_trigger();
@@ -307,9 +383,9 @@ parse_servers()
 		s = spawnStruct();
 		s.id = parts[0];
 		s.address = parts[1];
-		s.size = 4;
+		s.slots = 4;
 		if(parts.size > 2 && int(parts[2]) > 0)
-			s.size = int(parts[2]);
+			s.slots = int(parts[2]);
 		s.queue = [];
 		s.state = "unknown";
 		s.players = 0;
@@ -338,7 +414,10 @@ setup_gates()
 	for(i = 0; i < gates.size; i++)
 	{
 		if(isDefined(gates[i].script_noteworthy))
+		{
 			gates[i] thread gate_trigger(gates[i].script_noteworthy);
+			add_marker(gates[i].origin + (0, 0, 60), "compass_waypoint_target");
+		}
 	}
 
 	if(gates.size)
@@ -353,6 +432,7 @@ setup_gates()
 		pos = parse_position(parts[1] + " " + parts[2] + " " + parts[3]);
 		trig = spawn("trigger_radius", pos.origin, 0, 64, 96);
 		trig thread gate_trigger(parts[0]);
+		add_marker(trig.origin + (0, 0, 60), "compass_waypoint_target");
 	}
 }
 
@@ -406,7 +486,7 @@ toggle_queue(id)
 	self.btd_queue = id;
 	self.btd_queue_since = getTime();
 	s.queue[s.queue.size] = self;
-	self iPrintLnBold("You joined the queue for ^3" + id + " ^7(" + s.queue.size + "/" + s.size + ")");
+	self iPrintLnBold("You joined the queue for ^3" + id + " ^7(" + s.queue.size + "/" + s.slots + ")");
 }
 
 leave_queue()
@@ -497,7 +577,7 @@ dispatcher()
 				continue;
 
 			waited = (getTime() - s.queue[0].btd_queue_since) / 1000;
-			if(s.queue.size >= s.size || waited >= level.btd_queue_wait)
+			if(s.queue.size >= s.slots || waited >= level.btd_queue_wait)
 				send_group(s);
 		}
 	}
@@ -505,7 +585,7 @@ dispatcher()
 
 send_group(s)
 {
-	count = s.size;
+	count = s.slots;
 	if(s.queue.size < count)
 		count = s.queue.size;
 

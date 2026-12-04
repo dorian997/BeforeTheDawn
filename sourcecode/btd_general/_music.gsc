@@ -56,6 +56,8 @@ setup_music()
 
 music()
 {
+	self endon("disconnect"); // stop this player's loop when they leave
+
 	mString1 = ("^3[^72^3] ^7- " + level.artistname[0] + ": " + level.trackname[0]);
 	self setclientdvar("music1", mString1);
 	mString2 = ("^3[^73^3] ^7- " + level.artistname[1] + ": " + level.trackname[1]);

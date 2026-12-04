@@ -12,6 +12,7 @@
 //   btd_lobby_address   ip:port of the safe zone, game servers send players back there
 //   btd_data_dir        folder (inside fs_game) shared by all servers, default "btd_data"
 //   btd_ticket_time     seconds a match ticket stays valid, default 60
+//   btd_test_name_id    1 = use the player name when there is no GUID (local tests only)
 //================================================================================================
 
 #include btd_general\_dvardef;
@@ -19,6 +20,8 @@
 // Called once from _globallogic at gametype start, before any wait (precache happens here).
 init()
 {
+	btd_lobby\_progress::setup(); // XP settings and money per kill, used on every server
+
 	role = tolower(getdvar("btd_server_role"));
 	if(role != "lobby" && role != "game")
 		role = "";
@@ -135,7 +138,23 @@ player_key()
 	}
 
 	if(clean == "" || clean == "0")
-		return undefined;
+	{
+		// Local testing only: a LAN server may give no GUID, so fall back to the player name.
+		// Never enable this on a public server, anyone could use someone else's name.
+		if(getdvarint("btd_test_name_id") != 1)
+			return undefined;
+
+		name = tolower(self.name);
+		clean = "";
+		for(i = 0; i < name.size; i++)
+		{
+			if(isSubStr(allowed, name[i]))
+				clean += name[i];
+		}
+		if(clean == "")
+			return undefined;
+		return "name_" + clean;
+	}
 	return clean;
 }
 

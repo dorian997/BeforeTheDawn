@@ -30,6 +30,8 @@ init()
 	if(getDvar("btd_wallstreet")== "")
 		setDvar("btd_wallstreet",1);
 		
+	btd_menus\buy_menu\_shop::init(); // new shop with levels, see _weapon_table.gsc
+
 	thread onPlayerConnect();
 }
 
@@ -593,7 +595,7 @@ makehud()
 
 	self.moneyhud = newClientHudElem(self);
 	self.moneyhud.x = 40;
-	self.moneyhud.y = 415;
+	self.moneyhud.y = 350; // above the health bar
 	self.moneyhud.alignX = "left";
 	self.moneyhud.alignY = "middle";
 	self.moneyhud.horzAlign = "left";
@@ -607,7 +609,7 @@ makehud()
 
 	self.money_num = newClientHudElem(self);
 	self.money_num.x = 90;
-	self.money_num.y = 415;
+	self.money_num.y = 350;
 	self.money_num.alignX = "left";
 	self.money_num.alignY = "middle";
 	self.money_num.horzAlign = "left";
