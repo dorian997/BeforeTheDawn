@@ -30,10 +30,12 @@ main()
 	precacheShader("waypoint_trader");
 	precacheShader("compass_waypoint_defend");
 	precacheShader("compass_waypoint_target");
+	precacheShader("compass_objpoint_satallite");
 	level.btd_next_objective = 0;
 	precacheString(&"Currency: ");
 	precacheString(&"Queue position: ");
 	precacheString(&"Press ^3[{+activate}]^7 to open upgrades");
+	precacheString(&"Press ^3[{+activate}]^7 to open the trader shop");
 	precacheString(&"Press ^3[{+activate}]^7 to join or leave the queue");
 
 	parse_servers();
@@ -189,7 +191,7 @@ create_hud()
 {
 	self.btd_currency_hud = newClientHudElem(self);
 	self.btd_currency_hud.x = 40;
-	self.btd_currency_hud.y = 455;
+	self.btd_currency_hud.y = 367;
 	self.btd_currency_hud.alignX = "left";
 	self.btd_currency_hud.alignY = "middle";
 	self.btd_currency_hud.horzAlign = "left";
@@ -201,7 +203,7 @@ create_hud()
 
 	self.btd_queue_hud = newClientHudElem(self);
 	self.btd_queue_hud.x = 40;
-	self.btd_queue_hud.y = 380;
+	self.btd_queue_hud.y = 330;
 	self.btd_queue_hud.alignX = "left";
 	self.btd_queue_hud.alignY = "middle";
 	self.btd_queue_hud.horzAlign = "left";
@@ -247,49 +249,48 @@ setup_trader()
 	trader = spawn("script_model", origin + (0, 0, 2));
 	trader.angles = pos.angles;
 	trader setModel("body_trader");
+	add_marker(origin + (0, 0, 80), "compass_objpoint_satallite");
 
-	// Same kind of trigger as the upgrade bench (that one works), a bit bigger so it's easy to hit.
-	trader.trigger = spawn("trigger_radius", origin - (0, 0, 20), 0, 130, 160);
-	trader.trigger thread trader_trigger();
-	add_marker(origin + (0, 0, 80), "waypoint_trader");
-
-	println("BTD lobby: trader at " + int(origin[0]) + " " + int(origin[1]) + " " + int(origin[2]));
+	thread trader_loop(origin);
+	logPrint("BTD lobby: trader at " + int(origin[0]) + " " + int(origin[1]) + " " + int(origin[2]) + "\n");
 }
 
-trader_trigger()
+// Opens the shop when a player stands near the trader and presses use. This checks the distance
+// itself instead of using a trigger entity, so it doesn't depend on trigger sizes or heights.
+trader_loop(origin)
 {
 	while(1)
 	{
-		self waittill("trigger", player);
-		if(!isPlayer(player) || isDefined(player.btd_use_cooldown))
-			continue;
-		if(!player useButtonPressed())
-			continue;
+		wait 0.1;
 
-		player thread use_cooldown();
-		println("BTD lobby: " + player.name + " opened the trader shop");
-		player btd_menus\buy_menu\_shop::open_shop();
+		players = getEntArray("player", "classname");
+		for(i = 0; i < players.size; i++)
+		{
+			p = players[i];
+			if(!isDefined(p) || !isAlive(p) || p.sessionstate != "playing")
+				continue;
+
+			near = (distance(p.origin, origin) < 110);
+			if(!near)
+			{
+				p.btd_near_trader = undefined;
+				continue;
+			}
+
+			if(!isDefined(p.btd_near_trader))
+			{
+				p.btd_near_trader = true;
+				p iPrintLn(&"Press ^3[{+activate}]^7 to open the trader shop");
+			}
+
+			if(!p useButtonPressed() || isDefined(p.btd_use_cooldown))
+				continue;
+
+			p thread use_cooldown();
+			logPrint("BTD lobby: " + p.name + " opened the trader shop\n");
+			p btd_menus\buy_menu\_shop::open_shop();
+		}
 	}
-}
-
-// Waypoint icon visible through walls, plus an icon on the minimap / compass, so players can
-// find the trader, bench and gates. compass_shader is the minimap icon.
-add_marker(origin, compass_shader)
-{
-	if(level.btd_next_objective < 16)	// the engine has 16 objective slots
-	{
-		objective_add(level.btd_next_objective, "active", origin, compass_shader);
-		level.btd_next_objective++;
-	}
-
-	marker = newHudElem();
-	marker.x = origin[0];
-	marker.y = origin[1];
-	marker.z = origin[2];
-	marker.alpha = 0.8;
-	marker.archived = true;
-	marker setShader("waypoint_trader", 8, 8);
-	marker setWayPoint(true, "waypoint_trader");
 }
 
 //================================================================================================

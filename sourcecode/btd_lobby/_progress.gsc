@@ -77,7 +77,7 @@ create_level_hud()
 {
 	self.btd_level_hud = newClientHudElem(self);
 	self.btd_level_hud.x = 40;
-	self.btd_level_hud.y = 470;
+	self.btd_level_hud.y = 384;
 	self.btd_level_hud.alignX = "left";
 	self.btd_level_hud.alignY = "middle";
 	self.btd_level_hud.horzAlign = "left";
