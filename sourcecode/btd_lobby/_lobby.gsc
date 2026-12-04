@@ -34,9 +34,6 @@ main()
 	level.btd_next_objective = 0;
 	precacheString(&"Currency: ");
 	precacheString(&"Queue position: ");
-	precacheString(&"Press ^3[{+activate}]^7 to open upgrades");
-	precacheString(&"Press ^3[{+activate}]^7 to open the trader shop");
-	precacheString(&"Press ^3[{+activate}]^7 to join or leave the queue");
 
 	parse_servers();
 
@@ -280,7 +277,7 @@ trader_loop(origin)
 			if(!isDefined(p.btd_near_trader))
 			{
 				p.btd_near_trader = true;
-				p iPrintLn(&"Press ^3[{+activate}]^7 to open the trader shop");
+				p iPrintLn("Press ^3F^7 to open the trader shop");
 			}
 
 			if(!p useButtonPressed() || isDefined(p.btd_use_cooldown))
@@ -342,7 +339,7 @@ upgrade_trigger()
 {
 	is_use = (self.classname == "trigger_use" || self.classname == "trigger_use_touch");
 	if(is_use)
-		self setHintString(&"Press ^3[{+activate}]^7 to open upgrades");
+		self setHintString("Press ^3F^7 to open upgrades");
 
 	while(1)
 	{
@@ -440,7 +437,7 @@ gate_trigger(id)
 {
 	is_use = (self.classname == "trigger_use" || self.classname == "trigger_use_touch");
 	if(is_use)
-		self setHintString(&"Press ^3[{+activate}]^7 to join or leave the queue");
+		self setHintString("Press ^3F^7 to join or leave the queue");
 
 	if(!isDefined(get_server(id)))
 		println("^3BTD lobby: gate '" + id + "' has no entry in btd_game_servers");
