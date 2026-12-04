@@ -18,7 +18,8 @@
 //   reserve/<id>.txt       written here: <player key>=<ticket expiry>, read by the game server
 //
 // Dvars:
-//   btd_match_map          map for new matches ("" = the supervisor's default_map)
+//   btd_match_map          map for new matches when btd_match_maps is empty ("" = supervisor's default)
+//   (match settings and btd_match_maps: see btd_lobby\_match_settings.gsc)
 //   btd_lobby_max_slots    largest lobby (default 4)
 //================================================================================================
 
@@ -32,6 +33,10 @@ main()
 
 	game["menu_btd_lobbies"] = "btd_lobbies";
 	precacheMenu(game["menu_btd_lobbies"]);
+	game["menu_btd_match_settings"] = "btd_match_settings";
+	precacheMenu(game["menu_btd_match_settings"]);
+
+	btd_lobby\_match_settings::init();
 
 	level.btd_lobbies = [];
 	level.btd_next_lobby = 1;
@@ -87,6 +92,9 @@ create_lobby()
 	lobby.server_state = "starting";
 	lobby.server_id = "";
 	lobby.address = "";
+	lobby.settings = btd_lobby\_match_settings::new_settings();
+	lobby.version = 1;		// bumped on every settings change, echoed back by the supervisor
+	lobby.server_version = "";
 	lobby.created = getTime();
 	lobby.request_written = getTime();
 	level.btd_lobbies[level.btd_lobbies.size] = lobby;
@@ -197,9 +205,13 @@ write_request(lobby, active)
 	data = [];
 	data["active"] = "0";
 	if(active)
+	{
 		data["active"] = "1";
-	if(level.btd_match_map != "")
-		data["map"] = level.btd_match_map;
+		data["version"] = "" + lobby.version;
+		if(level.btd_match_map != "")
+			data["map"] = level.btd_match_map;
+		data = btd_lobby\_match_settings::add_to_request(data, lobby.settings);
+	}
 	data["created"] = "" + getRealTime();
 	write_kv_file(level.btd_data_dir + "/requests/" + request_name(lobby) + ".txt", data);
 }
@@ -239,6 +251,31 @@ leader_action(action)
 	}
 }
 
+// "dec3" / "inc3" from the settings menu: change setting 3. Only the leader, only before start.
+change_setting(response)
+{
+	if(!isDefined(self.btd_lobby))
+		return;
+	lobby = find_lobby(self.btd_lobby);
+	if(!isDefined(lobby))
+		return;
+	if(lobby.leader != self)
+	{
+		self iPrintLnBold("^1Only the lobby leader can change the settings.");
+		return;
+	}
+
+	dir = 1;
+	if(getSubStr(response, 0, 3) == "dec")
+		dir = -1;
+	index = int(getSubStr(response, 3));
+
+	lobby.settings = btd_lobby\_match_settings::change(lobby.settings, index, dir);
+	lobby.version++;
+	write_request(lobby, true);
+	lobby.request_written = getTime();
+}
+
 lobby_manager()
 {
 	while(1)
@@ -270,6 +307,9 @@ lobby_manager()
 				lobby.server_state = assign["state"];
 				lobby.server_id = "";
 				lobby.address = "";
+				lobby.server_version = "";
+				if(isDefined(assign["version"]))
+					lobby.server_version = assign["version"];
 				if(isDefined(assign["server_id"]))
 					lobby.server_id = assign["server_id"];
 				if(isDefined(assign["address"]))
@@ -288,6 +328,8 @@ lobby_manager()
 
 			if(lobby.server_state != "ready" || !server_is_idle(lobby.server_id))
 				continue;
+			if(lobby.server_version != "" + lobby.version)
+				continue;	// the server restarts with the new settings first
 
 			if(lobby.start_requested || lobby.members.size >= lobby.slots)
 				launch(lobby);
@@ -507,6 +549,12 @@ onLobbyMenuResponse(response)
 		self leave_lobby(true);
 	else if(response == "start" || response == "slots" || response == "allowjoin")
 		self leader_action(response);
+	else if(response == "settings")
+	{
+		self update_ui();
+		self openMenu(game["menu_btd_match_settings"]);
+		return;
+	}
 	else if(response == "next")
 		self.btd_lb_page++;
 	else if(response == "prev" && self.btd_lb_page > 0)
@@ -526,6 +574,24 @@ onLobbyMenuResponse(response)
 	self update_ui();
 }
 
+onSettingsMenuResponse(response)
+{
+	if(response == "open")
+	{
+		self.btd_set_open = true;
+	}
+	else if(response == "close")
+	{
+		self.btd_set_open = undefined;
+		return;
+	}
+	else if(getSubStr(response, 0, 3) == "dec" || getSubStr(response, 0, 3) == "inc")
+	{
+		self change_setting(response);
+	}
+	self update_ui();
+}
+
 ui_refresh()
 {
 	while(1)
@@ -534,7 +600,7 @@ ui_refresh()
 		players = level.players;
 		for(i = 0; i < players.size; i++)
 		{
-			if(isDefined(players[i]) && isDefined(players[i].btd_lb_open))
+			if(isDefined(players[i]) && (isDefined(players[i].btd_lb_open) || isDefined(players[i].btd_set_open)))
 				players[i] update_ui();
 		}
 	}
@@ -569,7 +635,7 @@ update_ui()
 		if(index < level.btd_lobbies.size)
 		{
 			l = level.btd_lobbies[index];
-			text = "Lobby of " + l.leader.name + "^7   " + l.members.size + "/" + l.slots;
+			text = "Lobby of " + l.leader.name + "^7   " + l.members.size + "/" + l.slots + "   " + btd_lobby\_match_settings::summary(l.settings);
 			if(!l.allow_join)
 				text += "   (closed after start)";
 			if(isDefined(self.btd_lobby) && self.btd_lobby == l.id)
@@ -595,6 +661,7 @@ update_ui()
 	}
 
 	in_lobby = "0";
+	my_lobby = undefined;
 	leader = "0";
 	my = "";
 	members = "";
@@ -603,12 +670,15 @@ update_ui()
 		l = find_lobby(self.btd_lobby);
 		if(isDefined(l))
 		{
+			my_lobby = l;
 			in_lobby = "1";
 			if(l.leader == self)
 				leader = "1";
 
 			server = "server starting...";
-			if(l.server_state == "ready")
+			if(l.server_state == "ready" && l.server_version != "" + l.version)
+				server = "server applying settings...";
+			else if(l.server_state == "ready")
 				server = "^2server ready";
 			else if(l.server_state == "full")
 				server = "^3waiting for a free server";
@@ -628,6 +698,19 @@ update_ui()
 			}
 		}
 	}
+	// Match settings of the player's lobby (the settings menu shows them, the leader changes them).
+	for(i = 0; i < level.btd_ms.size; i++)
+	{
+		text = "";
+		if(isDefined(my_lobby))
+			text = btd_lobby\_match_settings::row_text(my_lobby.settings, i);
+		self set_ui("ui_btd_set" + i, text);
+	}
+	reward = "";
+	if(isDefined(my_lobby))
+		reward = btd_lobby\_match_settings::reward_text(my_lobby.settings);
+	self set_ui("ui_btd_reward", reward);
+
 	self set_ui("ui_btd_inlobby", in_lobby);
 	self set_ui("ui_btd_leader", leader);
 	self set_ui("ui_btd_my", my);

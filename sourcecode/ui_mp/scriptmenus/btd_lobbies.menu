@@ -4,7 +4,7 @@
 //   ui_btd_inlobby    "1" when the player is in a lobby, ui_btd_leader "1" for the leader
 //   ui_btd_my         lobby status line      ui_btd_members   member names
 // Buttons send script menu responses: open, close, create, leave, start, slots, allowjoin,
-// next, prev, join0..join7, match0..match3.
+// next, prev, settings, join0..join7, match0..match3.
 #include "ui/menudef.h"
 
 #define BTD_LABEL( py, ptext, pcolor ) \
@@ -79,7 +79,7 @@
 		name "btd_lobbies"
 		visible 0
 		fullscreen 0
-		rect 80 30 480 420 0 0
+		rect 80 18 480 444 0 0
 		focusColor COLOR_FOCUSED
 		style WINDOW_STYLE_FILLED
 		border 1
@@ -100,7 +100,7 @@
 		itemDef
 		{
 			name window
-			rect 0 0 480 420 0 0
+			rect 0 0 480 444 0 0
 			style WINDOW_STYLE_FILLED
 			border 1
 			bordercolor .1 .1 .1 .1
@@ -133,26 +133,27 @@
 		BTD_BUTTON( 358, 72, 110, "Leave lobby", dvarString( "ui_btd_inlobby" ) == "1", "leave" )
 		BTD_TEXT( 10, 32, "You are not in a lobby. Join one below or create your own.", dvarString( "ui_btd_inlobby" ) != "1" )
 		BTD_BUTTON( 10, 72, 140, "Create lobby", dvarString( "ui_btd_inlobby" ) != "1", "create" )
+		BTD_BUTTON( 10, 96, 140, "Match settings", dvarString( "ui_btd_inlobby" ) == "1", "settings" )
 
 		// Open lobbies
-		BTD_LABEL( 104, "Open lobbies (click to join)", 1 0.8 0.4 1 )
-		BTD_ROW( 124, "ui_btd_lb0", "join0" )
-		BTD_ROW( 144, "ui_btd_lb1", "join1" )
-		BTD_ROW( 164, "ui_btd_lb2", "join2" )
-		BTD_ROW( 184, "ui_btd_lb3", "join3" )
-		BTD_ROW( 204, "ui_btd_lb4", "join4" )
-		BTD_ROW( 224, "ui_btd_lb5", "join5" )
-		BTD_ROW( 244, "ui_btd_lb6", "join6" )
-		BTD_ROW( 264, "ui_btd_lb7", "join7" )
-		BTD_BUTTON( 10, 288, 70, "< Prev", 1, "prev" )
-		BTD_TEXT( 200, 290, dvarString( "ui_btd_lb_page" ), 1 )
-		BTD_BUTTON( 400, 288, 70, "Next >", 1, "next" )
+		BTD_LABEL( 128, "Open lobbies (click to join)", 1 0.8 0.4 1 )
+		BTD_ROW( 148, "ui_btd_lb0", "join0" )
+		BTD_ROW( 168, "ui_btd_lb1", "join1" )
+		BTD_ROW( 188, "ui_btd_lb2", "join2" )
+		BTD_ROW( 208, "ui_btd_lb3", "join3" )
+		BTD_ROW( 228, "ui_btd_lb4", "join4" )
+		BTD_ROW( 248, "ui_btd_lb5", "join5" )
+		BTD_ROW( 268, "ui_btd_lb6", "join6" )
+		BTD_ROW( 288, "ui_btd_lb7", "join7" )
+		BTD_BUTTON( 10, 312, 70, "< Prev", 1, "prev" )
+		BTD_TEXT( 200, 314, dvarString( "ui_btd_lb_page" ), 1 )
+		BTD_BUTTON( 400, 312, 70, "Next >", 1, "next" )
 
 		// Running matches
-		BTD_LABEL( 316, "Running matches (click to join, you play from the next wave)", 1 0.8 0.4 1 )
-		BTD_ROW( 336, "ui_btd_mt0", "match0" )
-		BTD_ROW( 356, "ui_btd_mt1", "match1" )
-		BTD_ROW( 376, "ui_btd_mt2", "match2" )
-		BTD_ROW( 396, "ui_btd_mt3", "match3" )
+		BTD_LABEL( 340, "Running matches (click to join, you play from the next wave)", 1 0.8 0.4 1 )
+		BTD_ROW( 360, "ui_btd_mt0", "match0" )
+		BTD_ROW( 380, "ui_btd_mt1", "match1" )
+		BTD_ROW( 400, "ui_btd_mt2", "match2" )
+		BTD_ROW( 420, "ui_btd_mt3", "match3" )
 	}
 }

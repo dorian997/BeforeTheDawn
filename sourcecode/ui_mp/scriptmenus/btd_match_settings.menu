@@ -1,0 +1,163 @@
+// Match settings of the player's lobby. Text comes from client dvars set by btd_lobby\_lobbies.gsc:
+//   ui_btd_set0..12   "Waves:   15" (empty = row hidden)   ui_btd_reward   "Rewards: x1.0 (Normal)"
+//   ui_btd_leader     "1" for the lobby leader, who gets - / + buttons (responses dec<i> / inc<i>)
+// Row order must match level.btd_ms in btd_lobby\_match_settings.gsc.
+#include "ui/menudef.h"
+
+#define BTD_SETTING( py, dvarname, decresp, incresp ) \
+		itemDef \
+		{ \
+			style WINDOW_STYLE_FILLED \
+			rect 10 py 300 20 0 0 \
+			backcolor 0.2 0.2 0.2 0.5 \
+			forecolor 1 1 1 1 \
+			textscale TEXTSIZE_SMALL \
+			textalign ITEM_ALIGN_LEFT \
+			textalignx 6 \
+			textaligny 15 \
+			textfont UI_FONT_NORMAL \
+			exp text( dvarString( dvarname ) ); \
+			visible when( dvarString( dvarname ) != "" ); \
+			decoration \
+		} \
+		itemDef \
+		{ \
+			type ITEM_TYPE_BUTTON \
+			style WINDOW_STYLE_FILLED \
+			rect 318 py 40 20 0 0 \
+			backcolor 0.35 0.25 0.1 0.8 \
+			forecolor 1 1 1 1 \
+			textscale TEXTSIZE_SMALL \
+			textalign ITEM_ALIGN_CENTER \
+			textaligny 15 \
+			textfont UI_FONT_NORMAL \
+			text "-" \
+			visible when( dvarString( dvarname ) != "" && dvarString( "ui_btd_leader" ) == "1" ); \
+			action { scriptMenuResponse decresp; } \
+		} \
+		itemDef \
+		{ \
+			type ITEM_TYPE_BUTTON \
+			style WINDOW_STYLE_FILLED \
+			rect 364 py 40 20 0 0 \
+			backcolor 0.35 0.25 0.1 0.8 \
+			forecolor 1 1 1 1 \
+			textscale TEXTSIZE_SMALL \
+			textalign ITEM_ALIGN_CENTER \
+			textaligny 15 \
+			textfont UI_FONT_NORMAL \
+			text "+" \
+			visible when( dvarString( dvarname ) != "" && dvarString( "ui_btd_leader" ) == "1" ); \
+			action { scriptMenuResponse incresp; } \
+		}
+
+{
+	menuDef
+	{
+		name "btd_match_settings"
+		visible 0
+		fullscreen 0
+		rect 110 30 420 400 0 0
+		focusColor COLOR_FOCUSED
+		style WINDOW_STYLE_FILLED
+		border 1
+		popup
+		onOpen
+		{
+			scriptMenuResponse "open";
+		}
+		onClose
+		{
+			scriptMenuResponse "close";
+		}
+		onEsc
+		{
+			close self;
+		}
+
+		itemDef
+		{
+			name window
+			rect 0 0 420 400 0 0
+			style WINDOW_STYLE_FILLED
+			border 1
+			bordercolor .1 .1 .1 .1
+			backcolor 0 0 0 .7
+			visible 1
+			decoration
+		}
+
+		itemDef
+		{
+			name title
+			text "Match settings"
+			style WINDOW_STYLE_EMPTY
+			textscale TEXTSIZE_DEFAULT
+			rect 10 4 300 24 0 0
+			textalign ITEM_ALIGN_LEFT
+			textaligny 20
+			textfont UI_FONT_NORMAL
+			forecolor 1 0.8 0.4 1
+			visible 1
+			decoration
+		}
+
+		BTD_SETTING( 40, "ui_btd_set0", "dec0", "inc0" )
+		BTD_SETTING( 62, "ui_btd_set1", "dec1", "inc1" )
+		BTD_SETTING( 84, "ui_btd_set2", "dec2", "inc2" )
+		BTD_SETTING( 106, "ui_btd_set3", "dec3", "inc3" )
+		BTD_SETTING( 128, "ui_btd_set4", "dec4", "inc4" )
+		BTD_SETTING( 150, "ui_btd_set5", "dec5", "inc5" )
+		BTD_SETTING( 172, "ui_btd_set6", "dec6", "inc6" )
+		BTD_SETTING( 194, "ui_btd_set7", "dec7", "inc7" )
+		BTD_SETTING( 216, "ui_btd_set8", "dec8", "inc8" )
+		BTD_SETTING( 238, "ui_btd_set9", "dec9", "inc9" )
+		BTD_SETTING( 260, "ui_btd_set10", "dec10", "inc10" )
+		BTD_SETTING( 282, "ui_btd_set11", "dec11", "inc11" )
+		BTD_SETTING( 304, "ui_btd_set12", "dec12", "inc12" )
+
+		itemDef
+		{
+			style WINDOW_STYLE_EMPTY
+			textscale TEXTSIZE_SMALL
+			rect 10 330 400 20 0 0
+			textalign ITEM_ALIGN_LEFT
+			textaligny 15
+			textfont UI_FONT_NORMAL
+			forecolor 0.4 1 0.4 1
+			exp text( dvarString( "ui_btd_reward" ) );
+			visible 1
+			decoration
+		}
+
+		itemDef
+		{
+			style WINDOW_STYLE_EMPTY
+			textscale TEXTSIZE_SMALL
+			rect 10 350 400 20 0 0
+			textalign ITEM_ALIGN_LEFT
+			textaligny 15
+			textfont UI_FONT_NORMAL
+			forecolor 0.7 0.7 0.7 1
+			text "Only the lobby leader can change settings."
+			visible when( dvarString( "ui_btd_leader" ) != "1" );
+			decoration
+		}
+
+		itemDef
+		{
+			type ITEM_TYPE_BUTTON
+			style WINDOW_STYLE_FILLED
+			rect 310 370 100 20 0 0
+			backcolor 0.35 0.25 0.1 0.8
+			forecolor 1 1 1 1
+			textscale TEXTSIZE_SMALL
+			textalign ITEM_ALIGN_CENTER
+			textaligny 15
+			textfont UI_FONT_NORMAL
+			text "Back"
+			visible 1
+			action { close self; open btd_lobbies; }
+		}
+	}
+}
