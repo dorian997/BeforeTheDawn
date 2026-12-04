@@ -42,7 +42,7 @@ main()
 	precacheMenu(game["menu_btd_match_wait"]);
 
 	btd_lobby\_match_settings::init();
-	btd_lobby\_maps::init();
+	btd_lobby\_maps::init_maps();
 
 	level.btd_lobbies = [];
 	level.btd_next_lobby = 1;

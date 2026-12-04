@@ -11,7 +11,7 @@
 
 #include btd_lobby\_common;
 
-init()
+init_maps()
 {
 	game["menu_btd_maps"] = "btd_maps";
 	precacheMenu(game["menu_btd_maps"]);
