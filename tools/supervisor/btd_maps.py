@@ -473,7 +473,7 @@ class MapManager:
                         out.write(block)
 
     def unpack_7z(self, archive, dest):
-        exe = self.which(self.cfg["sevenzip"])
+        exe = self.find_7z()
         if not exe:
             raise Rejected("rar/7z archives need 7-Zip on the server")
         res = self.run_cmd([exe, "l", "-slt", "-ba", archive], capture_output=True, text=True, timeout=120)
@@ -501,6 +501,18 @@ class MapManager:
                            capture_output=True, text=True, timeout=600)
         if res.returncode != 0:
             raise Rejected("could not unpack the archive")
+
+    def find_7z(self):
+        exe = self.which(self.cfg["sevenzip"])
+        if exe:
+            return exe
+        # 7-Zip for Windows does not add itself to PATH.
+        if os.name == "nt":
+            for base in (os.environ.get("ProgramFiles", ""), os.environ.get("ProgramFiles(x86)", "")):
+                path = os.path.join(base, "7-Zip", "7z.exe")
+                if base and os.path.isfile(path):
+                    return path
+        return None
 
     def check_tree(self, dest):
         """After unpacking: no links, nothing outside dest, real sizes within limits."""
