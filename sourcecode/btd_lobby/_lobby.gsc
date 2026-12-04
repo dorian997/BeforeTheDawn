@@ -28,6 +28,9 @@ main()
 	precacheMenu(game["menu_btd_upgrade"]);
 	precacheModel("body_trader");
 	precacheShader("waypoint_trader");
+	precacheShader("compass_waypoint_defend");
+	precacheShader("compass_waypoint_target");
+	level.btd_next_objective = 0;
 	precacheString(&"Currency: ");
 	precacheString(&"Queue position: ");
 	precacheString(&"Press ^3[{+activate}]^7 to open upgrades");
@@ -240,12 +243,19 @@ setup_trader()
 	trader setModel("body_trader");
 	trader.trigger = spawn("trigger_radius", trader.origin, 0, 120, 120);
 	trader.trigger thread btd_general\_trader::traderdrop();
-	add_marker(trader.origin + (0, 0, 80));
+	add_marker(trader.origin + (0, 0, 80), "waypoint_trader");
 }
 
-// Waypoint icon visible through walls, so players can find the trader, bench and gates.
-add_marker(origin)
+// Waypoint icon visible through walls, plus an icon on the minimap / compass, so players can
+// find the trader, bench and gates. compass_shader is the minimap icon.
+add_marker(origin, compass_shader)
 {
+	if(level.btd_next_objective < 16)	// the engine has 16 objective slots
+	{
+		objective_add(level.btd_next_objective, "active", origin, compass_shader);
+		level.btd_next_objective++;
+	}
+
 	marker = newHudElem();
 	marker.x = origin[0];
 	marker.y = origin[1];
@@ -275,7 +285,7 @@ setup_upgrade_bench()
 	}
 
 	for(i = 0; i < triggers.size; i++)
-		add_marker(triggers[i].origin + (0, 0, 60));
+		add_marker(triggers[i].origin + (0, 0, 60), "compass_waypoint_defend");
 
 	for(i = 0; i < triggers.size; i++)
 		triggers[i] thread upgrade_trigger();
@@ -357,7 +367,10 @@ setup_gates()
 	for(i = 0; i < gates.size; i++)
 	{
 		if(isDefined(gates[i].script_noteworthy))
+		{
 			gates[i] thread gate_trigger(gates[i].script_noteworthy);
+			add_marker(gates[i].origin + (0, 0, 60), "compass_waypoint_target");
+		}
 	}
 
 	if(gates.size)
@@ -372,7 +385,7 @@ setup_gates()
 		pos = parse_position(parts[1] + " " + parts[2] + " " + parts[3]);
 		trig = spawn("trigger_radius", pos.origin, 0, 64, 96);
 		trig thread gate_trigger(parts[0]);
-		add_marker(trig.origin + (0, 0, 60));
+		add_marker(trig.origin + (0, 0, 60), "compass_waypoint_target");
 	}
 }
 
