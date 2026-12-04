@@ -8,7 +8,12 @@ so the two talk through files in the shared btd_data folder:
 
   btd_data/requests/<request>.txt   written by the safe zone
       map=mp_example          map to load (optional, default from config)
+      active=1                0 = no longer needed (match started or lobby closed); the
+                              supervisor then deletes the file. GSC writes active=0 instead of
+                              deleting, so it does not depend on FS_Remove.
       created=<getRealTime>   informational
+      The safe zone rewrites an active request every 30 s. A request whose file has not
+      changed for request_timeout seconds (safe zone crashed or restarted) is deleted.
 
   btd_data/assign/<request>.txt     written by this supervisor
       server_id=g28961
@@ -29,8 +34,8 @@ Lifecycle of one game server:
      with state=starting.
   2. The first heartbeat arrives -> assign state=ready (the safe zone can now
      send players there).
-  3. The safe zone deletes the request when the match has started or the lobby
-     was disbanded. From then on the server lives while it has players.
+  3. The safe zone marks the request active=0 (or deletes it) when the match has
+     started or the lobby was disbanded. From then on the server lives while it has players.
   4. No request and no players for idle_timeout seconds -> stop the server and
      clean up its files.
 
@@ -76,6 +81,8 @@ DEFAULTS = {
     # A heartbeat older than this means the server is hung.
     "heartbeat_timeout": 30,
     "poll_interval": 1.0,
+    # A request file not rewritten for this long is stale and deleted.
+    "request_timeout": 120,
     # Seconds to wait before starting a new server for a request whose server failed.
     "retry_delay": 15,
 }
@@ -155,8 +162,22 @@ class Supervisor:
     def list_requests(self):
         names = []
         for entry in os.listdir(self.requests_dir):
-            if entry.endswith(".txt"):
-                names.append(entry[:-4])
+            if not entry.endswith(".txt"):
+                continue
+            path = os.path.join(self.requests_dir, entry)
+            data = read_kv(path)
+            if data is not None and data.get("active") == "0":
+                remove_file(path)
+                continue
+            try:
+                age = time.time() - os.path.getmtime(path)
+            except OSError:
+                continue
+            if age > self.cfg["request_timeout"]:
+                self.log.info("request %s is stale (%ds old), removing it", entry[:-4], age)
+                remove_file(path)
+                continue
+            names.append(entry[:-4])
         return sorted(names)
 
     def request_path(self, name):

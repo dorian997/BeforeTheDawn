@@ -20,6 +20,7 @@ menufile,ui_mp/scriptmenus/buy_menu/pistol.menu
 menufile,ui_mp/scriptmenus/buy_menu/smg.menu
 menufile,ui_mp/scriptmenus/btd_redirect.menu
 menufile,ui_mp/scriptmenus/btd_upgrade.menu
+menufile,ui_mp/scriptmenus/btd_lobbies.menu
 menufile,ui_mp/scriptmenus/buy_menu/btd_shop.menu
 menufile,ui_mp/scriptmenus/buy_menu/btd_shop_items.menu
 rawfile,maps/mp/gametypes/_modwarfare.gsc2

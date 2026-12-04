@@ -1,18 +1,17 @@
 //================================================================================================
 // File Name  : _lobby.gsc
 // File Info  : Safe zone (lobby) server. No zombies and no damage. Players buy weapons at the
-//              trader to try them, spend persistent currency at the upgrade bench, and join the
-//              queue for a game server at its gate. When a group is ready the lobby writes a
-//              ticket to each player's file and redirects them.
+//              trader to try them, spend persistent currency at the upgrade bench, and open the
+//              lobby browser at a gate to create or join a lobby, or join a running match
+//              (btd_lobby\_lobbies.gsc).
 //
 // Map entities (from the safe zone map plan), with dvar fallbacks for testing on any map:
 //   script_origin  targetname "btd_trader"                     or  btd_lobby_trader  "x y z yaw"
 //   trigger_use*   targetname "btd_upgrade"                    or  btd_lobby_upgrade "x y z"
-//   trigger_*      targetname "btd_queue", script_noteworthy id or btd_lobby_gates  "id x y z;id x y z"
+//   trigger_*      targetname "btd_queue"                      or  btd_lobby_gates  "id x y z;id x y z"
+//                  (every gate opens the same lobby browser; the id is only a label now)
 //
-// Other dvars:
-//   btd_game_servers  "id ip:port size;id ip:port size"  e.g. "survival1 1.2.3.4:28962 4"
-//   btd_queue_wait    seconds the first player in a queue waits before a smaller group is sent (45)
+// Game servers are started on demand by tools/supervisor/btd_supervisor.py.
 //================================================================================================
 
 #include btd_general\_dvardef;
@@ -20,8 +19,6 @@
 
 main()
 {
-	level.btd_queue_wait = createdvar("btd_queue_wait", 45, 5, 600, "int");
-
 	define_upgrades();
 
 	game["menu_btd_upgrade"] = "btd_upgrade";
@@ -33,18 +30,15 @@ main()
 	precacheShader("compass_objpoint_satallite");
 	level.btd_next_objective = 0;
 	precacheString(&"Currency: ");
-	precacheString(&"Queue position: ");
 	precacheString(&"Press ^3[{+activate}]^7 to open upgrades");
 	precacheString(&"Press ^3[{+activate}]^7 to open the trader shop");
-	precacheString(&"Press ^3[{+activate}]^7 to join or leave the queue");
+	precacheString(&"Press ^3[{+activate}]^7 to open the lobby browser");
 
-	parse_servers();
+	btd_lobby\_lobbies::main();
 
 	thread setup_trader();
 	thread setup_upgrade_bench();
 	thread setup_gates();
-	thread read_server_status();
-	thread dispatcher();
 	thread onPlayerConnect();
 }
 
@@ -156,7 +150,7 @@ playerConnected()
 	self endon("disconnect");
 
 	self load_player();
-	self.btd_queue = undefined;
+	self.btd_lobby = undefined;
 
 	// A player coming back from a match is free; clear any ticket that was never used.
 	if(self.btd_persist && self get_str("ticket_server") != "")
@@ -184,6 +178,8 @@ onMenuResponse()
 		self waittill("menuresponse", menu, response);
 		if(menu == game["menu_btd_upgrade"])
 			self buy_upgrade(response);
+		else if(menu == game["menu_btd_lobbies"])
+			self btd_lobby\_lobbies::onLobbyMenuResponse(response);
 	}
 }
 
@@ -200,19 +196,6 @@ create_hud()
 	self.btd_currency_hud.archived = false;
 	self.btd_currency_hud.label = &"Currency: ";
 	self.btd_currency_hud setValue(self get_int("currency"));
-
-	self.btd_queue_hud = newClientHudElem(self);
-	self.btd_queue_hud.x = 40;
-	self.btd_queue_hud.y = 330;
-	self.btd_queue_hud.alignX = "left";
-	self.btd_queue_hud.alignY = "middle";
-	self.btd_queue_hud.horzAlign = "left";
-	self.btd_queue_hud.vertAlign = "top";
-	self.btd_queue_hud.fontscale = 1.4;
-	self.btd_queue_hud.archived = false;
-	self.btd_queue_hud.color = (0.4, 1, 0.4);
-	self.btd_queue_hud.label = &"Queue position: ";
-	self.btd_queue_hud.alpha = 0;
 }
 
 //================================================================================================
@@ -367,57 +350,16 @@ use_cooldown()
 }
 
 //================================================================================================
-// Game servers and queue
+// Gates: open the lobby browser (btd_lobby\_lobbies.gsc)
 //================================================================================================
-
-parse_servers()
-{
-	level.btd_servers = [];
-	entries = strTok(getdvar("btd_game_servers"), ";");
-	for(i = 0; i < entries.size; i++)
-	{
-		parts = strTok(entries[i], " ");
-		if(parts.size < 2)
-			continue;
-
-		s = spawnStruct();
-		s.id = parts[0];
-		s.address = parts[1];
-		s.slots = 4;
-		if(parts.size > 2 && int(parts[2]) > 0)
-			s.slots = int(parts[2]);
-		s.queue = [];
-		s.state = "unknown";
-		s.players = 0;
-		s.updated = 0;
-		s.reserved_until = 0;
-		level.btd_servers[level.btd_servers.size] = s;
-	}
-
-	if(!level.btd_servers.size)
-		println("^3BTD lobby: btd_game_servers is empty, queues won't send anyone");
-}
-
-get_server(id)
-{
-	for(i = 0; i < level.btd_servers.size; i++)
-	{
-		if(level.btd_servers[i].id == id)
-			return level.btd_servers[i];
-	}
-	return undefined;
-}
 
 setup_gates()
 {
 	gates = getEntArray("btd_queue", "targetname");
 	for(i = 0; i < gates.size; i++)
 	{
-		if(isDefined(gates[i].script_noteworthy))
-		{
-			gates[i] thread gate_trigger(gates[i].script_noteworthy);
-			add_marker(gates[i].origin + (0, 0, 60), "compass_waypoint_target");
-		}
+		gates[i] thread gate_trigger();
+		add_marker(gates[i].origin + (0, 0, 60), "compass_waypoint_target");
 	}
 
 	if(gates.size)
@@ -431,19 +373,16 @@ setup_gates()
 			continue;
 		pos = parse_position(parts[1] + " " + parts[2] + " " + parts[3]);
 		trig = spawn("trigger_radius", pos.origin, 0, 64, 96);
-		trig thread gate_trigger(parts[0]);
+		trig thread gate_trigger();
 		add_marker(trig.origin + (0, 0, 60), "compass_waypoint_target");
 	}
 }
 
-gate_trigger(id)
+gate_trigger()
 {
 	is_use = (self.classname == "trigger_use" || self.classname == "trigger_use_touch");
 	if(is_use)
-		self setHintString(&"Press ^3[{+activate}]^7 to join or leave the queue");
-
-	if(!isDefined(get_server(id)))
-		println("^3BTD lobby: gate '" + id + "' has no entry in btd_game_servers");
+		self setHintString(&"Press ^3[{+activate}]^7 to open the lobby browser");
 
 	while(1)
 	{
@@ -454,162 +393,6 @@ gate_trigger(id)
 			continue;
 
 		player thread use_cooldown();
-		player toggle_queue(id);
-	}
-}
-
-toggle_queue(id)
-{
-	s = get_server(id);
-	if(!isDefined(s))
-	{
-		self iPrintLnBold("^1This gate is not connected to a server.");
-		return;
-	}
-
-	if(isDefined(self.btd_queue) && self.btd_queue == id)
-	{
-		self leave_queue();
-		self iPrintLnBold("You left the queue for ^3" + id);
-		return;
-	}
-
-	if(!self.btd_persist)
-	{
-		self iPrintLnBold("^1You need a valid GUID to join matches.");
-		return;
-	}
-
-	if(isDefined(self.btd_queue))
-		self leave_queue();
-
-	self.btd_queue = id;
-	self.btd_queue_since = getTime();
-	s.queue[s.queue.size] = self;
-	self iPrintLnBold("You joined the queue for ^3" + id + " ^7(" + s.queue.size + "/" + s.slots + ")");
-}
-
-leave_queue()
-{
-	s = get_server(self.btd_queue);
-	self.btd_queue = undefined;
-	if(isDefined(self.btd_queue_hud))
-		self.btd_queue_hud.alpha = 0;
-	if(isDefined(s))
-		s.queue = remove_player(s.queue, self);
-}
-
-remove_player(list, player)
-{
-	out = [];
-	for(i = 0; i < list.size; i++)
-	{
-		if(isDefined(list[i]) && list[i] != player)
-			out[out.size] = list[i];
-	}
-	return out;
-}
-
-// Drops players who disconnected or left this queue.
-prune_queue(s)
-{
-	out = [];
-	for(i = 0; i < s.queue.size; i++)
-	{
-		p = s.queue[i];
-		if(isDefined(p) && isDefined(p.btd_queue) && p.btd_queue == s.id)
-			out[out.size] = p;
-	}
-	s.queue = out;
-}
-
-read_server_status()
-{
-	while(1)
-	{
-		for(i = 0; i < level.btd_servers.size; i++)
-		{
-			s = level.btd_servers[i];
-			data = read_kv_file(server_path(s.id));
-			if(!isDefined(data))
-			{
-				s.state = "offline";
-				continue;
-			}
-			if(isDefined(data["state"]))
-				s.state = data["state"];
-			s.players = to_int(data["players"]);
-			s.updated = to_int(data["updated"]);
-		}
-		wait 2;
-	}
-}
-
-server_available(s)
-{
-	now = getRealTime();
-	if(s.state != "idle")
-		return false;
-	if(now - s.updated > 20)	// heartbeat is every 5 s, older means the server is down
-		return false;
-	if(now < s.reserved_until)	// a group is already on its way there
-		return false;
-	return true;
-}
-
-dispatcher()
-{
-	while(1)
-	{
-		wait 1;
-		for(i = 0; i < level.btd_servers.size; i++)
-		{
-			s = level.btd_servers[i];
-			prune_queue(s);
-
-			for(q = 0; q < s.queue.size; q++)
-			{
-				s.queue[q].btd_queue_hud.alpha = 1;
-				s.queue[q].btd_queue_hud setValue(q + 1);
-			}
-
-			if(!s.queue.size || !server_available(s))
-				continue;
-
-			waited = (getTime() - s.queue[0].btd_queue_since) / 1000;
-			if(s.queue.size >= s.slots || waited >= level.btd_queue_wait)
-				send_group(s);
-		}
-	}
-}
-
-send_group(s)
-{
-	count = s.slots;
-	if(s.queue.size < count)
-		count = s.queue.size;
-
-	expires = getRealTime() + level.btd_ticket_time;
-	s.reserved_until = expires;
-
-	group = [];
-	for(i = 0; i < count; i++)
-		group[i] = s.queue[i];
-
-	for(i = 0; i < group.size; i++)
-	{
-		p = group[i];
-		p leave_queue();
-
-		p set_value("ticket_server", s.id);
-		p set_value("ticket_expires", expires);
-		if(!p save_player())
-		{
-			p set_value("ticket_server", "");
-			p iPrintLnBold("^1Could not save your match ticket, please queue again.");
-			continue;
-		}
-
-		p thread redirect(s.address, "^2Match found! ^7Joining ^3" + s.id + "^7...");
+		player btd_lobby\_lobbies::open_browser();
 	}
 }

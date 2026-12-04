@@ -31,10 +31,12 @@ sup.tick(); print("2", assign("lobbyB")); assert assign("lobbyB")["state"]=="ful
 # heartbeat -> ready
 S.write_kv(os.path.join(srv,"g28961.txt"),{"state":"idle","players":"0","updated":"100"})
 t[0]=5; sup.tick(); print("3", assign("lobbyA")); assert assign("lobbyA")["state"]=="ready"
-# match starts: request removed, players 4
-os.remove(os.path.join(rq,"lobbyA.txt"))
+# match starts: safe zone marks the request inactive, players 4
+S.write_kv(os.path.join(rq,"lobbyA.txt"),{"active":"0"})
 S.write_kv(os.path.join(srv,"g28961.txt"),{"state":"in_match","players":"4","updated":"110"})
 t[0]=10; sup.tick(); assert "g28961" in sup.servers; assert assign("lobbyA") is None
+assert not os.path.exists(os.path.join(rq,"lobbyA.txt"))
+assert S.read_kv(os.path.join(d,"running.txt"))["servers"]=="g28961"
 # players leave; heartbeat keeps updating
 for i,tt in enumerate(range(20,90,10)):
     S.write_kv(os.path.join(srv,"g28961.txt"),{"state":"idle","players":"0","updated":str(200+i)})
@@ -55,3 +57,7 @@ os.remove(os.path.join(rq,"lobbyB.txt"))
 t[0]=221; sup.tick(); t[0]=222; sup.tick(); print("10", list(sup.servers), assign("lobbyB"))
 t[0]=222+61; sup.tick(); print("11", list(sup.servers))
 print("OK")
+# stale request (safe zone crashed): file not rewritten for request_timeout -> removed
+import time as _t
+p=os.path.join(rq,"lobbyOld.txt"); S.write_kv(p,{"active":"1"}); os.utime(p,(_t.time()-500,_t.time()-500))
+t[0]=400; sup.tick(); assert not os.path.exists(p); print("stale OK")
