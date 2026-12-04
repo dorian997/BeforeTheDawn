@@ -1,0 +1,249 @@
+//================================================================================================
+// File Name  : _common.gsc
+// File Info  : Safe zone (lobby) / game server roles. Shared helpers: role dvars, per-player data
+//              files, server status files and the client redirect.
+//              Needs a CoD4X server (FS_* file functions, getRealTime).
+//
+// Dvars (set in btd_lobby.cfg):
+//   btd_server_role     ""      = normal BTD server (default, nothing changes)
+//                       "lobby" = safe zone: no zombies, no damage, upgrades and queue
+//                       "game"  = match server: only accepts players sent by the lobby
+//   btd_server_id       id of this game server, must match an entry in btd_game_servers
+//   btd_lobby_address   ip:port of the safe zone, game servers send players back there
+//   btd_data_dir        folder (inside fs_game) shared by all servers, default "btd_data"
+//   btd_ticket_time     seconds a match ticket stays valid, default 60
+//================================================================================================
+
+#include btd_general\_dvardef;
+
+// Called once from _globallogic at gametype start, before any wait (precache happens here).
+init()
+{
+	role = tolower(getdvar("btd_server_role"));
+	if(role != "lobby" && role != "game")
+		role = "";
+
+	level.btd_role = role;
+	if(level.btd_role == "")
+		return;
+
+	level.btd_server_id = getdvar("btd_server_id");
+	level.btd_lobby_address = getdvar("btd_lobby_address");
+	level.btd_data_dir = createdvar("btd_data_dir", "btd_data", 0, 0, "string");
+	level.btd_ticket_time = createdvar("btd_ticket_time", 60, 10, 600, "int");
+
+	game["menu_btd_redirect"] = "btd_redirect";
+	precacheMenu(game["menu_btd_redirect"]);
+
+	if(level.btd_role == "lobby")
+		btd_lobby\_lobby::main();
+	else
+		btd_lobby\_game::main();
+}
+
+is_lobby()
+{
+	return (isDefined(level.btd_role) && level.btd_role == "lobby");
+}
+
+is_game()
+{
+	return (isDefined(level.btd_role) && level.btd_role == "game");
+}
+
+//================================================================================================
+// key=value files
+//================================================================================================
+
+// Returns an array indexed by key, or undefined if the file does not exist or can't be opened.
+read_kv_file(path)
+{
+	if(!FS_TestFile(path))
+		return undefined;
+
+	f = FS_FOpen(path, "read");
+	if(!isDefined(f) || f <= 0)
+		return undefined;
+
+	data = [];
+	while(1)
+	{
+		line = FS_ReadLine(f);
+		if(!isDefined(line))
+			break;
+
+		eq = find_char(line, "=");
+		if(eq < 1)
+			continue;
+
+		data[getSubStr(line, 0, eq)] = getSubStr(line, eq + 1);
+	}
+
+	FS_FClose(f);
+	return data;
+}
+
+write_kv_file(path, data)
+{
+	f = FS_FOpen(path, "write");
+	if(!isDefined(f) || f <= 0)
+		return false;
+
+	ok = true;
+	keys = getArrayKeys(data);
+	for(i = 0; i < keys.size; i++)
+	{
+		if(!FS_WriteLine(f, keys[i] + "=" + data[keys[i]]))
+			ok = false;
+	}
+
+	FS_FClose(f);
+	return ok;
+}
+
+find_char(str, c)
+{
+	for(i = 0; i < str.size; i++)
+	{
+		if(str[i] == c)
+			return i;
+	}
+	return -1;
+}
+
+to_int(value)
+{
+	if(!isDefined(value) || value == "")
+		return 0;
+	return int(value);
+}
+
+//================================================================================================
+// Player data: one file per GUID, btd_data/players/<guid>.txt
+// Rule: a player is only on one server at a time, and only that server writes the file.
+//================================================================================================
+
+player_key()
+{
+	guid = tolower(self getGuid());
+	allowed = "0123456789abcdefghijklmnopqrstuvwxyz";
+	clean = "";
+	for(i = 0; i < guid.size; i++)
+	{
+		if(isSubStr(allowed, guid[i]))
+			clean += guid[i];
+	}
+
+	if(clean == "" || clean == "0")
+		return undefined;
+	return clean;
+}
+
+player_path(key)
+{
+	return level.btd_data_dir + "/players/" + key + ".txt";
+}
+
+// Loads the player's data into self.btd_data. self.btd_persist is false when the player has no
+// usable GUID; such players can stay in the lobby but can't save upgrades or join matches.
+load_player()
+{
+	self.btd_data = [];
+	self.btd_data["version"] = "1";
+	self.btd_data["currency"] = "0";
+
+	self.btd_key = self player_key();
+	self.btd_persist = isDefined(self.btd_key);
+	if(!self.btd_persist)
+		return false;
+
+	data = read_kv_file(player_path(self.btd_key));
+	if(isDefined(data))
+	{
+		keys = getArrayKeys(data);
+		for(i = 0; i < keys.size; i++)
+			self.btd_data[keys[i]] = data[keys[i]];
+	}
+
+	return true;
+}
+
+save_player()
+{
+	if(!isDefined(self.btd_persist) || !self.btd_persist)
+		return false;
+
+	self.btd_data["version"] = "1";
+	return write_kv_file(player_path(self.btd_key), self.btd_data);
+}
+
+get_int(key)
+{
+	return to_int(self.btd_data[key]);
+}
+
+get_str(key)
+{
+	if(!isDefined(self.btd_data[key]))
+		return "";
+	return self.btd_data[key];
+}
+
+set_value(key, value)
+{
+	self.btd_data[key] = "" + value;
+}
+
+//================================================================================================
+// Server status: btd_data/servers/<id>.txt, written only by that game server
+//================================================================================================
+
+server_path(id)
+{
+	return level.btd_data_dir + "/servers/" + id + ".txt";
+}
+
+//================================================================================================
+// Redirect: the server can't move a client, so it sets a client dvar with the connect command and
+// opens a menu whose onOpen runs "vstr ui_btd_target" on the client.
+//================================================================================================
+
+redirect(address, message)
+{
+	self endon("disconnect");
+
+	if(!isDefined(address) || address == "")
+		return;
+
+	if(isDefined(message))
+		self iPrintLnBold(message);
+
+	self setClientDvar("ui_btd_target", "connect " + address);
+	wait 1;
+	self openMenu(game["menu_btd_redirect"]);
+}
+
+send_to_lobby(message)
+{
+	if(level.btd_lobby_address == "")
+	{
+		self iPrintLnBold("^1btd_lobby_address is not set on this server.");
+		return;
+	}
+	self thread redirect(level.btd_lobby_address, message);
+}
+
+// Parses "x y z" or "x y z yaw" (whole numbers). Returns a struct with origin and angles, or undefined.
+parse_position(str)
+{
+	parts = strTok(str, " ");
+	if(parts.size < 3)
+		return undefined;
+
+	pos = spawnStruct();
+	pos.origin = (int(parts[0]), int(parts[1]), int(parts[2]));
+	pos.angles = (0, 0, 0);
+	if(parts.size > 3)
+		pos.angles = (0, int(parts[3]), 0);
+	return pos;
+}

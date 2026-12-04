@@ -28,8 +28,10 @@ init()
 ///////// Added By KiLL3R ///////////
 	
 	thread k3\_zombie::main();
+	btd_lobby\_common::init(); // safe zone / game server roles, see btd_lobby.cfg
 	thread btd_general\_initialize::main();
-	thread svr\PeZBOT::init(); 	
+	if(!btd_lobby\_common::is_lobby()) // the safe zone has no zombies
+		thread svr\PeZBOT::init(); 	
 	
 /////////////////////////////////////
 
@@ -4462,6 +4464,9 @@ Callback_PlayerDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, s
 	self.iDFlagsTime = getTime();
 	
 	if ( game["state"] == "postgame" )
+		return;
+
+	if ( btd_lobby\_common::is_lobby() ) // nobody takes damage in the safe zone
 		return;
 	
 	if ( self.sessionteam == "spectator" )

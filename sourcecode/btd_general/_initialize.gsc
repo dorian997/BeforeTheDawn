@@ -51,11 +51,16 @@ call_threads()
 	thread btd_general\_map_rotate::main();
 	btd_admin\_admin::main();
 	btd_admin\_admin_pickups::pickup_main();
-	btd_general\_anti_camp_teleport::main();
 	btd_general\_vision::init();
 	thread btd_general\_sound_util::ambientsounds();	
-	thread btd_general\_hud_util::inithud();
-	thread btd_general\_ammo_drops::main();
+
+	// The safe zone has no waves: no anti-camp, zombie HUD or ammo drops there.
+	if(!btd_lobby\_common::is_lobby())
+	{
+		btd_general\_anti_camp_teleport::main();
+		thread btd_general\_hud_util::inithud();
+		thread btd_general\_ammo_drops::main();
+	}
 	thread btd_general\_trader::main();
 	//thread btd_general\_spotlight::main();
 	thread btd_messages\_msg::main();	
@@ -76,7 +81,8 @@ playerConnect()
 
 onPlayerConnect()
 {
-	self btd_general\_anti_camp_time::main();	
+	if(!btd_lobby\_common::is_lobby())
+		self btd_general\_anti_camp_time::main();	
 	self thread btd_messages\_msg::onPlayerConnect();
 	self thread btd_admin\_admin::onPlayerConnect();
 	self thread btd_general\_music::music();
