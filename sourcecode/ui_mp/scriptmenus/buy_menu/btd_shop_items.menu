@@ -1,37 +1,75 @@
-// Trader shop: one page of weapons. Text comes from client dvars set by
-// btd_menus\buy_menu\_shop.gsc (ui_btd_shop0..7, ui_btd_shop_title, ui_btd_shop_info,
-// ui_btd_shop_prev, ui_btd_shop_next).
+// Trader shop: one page of weapons. Same layout as btd_upgrade.menu (that one works).
+// Text comes from client dvars set by btd_menus\buy_menu\_shop.gsc: ui_btd_shop0..7,
+// ui_btd_shop_title, ui_btd_shop_info, ui_btd_shop_prev, ui_btd_shop_next.
 #include "ui/menudef.h"
 #include "ui_mp/common_macro.inc"
-#include "ui_mp/scriptmenus/buy_menu/btd_shop_common.inc"
+
+#define CHOICE_SIZE_X			100
+#define CHOICE_SIZE_Y			20
+
+#define CHOICE_X_START			30
+#define CHOICE_Y_START			70
+
+#include "ui_mp/menustyle.inc"
+#include "ui_mp/choices_setup_teams.menu"
+
+#define BTD_TEXT_LINE( y, textexp ) \
+		itemDef \
+		{ \
+			style WINDOW_STYLE_EMPTY \
+			textscale TEXTSIZE_SMALL \
+			rect 10 y 280 20 0 0 \
+			textalign ITEM_ALIGN_LEFT \
+			textfont UI_FONT_NORMAL \
+			forecolor 1 1 1 1 \
+			exp text( textexp ); \
+			visible 1 \
+			decoration \
+		}
 
 {
 	menuDef
 	{
+		onEsc
+		{
+			close self;
+		}
 		name "btd_shop_items"
 		visible 0
 		fullscreen 0
-		rect 20 60 300 330 0 0
-		focusColor 1 1 1 1
-		style WINDOW_STYLE_EMPTY
+		rect 0 40 300 340 0 0
+		focusColor COLOR_FOCUSED
+		style WINDOW_STYLE_FILLED
+		border 1
 		popup
-		onEsc { close self; }
 
-		BTD_SHOP_WINDOW( 330 )
-		BTD_SHOP_TEXT( 4, TEXTSIZE_DEFAULT, dvarString( "ui_btd_shop_title" ), 1, 0.8, 0.4 )
-		BTD_SHOP_TEXT( 28, TEXTSIZE_SMALL, dvarString( "ui_btd_shop_info" ), 0.7, 0.9, 0.7 )
+		itemDef
+		{
+			name window
+			rect 0 -20 300 440 0 0
+			style WINDOW_STYLE_FILLED
+			border 1
+			bordercolor .1 .1 .1 .1
+			forecolor 1 1 1 1
+			backcolor 0 0 0 .5
+			visible 1
+			decoration
+		}
 
-		BTD_SHOP_BUTTON( 60, dvarString( "ui_btd_shop0" ), dvarString( "ui_btd_shop0" ) != "", "item0" )
-		BTD_SHOP_BUTTON( 82, dvarString( "ui_btd_shop1" ), dvarString( "ui_btd_shop1" ) != "", "item1" )
-		BTD_SHOP_BUTTON( 104, dvarString( "ui_btd_shop2" ), dvarString( "ui_btd_shop2" ) != "", "item2" )
-		BTD_SHOP_BUTTON( 126, dvarString( "ui_btd_shop3" ), dvarString( "ui_btd_shop3" ) != "", "item3" )
-		BTD_SHOP_BUTTON( 148, dvarString( "ui_btd_shop4" ), dvarString( "ui_btd_shop4" ) != "", "item4" )
-		BTD_SHOP_BUTTON( 170, dvarString( "ui_btd_shop5" ), dvarString( "ui_btd_shop5" ) != "", "item5" )
-		BTD_SHOP_BUTTON( 192, dvarString( "ui_btd_shop6" ), dvarString( "ui_btd_shop6" ) != "", "item6" )
-		BTD_SHOP_BUTTON( 214, dvarString( "ui_btd_shop7" ), dvarString( "ui_btd_shop7" ) != "", "item7" )
+		BTD_TEXT_LINE( 6, dvarString( "ui_btd_shop_title" ) )
+		BTD_TEXT_LINE( 30, dvarString( "ui_btd_shop_info" ) )
 
-		BTD_SHOP_BUTTON( 250, "^1<^7 Previous page", dvarInt( "ui_btd_shop_prev" ) == 1, "prev" )
-		BTD_SHOP_BUTTON( 272, "Next page ^1>", dvarInt( "ui_btd_shop_next" ) == 1, "next" )
-		BTD_SHOP_BUTTON( 300, "^1[^7Back^1]", 1, "back" )
+		CHOICE_BUTTON_VIS( 1, dvarString( ui_btd_shop0 ), play "mouse_click"; scriptMenuResponse "item0";, when( dvarString( ui_btd_shop0 ) != "" ); )
+		CHOICE_BUTTON_VIS( 2, dvarString( ui_btd_shop1 ), play "mouse_click"; scriptMenuResponse "item1";, when( dvarString( ui_btd_shop1 ) != "" ); )
+		CHOICE_BUTTON_VIS( 3, dvarString( ui_btd_shop2 ), play "mouse_click"; scriptMenuResponse "item2";, when( dvarString( ui_btd_shop2 ) != "" ); )
+		CHOICE_BUTTON_VIS( 4, dvarString( ui_btd_shop3 ), play "mouse_click"; scriptMenuResponse "item3";, when( dvarString( ui_btd_shop3 ) != "" ); )
+		CHOICE_BUTTON_VIS( 5, dvarString( ui_btd_shop4 ), play "mouse_click"; scriptMenuResponse "item4";, when( dvarString( ui_btd_shop4 ) != "" ); )
+		CHOICE_BUTTON_VIS( 6, dvarString( ui_btd_shop5 ), play "mouse_click"; scriptMenuResponse "item5";, when( dvarString( ui_btd_shop5 ) != "" ); )
+		CHOICE_BUTTON_VIS( 7, dvarString( ui_btd_shop6 ), play "mouse_click"; scriptMenuResponse "item6";, when( dvarString( ui_btd_shop6 ) != "" ); )
+		CHOICE_BUTTON_VIS( 8, dvarString( ui_btd_shop7 ), play "mouse_click"; scriptMenuResponse "item7";, when( dvarString( ui_btd_shop7 ) != "" ); )
+
+		CHOICE_BUTTON_VIS( 10, "^1<^7 Previous page", play "mouse_click"; scriptMenuResponse "prev";, when( dvarInt( ui_btd_shop_prev ) == 1 ); )
+		CHOICE_BUTTON_VIS( 11, "Next page ^1>", play "mouse_click"; scriptMenuResponse "next";, when( dvarInt( ui_btd_shop_next ) == 1 ); )
+		CHOICE_BUTTON( 13, "^1[^7Back^1]", scriptMenuResponse "back"; )
 	}
 }
