@@ -2,14 +2,15 @@
 // File Name  : _game.gsc
 // File Info  : Game (match) server. Lets in only players with a valid ticket from the safe zone,
 //              applies their upgrades and the weapons they bought in the safe zone, publishes its state for the lobby every 5 s, and at the end
-//              of the match saves earned currency and sends everyone back to the safe zone.
+//              of the match pays the wave bonus, saves currency and sends everyone back to the safe zone.
+//              Currency per kill is paid right away (btd_lobby\_progress.gsc) and saved every 10 s.
 //
 // Dvars:
 //   btd_server_id           this server's id, set by the supervisor ("g<port>")
 //   btd_lobby_address       ip:port of the safe zone
 //   btd_require_ticket      1 = players without a ticket are sent to the lobby (default 1)
-//   btd_currency_per_kill   currency per zombie kill (default 1)
-//   btd_currency_per_wave   currency per wave reached (default 10)
+//   btd_currency_per_kill   currency per zombie kill (default 10, see _progress.gsc)
+//   btd_currency_per_wave   currency per wave played, paid at the end (default 25)
 //   btd_match_slots         most players in one match, also for joining a running match (default 24)
 //   btd_reconnect_time      seconds a player who dropped out keeps their slot (default 60)
 //   btd_loadtest_bots       load test only: bots that start the waves (see _loadtest.gsc)
@@ -28,8 +29,6 @@
 main()
 {
 	level.btd_require_ticket = createdvar("btd_require_ticket", 1, 0, 1, "int");
-	level.btd_currency_per_kill = createdvar("btd_currency_per_kill", 1, 0, 1000, "int");
-	level.btd_currency_per_wave = createdvar("btd_currency_per_wave", 10, 0, 10000, "int");
 	level.btd_match_slots = createdvar("btd_match_slots", 24, 1, 64, "int");
 	level.btd_reconnect_time = createdvar("btd_reconnect_time", 60, 0, 600, "int");
 	level.btd_dropped = [];	// player key -> getRealTime() until which their slot is kept
@@ -106,8 +105,9 @@ playerConnected()
 
 	self thread onAdmittedDisconnect();
 
+	self.btd_match_earned = 0;	// currency from kills this match, for the end of match message
+	self thread btd_lobby\_progress::currency_save_loop();
 	self btd_lobby\_progress::create_level_hud();
-	self thread apply_cash_bonus();
 	self thread apply_armor();
 	self thread btd_menus\buy_menu\_shop::saved_loadout_loop();	// weapons bought in the safe zone
 }
@@ -196,24 +196,6 @@ has_valid_ticket()
 	return true;
 }
 
-// Extra starting money for the buy menu: +250 per level.
-apply_cash_bonus()
-{
-	self endon("disconnect");
-
-	bonus = self get_int("upg_cash") * 250;
-	if(bonus <= 0)
-		return;
-
-	// The buy menu sets self.money when the player connects; wait for it.
-	while(!isDefined(self.money))
-		wait 0.05;
-
-	self.money += bonus;
-	self.startbudget += bonus;
-	self iPrintLn("^2Start cash upgrade: +" + bonus);
-}
-
 // More health: +10 max health per level, applied at every spawn.
 apply_armor()
 {
@@ -296,9 +278,9 @@ onGameEnded()
 		if(!isDefined(p.btd_admitted) || !p.btd_admitted || !p.btd_persist)
 			continue;
 
-		kills = 0;
-		if(isDefined(p.kills))
-			kills = p.kills;
+		from_kills = 0;
+		if(isDefined(p.btd_match_earned))
+			from_kills = p.btd_match_earned;
 
 		waves_played = waves;
 		if(isDefined(p.btd_join_wave))
@@ -306,11 +288,11 @@ onGameEnded()
 		if(waves_played < 0)
 			waves_played = 0;
 
-		earned = kills * level.btd_currency_per_kill + waves_played * level.btd_currency_per_wave;
-		earned = btd_lobby\_progress::scaled(earned);	// match difficulty
-		p set_value("currency", p get_int("currency") + earned);
-		if(p save_player())
-			p iPrintLnBold("^2+" + earned + " currency ^7(" + kills + " kills, " + waves_played + " waves)");
+		bonus = btd_lobby\_progress::scaled(waves_played * level.btd_currency_per_wave);	// match difficulty
+		p btd_lobby\_progress::add_currency(bonus);
+		earned = from_kills + bonus;
+		if(p btd_lobby\_progress::save_currency())
+			p iPrintLnBold("^2+" + btd_lobby\_progress::format_currency(earned) + " currency ^7this match (" + btd_lobby\_progress::format_currency(bonus) + " wave bonus)");
 		else
 			p iPrintLnBold("^1Saving your currency failed.");
 	}

@@ -83,12 +83,17 @@ onMenuResponse()
 						self iprintlnbold("You can not use the ^4Blue ^7admin functions!");
 				break;
 
-				// +$10000
+				// +10000 currency (saved to the player's file on lobby and game servers)
 				case "5":
-					if(self.isadmin && isDefined(self.money))
+					if(self.isadmin && isDefined(self.btd_data))
 					{
-						self.money += 10000;
-						self iprintlnbold("+$10000, money is now $" + self.money);
+						self btd_lobby\_progress::add_currency(10000);
+						self btd_lobby\_progress::save_currency();
+						if(isDefined(self.btd_match_earned))
+							self.btd_match_earned -= 10000;	// not earned in the match
+						self iprintlnbold("+10,000 currency, you now have " + btd_lobby\_progress::format_currency(self btd_lobby\_progress::get_currency()));
+						if(btd_lobby\_common::is_lobby())
+							self btd_lobby\_lobby::update_upgrade_dvars();
 					}
 				break;
 

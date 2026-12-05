@@ -29,7 +29,6 @@ main()
 	precacheShader("compass_waypoint_target");
 	precacheShader("compass_objpoint_satallite");
 	level.btd_next_objective = 0;
-	precacheString(&"Currency: ");
 
 	btd_lobby\_lobbies::main();
 
@@ -40,14 +39,16 @@ main()
 }
 
 //================================================================================================
-// Upgrades. Level n costs cost * n. Game servers apply them in _game.gsc.
+// Upgrades, paid with currency. Level n costs cost * n. Armor is applied in _game.gsc, Bounty in
+// btd_lobby\_progress::earn_kill_currency. Bounty keeps the id "cash" (upg_cash in the player
+// file) because it replaced the old Start cash upgrade.
 //================================================================================================
 
 define_upgrades()
 {
 	level.btd_upgrades = [];
-	add_upgrade("armor", "Armor", 5, 100);	// +10 max health per level
-	add_upgrade("cash", "Start cash", 5, 150);	// +250 starting money per level
+	add_upgrade("armor", "Armor", 5, 400);	// +10 max health per level (6,000 for all 5)
+	add_upgrade("cash", "Bounty", 5, 500);	// +10% currency per kill per level (7,500 for all 5)
 }
 
 add_upgrade(id, name, maxlevel, cost)
@@ -90,20 +91,17 @@ buy_upgrade(id)
 	}
 
 	price = u.cost * (current + 1);
-	currency = self get_int("currency");
-	if(currency < price)
+	if(self btd_lobby\_progress::get_currency() < price)
 	{
-		self iPrintLnBold("^1Not enough currency. ^7" + u.name + " costs " + price + ".");
+		self iPrintLnBold("^1Not enough currency. ^7" + u.name + " costs " + btd_lobby\_progress::format_currency(price) + ".");
 		return;
 	}
 
-	self set_value("currency", currency - price);
+	// The level goes into the same save as the payment; roll it back if that save fails, so the
+	// player never pays for something that wasn't saved.
 	self set_value("upg_" + id, current + 1);
-
-	if(!self save_player())
+	if(!self btd_lobby\_progress::spend_currency(price))
 	{
-		// Roll back so the player never pays for something that wasn't saved.
-		self set_value("currency", currency);
 		self set_value("upg_" + id, current);
 		self iPrintLnBold("^1Saving failed, nothing was bought.");
 		return;
@@ -111,12 +109,11 @@ buy_upgrade(id)
 
 	self iPrintLnBold("^2" + u.name + " upgraded to level " + (current + 1) + ".");
 	self update_upgrade_dvars();
-	self.btd_currency_hud setValue(self get_int("currency"));
 }
 
 update_upgrade_dvars()
 {
-	self setClientDvar("ui_btd_currency", self get_int("currency"));
+	self setClientDvar("ui_btd_currency", btd_lobby\_progress::format_currency(self btd_lobby\_progress::get_currency()));
 	for(i = 0; i < level.btd_upgrades.size; i++)
 	{
 		u = level.btd_upgrades[i];
@@ -124,7 +121,7 @@ update_upgrade_dvars()
 		if(lvl >= u.maxlevel)
 			text = u.name + ": level " + lvl + " (max)";
 		else
-			text = u.name + ": level " + lvl + ", next costs " + (u.cost * (lvl + 1));
+			text = u.name + ": level " + lvl + ", next costs " + btd_lobby\_progress::format_currency(u.cost * (lvl + 1));
 		self setClientDvar("ui_btd_upg" + i, text);
 	}
 }
@@ -157,8 +154,7 @@ playerConnected()
 		self save_player();
 	}
 
-	self create_hud();
-	self btd_lobby\_progress::create_level_hud();
+	self btd_lobby\_progress::create_level_hud();	// the currency HUD is the buy menu's, on every server
 	self update_upgrade_dvars();
 	self thread onMenuResponse();
 	self thread btd_menus\buy_menu\_shop::saved_loadout_loop();	// weapons bought earlier
@@ -189,23 +185,8 @@ onMenuResponse()
 	}
 }
 
-create_hud()
-{
-	self.btd_currency_hud = newClientHudElem(self);
-	self.btd_currency_hud.x = 40;
-	self.btd_currency_hud.y = 367;
-	self.btd_currency_hud.alignX = "left";
-	self.btd_currency_hud.alignY = "middle";
-	self.btd_currency_hud.horzAlign = "left";
-	self.btd_currency_hud.vertAlign = "top";
-	self.btd_currency_hud.fontscale = 1.4;
-	self.btd_currency_hud.archived = false;
-	self.btd_currency_hud.label = &"Currency: ";
-	self.btd_currency_hud setValue(self get_int("currency"));
-}
-
 //================================================================================================
-// Trader (money is per visit; the weapons bought here are saved and given in matches, see _shop.gsc)
+// Trader (paid with currency; the weapons bought here stay unlocked and are given in matches, see _shop.gsc)
 //================================================================================================
 
 setup_trader()

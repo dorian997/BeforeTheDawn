@@ -540,12 +540,12 @@ boss_damage(health)
 	remove_dead_bosses();
 }
 
-// killmult: how many zombie kills worth of money and server XP, rankxp: rank XP
+// killmult: how many zombie kills worth of currency and server XP, rankxp: rank XP
 boss_reward(player, killmult, rankxp)
 {
 	player thread maps\mp\gametypes\_rank::giveRankXP("kill", rankxp);
-	if(isDefined(player.money) && isDefined(level.btd_money_per_kill))
-		player.money += level.btd_money_per_kill * killmult;
+	if(isDefined(level.btd_currency_per_kill))
+		player btd_lobby\_progress::earn_kill_currency(killmult);
 	if(isDefined(level.btd_xp_kill))
 		player btd_lobby\_progress::add_xp(level.btd_xp_kill * killmult);
 	player.score += rankxp;
