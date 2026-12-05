@@ -173,21 +173,45 @@ define_bosses()
 		add_anim(b, "summon", "tag_summon_", 6);
 	}
 
-	// 5. Behemoth: charges through players, slams the ground and fires rockets.
-	b = add_boss("Behemoth", "zombie", 10000, 6, 60, 90, 1.5);
-	add_ability(b, "charge", 10);
+	// 5. Behemoth: the final boss. Huge and slow, punches the ground (shockwave you can jump over), fires plasma
+	// bolts, calls in zombies and goes into a rage under 30 % health. No fire effects: demonic technology.
+	model = "zombie";
+	if(level.boss_custom)
+		model = "btd_behemoth";
+	b = add_boss("Behemoth", model, 10000, 6, 60, 90, 1.5);
+	if(level.boss_custom)
+	{
+		b.meleerange = 260;	// 5 times the size of a player
+		b.speed = 4;
+		b.width = 500;		// room it takes in the model viewer
+		b.eyeheight = 330;
+	}
 	add_ability(b, "slam", 9);
-	add_ability(b, "rockets", 22);
-	b.charge_minrange = 300;
-	b.charge_maxrange = 1200;
-	b.charge_speed = 28;
-	b.charge_dmg = 50;
-	b.slam_radius = 320;
-	b.slam_dmg = 50;
-	b.rocket_range = 3000;
-	b.rocket_radius = 220;
-	b.rocket_dmg = 60;
-	b.rocket_speed = 1000;
+	add_ability(b, "plasma", 6);
+	add_ability(b, "summon", 20);
+	b.slam_radius = 450;
+	b.slam_dmg = 60;
+	b.slam_delay = 0.3;		// the fist hits the ground after this many seconds
+	b.shockwave = true;		// the damage travels outwards as rings, jumping over one avoids it
+	b.plasma_range = 2500;
+	b.plasma_shots = 3;
+	b.plasma_dmg = 35;
+	b.plasma_radius = 110;
+	b.plasma_speed = 900;
+	b.plasma_delay = 0.2;
+	b.summon_count = 4;	// + 1 per player
+	b.enrage = 0.3;			// below this fraction of health: faster, harder hits, shorter cooldowns
+	if(level.boss_custom)
+	{
+		// custom_bosses/: the walk is 10 poses of both legs in a loop, the arms play once per attack
+		b.walkparts = [];
+		add_walkpart(b, "tag_walk_", 10, true);
+		add_anim(b, "melee", "tag_punch_", 8);
+		add_anim(b, "slam", "tag_punch_", 8);
+		add_anim(b, "plasma", "tag_plasma_", 6);
+		add_anim(b, "summon", "tag_summon_", 6);
+		b.plasma_tag = "tag_flash";	// in front of the raised arms
+	}
 }
 
 add_boss(name, model, health, speed, meleedmg, meleerange, meleecd)
@@ -382,6 +406,7 @@ spawn_boss(def, normalwave, cycle)
 	boss.attacksoundplaying = false;
 	boss.timesreset = 0;
 	boss.bossbusy = false;
+	boss.enraged = false;
 	boss.animactive = true;
 
 	// read by svr\PeZBOT.gsc
@@ -681,13 +706,19 @@ boss_think()
 	// first use of every attack comes after half its cooldown
 	self.nextability = [];
 	for(i=0;i<self.def.abilities.size;i++)
-		self.nextability[i] = gettime() + int(ability_cooldown(self.def.abilities[i]) * 500);
+		self.nextability[i] = gettime() + int(self ability_cooldown(self.def.abilities[i]) * 500);
 
 	while(1)
 	{
 		wait 0.25;
 		if(self.bossbusy)
 			continue;
+
+		if(isDefined(self.def.enrage) && !self.enraged && self.health < self.maxhealth * self.def.enrage)
+		{
+			self enrage();
+			continue;
+		}
 
 		for(i=0;i<self.def.abilities.size;i++)
 		{
@@ -702,12 +733,13 @@ boss_think()
 				case "gun":		used = self ability_gun(); break;
 				case "rockets":	used = self ability_rockets(); break;
 				case "summon":	used = self ability_summon(); break;
+				case "plasma":	used = self ability_plasma(); break;
 				case "charge":	used = self ability_charge(); break;
 			}
 
 			if(used)
 			{
-				self.nextability[i] = gettime() + int(ability_cooldown(a) * 1000);
+				self.nextability[i] = gettime() + int(self ability_cooldown(a) * 1000);
 				break;
 			}
 		}
@@ -776,9 +808,28 @@ nearest_player()
 	return best;
 }
 
+// below the enrage limit: roars, then moves faster, hits harder and uses its attacks more often
+enrage()
+{
+	self.enraged = true;
+	self set_busy(true);
+	iPrintlnBold("^1" + self.def.name + " ^7is enraged!");
+	self playSound(level.boss_snd_roar);
+	earthquake(1.0, 2.0, self.origin, 1500);
+	wait 1.5;
+	self.movespeed = int(self.def.speed * 1.6);
+	self.meleedmg = int(self.meleedmg * 1.4);
+	self.dmgscale = self.dmgscale * 1.3;
+	self.meleecd = self.meleecd * 0.7;
+	self set_busy(false);
+}
+
 ability_cooldown(a)
 {
-	return a.cooldown * level.boss_cd_pct / 100.0;
+	cd = a.cooldown * level.boss_cd_pct / 100.0;
+	if(isDefined(self.enraged) && self.enraged)
+		cd = cd * 0.6;
+	return cd;
 }
 
 // stops PeZBOT moving and attacking until set_busy(false)
@@ -853,7 +904,10 @@ ability_slam()
 	self set_busy(true);
 	self playSound(level.boss_snd_roar);
 	self thread play_anim("slam");
-	wait 0.6;
+	delay = 0.6;
+	if(isDefined(self.def.slam_delay))
+		delay = self.def.slam_delay;
+	wait delay;
 
 	origin = self.origin;
 	playfx(level.boss_fx_slam, origin);
@@ -861,6 +915,12 @@ ability_slam()
 	thread playsoundatlocation(level.boss_snd_explosion, origin, 3);
 
 	radius = self.def.slam_radius;
+	if(isDefined(self.def.shockwave) && self.def.shockwave)
+	{
+		self shockwave(origin, radius, self.def.slam_dmg * self.dmgscale);
+		self set_busy(false);
+		return true;
+	}
 	players = playing_players();
 	for(i=0;i<players.size;i++)
 	{
@@ -876,6 +936,36 @@ ability_slam()
 	wait 0.4;
 	self set_busy(false);
 	return true;
+}
+
+// Rings that run outwards from the fist. A player standing on the ground when a ring passes is hurt once, one in the
+// air (jumping) is not.
+shockwave(origin, radius, damage)
+{
+	hit = [];
+	rings = 6;
+	for(r=1;r<=rings;r++)
+	{
+		ringr = radius * r / rings;
+		for(a=0;a<8;a++)
+			playfx(level.boss_fx_explosion, origin + anglesToForward((0, a * 45 + r * 15, 0)) * ringr);
+		thread playsoundatlocation(level.boss_snd_explosion, origin + anglesToForward((0, r * 60, 0)) * ringr, 2);
+		players = playing_players();
+		for(i=0;i<players.size;i++)
+		{
+			if(isDefined(hit[players[i] getEntityNumber()]))
+				continue;
+			d = dist2d(players[i].origin, origin);
+			if(d > ringr + 60 || d < ringr - 120)
+				continue;
+			if(players[i].origin[2] > origin[2] + 35)
+				continue;
+			hit[players[i] getEntityNumber()] = true;
+			self hurt_player(players[i], damage * (1.0 - (ringr / radius) * 0.5), "MOD_EXPLOSIVE");
+		}
+		wait 0.12;
+	}
+	wait 0.3;
 }
 
 // Reaper: stands and fires a burst at the nearest player it can see
@@ -1024,6 +1114,81 @@ rocket_trail(dir)
 	{
 		playfx(level.boss_fx_trail, self.origin, dir * -1);
 		wait 0.1;
+	}
+}
+
+// Behemoth: a volley of slow plasma bolts at the nearest player it can see
+ability_plasma()
+{
+	target = undefined;
+	best = 99999999;
+	players = playing_players();
+	for(i=0;i<players.size;i++)
+	{
+		d = distance(players[i].origin, self.origin);
+		if(d > self.def.plasma_range || d >= best)
+			continue;
+		if(!self can_see_player(players[i]))
+			continue;
+		best = d;
+		target = players[i];
+	}
+	if(!isDefined(target))
+		return false;
+
+	self set_busy(true);
+	self thread play_anim("plasma");
+	self face_towards(target.origin);
+	wait self.def.plasma_delay;
+
+	for(i=0;i<self.def.plasma_shots;i++)
+	{
+		if(!isDefined(target) || target.sessionstate != "playing")
+			break;
+		self face_towards(target.origin);
+		start = self tag_or_offset(self.def.plasma_tag, (0,0,220) + anglesToForward(self.angles) * 120);
+		self playSound(level.boss_snd_rocket);
+		thread fire_plasma(self, start, target.origin + (0,0,40), self.def.plasma_speed, self.def.plasma_radius, self.def.plasma_dmg * self.dmgscale);
+		wait 0.3;
+	}
+
+	wait 0.4;
+	self set_busy(false);
+	return true;
+}
+
+// like fire_rocket, but without the fire trail
+fire_plasma(boss, start, target, speed, radius, damage)
+{
+	trace = bulletTrace(start, target + VectorNormalize(target - start) * 2000, false, boss);
+	impact = trace["position"];
+	time = distance(start, impact) / speed;
+	if(time < 0.1)
+		time = 0.1;
+
+	bolt = spawn("script_model", start);
+	bolt setModel(level.boss_rocket_model);
+	bolt.angles = vectorToAngles(impact - start);
+	bolt moveTo(impact, time);
+	wait time;
+	bolt delete();
+
+	playfx(level.boss_fx_explosion, impact);
+	earthquake(0.4, 0.8, impact, radius * 3);
+	players = playing_players();
+	for(i=0;i<players.size;i++)
+	{
+		d = distance(players[i].origin, impact);
+		if(d > radius)
+			continue;
+		if(!sightTracePassed(impact + (0,0,20), players[i] getEye(), false, undefined))
+			continue;
+		dmg = int(damage * (1.0 - (d / radius) * 0.5));
+		if(dmg < 1)
+			dmg = 1;
+		dmgdir = VectorNormalize(players[i].origin - impact);
+		if(isDefined(boss))
+			players[i] thread [[level.callbackPlayerDamage]](boss, boss, dmg, 0, "MOD_EXPLOSIVE", "", players[i].origin, dmgdir, "none", 0);
 	}
 }
 

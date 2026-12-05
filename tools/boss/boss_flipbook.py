@@ -4,7 +4,7 @@
 # bone: tag_walk_1 .. (both legs in one pose), tag_axe_1 .., tag_saw_1 .., and the script shows one after
 # another with showPart / hidePart (see _boss.gsc). The converter allows 32 surfaces (bones with geometry)
 # per model, so the body + walk + gun + sword poses together must stay below that (checked at the end).
-#   python3 boss_flipbook.py <warlord|brood> <Meshy folder with the .png files> <folder with boss_poses.npz> <output folder>
+#   python3 boss_flipbook.py <warlord|behemoth|brood> <Meshy folder with the .png files> <folder with boss_poses.npz> <output folder>
 # Writes xmodel_export (game units, x forward, y left, z up, feet on z=0), the TGA textures, {NAME}_anim.json
 # (the poses for the web preview).
 import sys, os, glob, json, base64
@@ -16,6 +16,8 @@ BOSSES = {
     # frame number, parts whose uv are used), flash: the pose and parts where tag_flash (end of the barrel) is read
     'warlord': dict(scale=216.0, lift=0.0, poses='warlord_poses.npz', flash='cannon_4',
                     groups=[('tag_walk_', ['legA_{n}', 'legB_{n}'], ['legA', 'legB']), ('tag_claw_', ['claw_{n}'], ['claw']), ('tag_cannon_', ['cannon_{n}'], ['cannon'])]),
+    'behemoth': dict(scale=360.0, lift=0.0, poses='behemoth_poses.npz', flash='plasma_4', front=True,
+                     groups=[('tag_walk_', ['legA_{n}', 'legB_{n}'], ['legA', 'legB']), ('tag_punch_', ['punch_{n}'], ['fist']), ('tag_plasma_', ['plasma_{n}'], ['fist']), ('tag_summon_', ['summon_{n}'], ['wing'])]),
     'brood': dict(scale=150.0, lift=100.0, poses='brood_poses.npz', flash=None,
                   groups=[('tag_walk_', ['tent_{n}'], ['tent']), ('tag_summon_', ['summon_{n}'], ['tent'])]),
 }
@@ -43,7 +45,9 @@ zmin = min(t[:, :, 2].min() for _, t, _ in poses)
 def to_cod(t):
     t = t.reshape(-1, 3).copy(); x, y, z = t[:, 0].copy(), t[:, 1].copy(), t[:, 2].copy()
     return np.stack([-y, x, z - zmin], 1).reshape(-1, 3, 3) * SCALE + np.array([0, 0, CFG['lift']])
-if CFG['flash']:
+if CFG['flash'] and CFG.get('front'):
+    P = to_cod(d[CFG['flash']]).reshape(-1, 3); tip = P[P[:, 0] >= P[:, 0].max() - 3].mean(0); tip[1] = 0.0   # in front, between both barrels
+elif CFG['flash']:
     R = to_cod(d[CFG['flash'].replace('_4', '_1')]).reshape(-1, 3); sh = R[R[:, 2] >= R[:, 2].max() - 5].mean(0)   # shoulder, does not move
     P = to_cod(d[CFG['flash']]).reshape(-1, 3)
     far = np.linalg.norm(P - sh, axis=1); tip = P[far >= far.max() * 0.97].mean(0)   # the end of the barrel in the firing pose

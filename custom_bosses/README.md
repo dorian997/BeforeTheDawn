@@ -5,6 +5,7 @@
 | Butcher (mehanički div, sjekira + pila) | `btd_butcher` | hod 12 (obje noge zajedno), sjekira 8, pila 8 | sjekira izbliza, pila udara u tlo (slam) |
 | Warlord (visoki cyborg demon, kandža + raketni top) | `btd_warlord` | hod 12 (obje noge), kandža 8, top 8 | kandža izbliza, podiže top i ispaljuje rakete |
 | Brood Mother (lebdeći mozak s tentaklima) | `btd_brood` | lebdenje (tentakli) 8, prizivanje 6 | lebdi 100 iznad tla, drži distancu 650, priziva zombije |
+| Behemoth (završni boss, šestoruki demon) | `btd_behemoth` | hod 10, udarac 8, plazma 6, prizivanje 6 | udarac šakom o tlo s udarnim valom, plazma rafal, prizivanje zombija, enrage ispod 30 % |
 | Reaper (mehanički pauk) | `btd_reaper` | hod 12 (sve 4 noge zajedno), strojnica 4, mač 10 | rafal iz daljine, zamah mačem izbliza |
 
 Reaper je Meshy FBX s kosturom (koljena, ramena) i glatkim težinama. Animacije su napravljene u Blenderu
@@ -27,7 +28,13 @@ Warlord: 6.000 trokuta (original 8.400), visok 216 (3x igrač), 29 površina; ko
 Brood Mother: nema udova pa je bez kostura, tentakli se savijaju valnom funkcijom od korijena prema vrhu
 (`tools/boss/brood_rig.py`), 4.500 trokuta, 15 površina. Model u xmodelu visi 100 jedinica iznad ishodišta, pa staza
 (PeZBOT) ide po tlu, a ona lebdi; kad igrač priđe bliže od 650, uzmiče (`boss_keepdist` u `_boss.gsc`).
-Oba se izvoze s `python3 tools/boss/boss_flipbook.py <warlord|brood> <Meshy folder> <radni folder> custom_bosses`.
+Oba se izvoze s `python3 tools/boss/boss_flipbook.py <warlord|brood|behemoth> <Meshy folder> <radni folder> custom_bosses`.
+
+Behemoth: 5.500 trokuta, visok 360 (5x igrač), spor (brzina 4, u enrageu 6), 31 površina. Kostur i animacije
+`tools/boss/final_rig.py` (`behemoth.blend`): noge, par kandžastih ruku (udarac i plazma) i par raširenih gornjih
+ruku (prizivanje). Udarni val su prstenovi koji idu od šake prema van, pogađaju samo igrača na tlu, pa ih se preskoči
+skokom. Plazma su spori projektili bez efekta vatre (jedini efekt je prašina od udara, nema svog fx-a dok ne stigne
+custom fx). Ispod 30 % zdravlja: riku, brže hodanje, jači udarci i 40 % kraći cooldowni.
 
 ## Kako se generira
 
@@ -42,8 +49,8 @@ treba ponoviti u skripti ili ispeći poze iz svog .blenda.
 ## Build (isto kao custom_weapons)
 
 1. Kopiraj sadržaj ovog foldera u korijen CoD4 instalacije (uz `custom_weapons`).
-2. `bin\asset_manager.exe`, otvori `source_data\btd_bosses.gdt`, Convert za `btd_reaper`, `btd_butcher`, `btd_warlord`, `btd_brood` i njihove `mtl_` materijale.
-3. Dodaj redove `xmodel,btd_reaper`, `xmodel,btd_butcher`, `xmodel,btd_warlord` i `xmodel,btd_brood` u `mod.csv` i izgradi `mod.ff` i iwd kao i inače.
+2. `bin\asset_manager.exe`, otvori `source_data\btd_bosses.gdt`, Convert za `btd_reaper`, `btd_butcher`, `btd_warlord`, `btd_brood`, `btd_behemoth` i njihove `mtl_` materijale.
+3. Dodaj redove `xmodel,btd_reaper`, `xmodel,btd_butcher`, `xmodel,btd_warlord`, `xmodel,btd_brood` i `xmodel,btd_behemoth` u `mod.csv` i izgradi `mod.ff` i iwd kao i inače.
 4. Tek tada u `btd_settings.cfg` stavi `btd_custom_bosses "1"`. Po defaultu je 0 (bossovi su zombi model),
    jer server sa `mod.ff` bez modela pada na precacheu.
 
