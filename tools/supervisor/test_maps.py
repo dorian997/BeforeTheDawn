@@ -67,7 +67,9 @@ def http_open(url, timeout=30):
         dl = "https://gamebanana.com/dl/%s" % gb_id
         if gb_id == "8":
             dl = "https://evil.example.com/file.zip"
-        body = {"_sName": NAMES[gb_id], "_aFiles": [
+        body = {"_sName": NAMES[gb_id], "_nDownloadCount": 1234, "_tsDateAdded": 1700000000,
+                "_sText": "<p>A <b>dark</b> town &amp; a church.</p><br>Zombies come ^1from \"everywhere\"; " + "very " * 60 + "end",
+                "_aFiles": [
             {"_sFile": "map%s.zip" % gb_id, "_sDownloadUrl": dl, "_nFilesize": len(ARCHIVES[gb_id]), "_tsDateAdded": 5},
             {"_sFile": "old.zip", "_sDownloadUrl": dl + "old", "_nFilesize": 1, "_tsDateAdded": 1}]}
         return Resp(json.dumps(body).encode(), url)
@@ -187,4 +189,22 @@ print("7z OK")
 
 shutil.rmtree(data)
 shutil.rmtree(server)
+# ---- preview: details of a clicked map, nothing downloaded
+mp = M.MapManager({"clamav": "off"}, tempfile.mkdtemp(), tempfile.mkdtemp(), http_open=http_open, threaded=False,
+                  clock=lambda: t[0])
+mp.last_catalog = t[0]    # no list refresh in this check
+open(os.path.join(mp.info_requests_dir, "gb1.txt"), "w").write("requested=1\n")
+open(os.path.join(mp.info_requests_dir, "gbx.txt"), "w").write("requested=1\n")
+mp.tick()
+info = M.read_kv(mp.info_path("1")) if hasattr(M, "read_kv") else dict(l.rstrip("\n").split("=", 1) for l in open(mp.info_path("1")))
+print("info", info)
+assert info["name"] == "Test Map" and info["downloads"] == "1234" and info["date"] == "2023-11-14"
+assert info["desc"].startswith("A dark town & a church. Zombies come from everywhere very")
+assert len(info["desc"]) <= 150 and info["desc"].endswith("...")
+assert not any(c in info["desc"] for c in "^\";=|")
+assert not os.listdir(mp.info_requests_dir) and not os.listdir(mp.requests_dir)
+assert not os.listdir(mp.incoming_dir) and mp.status == {}       # no download started
+assert M.short_text("short", 150) == "short"
+print("preview OK")
 print("ALL OK")
+
