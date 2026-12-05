@@ -44,13 +44,14 @@ onMenuResponse()
 			
 				// admin menu
 				case "4":					 
+					self btd_admin\_admin::check_is_admin();	// the GUID is only reliable once the player is in the game
 					if(self.isadmin)
 					{
 						self openmenu (game["menu_admin"]);					 			
 					}		
 					else
 					{						
-						self iprintlnbold("You can not open the ^4Admin^7 menu!");
+						self iprintlnbold("You can not open the ^4Admin^7 menu! (your id " + self getGuid() + ")");
 					}					
 				break;				
 	
