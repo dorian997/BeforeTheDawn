@@ -38,18 +38,25 @@ plain_port = serve(Quiet)
 aia = "http://127.0.0.1:%d/int.der" % plain_port
 
 with open(p("ca.ext"), "w") as f:
-    f.write("basicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\n")
+    f.write("basicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\n"
+            "subjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid\n")
 with open(p("leaf.ext"), "w") as f:
-    f.write("basicConstraints=CA:FALSE\nsubjectAltName=DNS:localhost\n"
+    f.write("basicConstraints=CA:FALSE\nsubjectAltName=DNS:localhost\nauthorityKeyIdentifier=keyid\n"
             "authorityInfoAccess=caIssuers;URI:%s\n" % aia)
-run("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", "root.key", "-out", "root.pem",
-    "-days", "2", "-subj", "/CN=BTD Test Root", "-addext", "basicConstraints=critical,CA:TRUE",
-    "-addext", "keyUsage=critical,keyCertSign,cRLSign")
-run("req", "-newkey", "rsa:2048", "-nodes", "-keyout", "int.key", "-out", "int.csr", "-subj", "/CN=BTD Test Intermediate")
+# A minimal own config: openssl's default config adds its own v3_ca extensions (OpenSSL 1.1.1,
+# e.g. Git for Windows), and a second basicConstraints makes the root invalid.
+with open(p("req.cnf"), "w") as f:
+    f.write("[req]\ndistinguished_name=dn\nprompt=no\n[dn]\nCN=unused\n"
+            "[root]\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\n"
+            "subjectKeyIdentifier=hash\n"
+            "[evil]\nbasicConstraints=critical,CA:TRUE\nsubjectKeyIdentifier=hash\n")
+run("req", "-config", "req.cnf", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", "root.key", "-out", "root.pem",
+    "-days", "2", "-subj", "/CN=BTD Test Root", "-extensions", "root")
+run("req", "-config", "req.cnf", "-newkey", "rsa:2048", "-nodes", "-keyout", "int.key", "-out", "int.csr", "-subj", "/CN=BTD Test Intermediate")
 run("x509", "-req", "-in", "int.csr", "-CA", "root.pem", "-CAkey", "root.key", "-CAcreateserial",
     "-out", "int.pem", "-days", "2", "-extfile", "ca.ext")
 run("x509", "-in", "int.pem", "-outform", "DER", "-out", "int.der")
-run("req", "-newkey", "rsa:2048", "-nodes", "-keyout", "leaf.key", "-out", "leaf.csr", "-subj", "/CN=localhost")
+run("req", "-config", "req.cnf", "-newkey", "rsa:2048", "-nodes", "-keyout", "leaf.key", "-out", "leaf.csr", "-subj", "/CN=localhost")
 run("x509", "-req", "-in", "leaf.csr", "-CA", "int.pem", "-CAkey", "int.key", "-CAcreateserial",
     "-out", "leaf.pem", "-days", "2", "-extfile", "leaf.ext")
 with open(p("map.zip"), "wb") as f:
@@ -97,8 +104,8 @@ with op2.open("https://localhost:%d/map.zip" % files_port, timeout=5) as r:
 print("cached intermediate OK")
 
 # A forged intermediate (not signed by a trusted root) is not accepted
-run("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", "evil.key", "-out", "evil.pem",
-    "-days", "2", "-subj", "/CN=BTD Test Intermediate", "-addext", "basicConstraints=critical,CA:TRUE")
+run("req", "-config", "req.cnf", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", "evil.key", "-out", "evil.pem",
+    "-days", "2", "-subj", "/CN=BTD Test Intermediate", "-extensions", "evil")
 run("x509", "-in", "evil.pem", "-outform", "DER", "-out", "int.der")
 op3 = T.Opener("test", cache_dir=p("certs3"), root_ca_file=p("root.pem"))
 try:
