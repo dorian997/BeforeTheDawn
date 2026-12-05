@@ -121,4 +121,15 @@ for junk in (b"", b"hello", b"\x30" + b"\x00" * 10, b"x" * 20000):
         T.to_pem(junk); raise SystemExit("junk accepted")
     except ValueError:
         pass
+
+# MapManager's real _http_open goes through the opener (catches wiring mistakes like a wrong attribute)
+import btd_maps
+mm = btd_maps.MapManager({"user_agent": "test"}, tempfile.mkdtemp(), tempfile.mkdtemp(), threaded=False)
+mm_opener_root = p("root.pem")
+mm._http_open("http://127.0.0.1:%d/map.zip" % plain_port, timeout=5).close()   # builds the opener
+assert mm.opener is not None and mm.opener.cache_dir == os.path.join(mm.dir, "certs")
+mm.opener.root_ca_file = mm_opener_root
+with mm._http_open("https://localhost:%d/map.zip" % files_port, timeout=5) as r:
+    assert r.read() == b"PK-test-map"
+print("MapManager download OK")
 print("ALL OK")
