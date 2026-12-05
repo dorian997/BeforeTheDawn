@@ -83,6 +83,7 @@ def leg_pose(name, s):
     w = smooth(((v[:, :2] @ dv) - 0.30) / (foot_along - 0.30))
     q = (s + LEGPHASE[name]) % 1.0
     STRIDE, LIFT, TUCK = 0.16, 0.20, 0.06
+    if name == 'leg4': LIFT, TUCK = 0.12, 0.03     # the blade hangs above this leg
     if q < 0.5:   fwd, lift = STRIDE - 2*STRIDE*(q/0.5), 0.0            # on the ground, sliding back
     else:
         u = (q - 0.5)/0.5; fwd, lift = -STRIDE + 2*STRIDE*u, np.sin(np.pi*u)   # in the air, swinging forward
@@ -108,7 +109,8 @@ def gun_pose(k):
     vr = (v - pivot) @ R.T + pivot
     return (v + (vr - v) * w[:, None]).reshape(-1, 3, 3)
 
-SWORD_KEYS = [(0, 0), (12, -10), (30, -25), (50, -35), (25, 20), (0, 70), (0, 40), (0, 10)]   # (raise deg, sweep deg)
+# (raise deg, sweep deg). The resting blade is raised 40 degrees so it does not hang into the legs.
+SWORD_KEYS = [(40, 0), (48, -10), (60, -25), (72, -35), (58, 8), (46, 40), (42, 25), (40, 6)]
 def sword_pose(k):
     m = part == 'sword'; v = pos[m].reshape(-1, 3).copy()
     raise_deg, sweep_deg = SWORD_KEYS[k]
