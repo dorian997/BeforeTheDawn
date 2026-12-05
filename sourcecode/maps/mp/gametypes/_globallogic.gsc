@@ -1515,15 +1515,8 @@ endGame( winner, endReasonText )
 		return;
 	}
 	
-	// popup for game summary
-	players = level.players;
-	for ( index = 0; index < players.size; index++ )
-	{
-		player = players[index];
-		//iPrintLnBold( "opening eog summary!" );
-		//player.sessionstate = "dead";
-		player openMenu( game["menu_eog_unlock"] );
-	}
+	// BTD: the end of game summary popup (popup_unlock) is not precached in this mod (see
+	// _menus.gsc), so openMenu only caused a script runtime error for every player. Skipped.
 	
 	thread timeLimitClock_Intermission( getDvarFloat( "scr_intermission_time" ) );
 	wait getDvarFloat( "scr_intermission_time" );
