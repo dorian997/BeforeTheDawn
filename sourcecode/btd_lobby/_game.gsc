@@ -10,7 +10,7 @@
 //   btd_require_ticket      1 = players without a ticket are sent to the lobby (default 1)
 //   btd_currency_per_kill   currency per zombie kill (default 1)
 //   btd_currency_per_wave   currency per wave reached (default 10)
-//   btd_match_slots         most players in one match, also for joining a running match (default 4)
+//   btd_match_slots         most players in one match, also for joining a running match (default 24)
 //   btd_reconnect_time      seconds a player who dropped out keeps their slot (default 60)
 //
 // The heartbeat (btd_data/servers/<id>.txt) also tells the safe zone how many slots are free:
@@ -29,7 +29,7 @@ main()
 	level.btd_require_ticket = createdvar("btd_require_ticket", 1, 0, 1, "int");
 	level.btd_currency_per_kill = createdvar("btd_currency_per_kill", 1, 0, 1000, "int");
 	level.btd_currency_per_wave = createdvar("btd_currency_per_wave", 10, 0, 10000, "int");
-	level.btd_match_slots = createdvar("btd_match_slots", 4, 1, 64, "int");
+	level.btd_match_slots = createdvar("btd_match_slots", 24, 1, 64, "int");
 	level.btd_reconnect_time = createdvar("btd_reconnect_time", 60, 0, 600, "int");
 	level.btd_dropped = [];	// player key -> getRealTime() until which their slot is kept
 

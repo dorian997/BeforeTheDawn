@@ -124,7 +124,7 @@ DEFAULTS = {
     # Seconds to wait before starting a new server for a request whose server failed.
     "retry_delay": 15,
     # Player slots when a request does not say (older safe zones) and the most a request may ask for.
-    "default_slots": 8,
+    "default_slots": 24,
     "max_slots": 64,
     # sv_maxclients = slots + spare_clients, so a player who reconnects still finds a free client.
     "spare_clients": 1,

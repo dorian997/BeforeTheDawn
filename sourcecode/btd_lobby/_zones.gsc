@@ -503,12 +503,7 @@ remote_view()
 	if(isDefined(data["names" + n]))
 	{
 		names = strTok(data["names" + n], ",");
-		for(i = 0; i < names.size; i++)
-		{
-			if(i > 0)
-				v.members += "^7, ";
-			v.members += names[i];
-		}
+		v.members = btd_lobby\_lobbies::members_text(names);
 	}
 	v.starting = (data["state" + n] == "starting");
 	v.settings = [];
