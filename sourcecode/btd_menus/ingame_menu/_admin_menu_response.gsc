@@ -111,7 +111,7 @@ onMenuResponse()
 						for(i = 0; i < level.zombies.size; i++)
 						{
 							if(isDefined(level.zombies[i]))
-								level.zombies[i] dodamage(1000000, self.origin, self, self, "none");
+								level.zombies[i] notify("damage", level.zombies[i].maxhealth + 1000000, self, (0,0,1), level.zombies[i].origin, "MOD_SUICIDE", "", "", "", 0); // doDamage does not exist in MP
 						}
 						self iprintlnbold("Zombies killed");
 					}
