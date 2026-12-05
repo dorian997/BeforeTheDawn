@@ -121,13 +121,35 @@
     "retry_failed_after": 3600,
     "sevenzip": "7z"
   },
+  "default_slots": 8,
+  "max_slots": 64,
+  "spare_clients": 1,
+  "resources": {
+    "enabled": true,
+    "reserve_mem_mb": 512,
+    "reserve_cpu_pct": 15,
+    "est_mem_base_mb": 150,
+    "est_mem_per_player_mb": 8,
+    "est_cpu_base_pct": 5,
+    "est_cpu_per_player_pct": 3,
+    "learn": true,
+    "sample_interval": 5,
+    "cpu_window": 60,
+    "cost_file": "",
+    "cost_max_age": 300,
+    "default_zombies": 40
+  },
   "console": {
     "port": 8090,
     "bind": "127.0.0.1",
     "user": "admin",
     "password": "",
     "zones": [
-      {"name": "Safe zone", "host": "127.0.0.1", "port": 28960}
+      {
+        "name": "Safe zone",
+        "host": "127.0.0.1",
+        "port": 28960
+      }
     ]
   }
 }
