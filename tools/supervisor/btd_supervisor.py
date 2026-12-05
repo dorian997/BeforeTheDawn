@@ -356,16 +356,40 @@ class Supervisor:
                 del args[i:i + 3]
             else:
                 i += 1
-        # Settings go right before +map, after +exec server.cfg, so the config can't override them.
+        # The engine applies every "+set" at startup, before any "+exec", so server.cfg (and the
+        # btd_*.cfg it execs) would override them. The settings are therefore also written to a
+        # small config that is exec'd right before +map, after server.cfg.
         extra = []
         for dvar, value in settings:
             extra += ["+set", dvar, str(value)]
+        if settings:
+            name = self.write_match_cfg(server_id, settings)
+            if name:
+                extra += ["+exec", name]
         if "+map" in args:
             i = args.index("+map")
             args = args[:i] + extra + args[i:]
         else:
             args += extra
         return [self.server_exe()] + args
+
+    def match_cfg_path(self, server_id):
+        """<mod folder>/btd_match_<id>.cfg; the mod folder holds btd_data (see data_dir)."""
+        mod_dir = os.path.dirname(os.path.abspath(self.cfg["data_dir"]))
+        return os.path.join(mod_dir, "btd_match_%s.cfg" % server_id)
+
+    def write_match_cfg(self, server_id, settings):
+        """Writes the match settings as a config; returns the name to exec, or None."""
+        path = self.match_cfg_path(server_id)
+        try:
+            with open(path, "w", newline="\n") as f:
+                f.write("// written by btd_supervisor.py for %s, deleted when the server stops\n" % server_id)
+                for dvar, value in settings:
+                    f.write('set %s "%s"\n' % (dvar, value))
+        except OSError as e:
+            self.log.warning("could not write %s: %s", path, e)
+            return None
+        return os.path.basename(path)
 
     def server_exe(self):
         """Absolute path of the server binary. Popen resolves a relative program path against
@@ -452,6 +476,7 @@ class Supervisor:
             except subprocess.TimeoutExpired:
                 server.process.kill()
         remove_file(self.status_path(server.server_id))
+        remove_file(self.match_cfg_path(server.server_id))
         if server.request and os.path.exists(self.request_path(server.request)):
             assign = read_kv(self.assign_path(server.request))
             if assign and assign.get("server_id") == server.server_id:

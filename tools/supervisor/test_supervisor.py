@@ -72,6 +72,10 @@ sup.tick(); cmd=procs[-1].cmd; print("cmd", cmd)
 assert "btd_zombiewaves" in cmd and cmd[cmd.index("btd_zombiewaves")+1]=="20"
 assert "rcon_password" not in cmd and "99" not in cmd
 assert cmd.index("btd_zombiewaves") > cmd.index("+exec") and cmd.index("btd_zombiewaves") < cmd.index("+map")
+# +set runs before +exec in the engine, so the settings are also exec'd from a cfg after server.cfg
+mi = cmd.index("+map"); assert cmd[mi-2:mi] == ["+exec", "btd_match_g28961.cfg"], cmd
+mcfg = sup.match_cfg_path("g28961"); assert os.path.dirname(mcfg) == os.path.dirname(os.path.abspath(d2))
+mtext = open(mcfg).read(); assert 'set btd_zombiewaves "20"' in mtext and "rcon_password" not in mtext, mtext
 S.write_kv(os.path.join(srv,"g28961.txt"),{"state":"idle","players":"0","updated":"1"})
 t[0]+=1; sup.tick(); assert assign("lobby9")["state"]=="ready"
 # a rewritten request (every 30 s) never restarts the server

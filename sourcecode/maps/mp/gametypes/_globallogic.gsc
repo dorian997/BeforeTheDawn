@@ -4468,6 +4468,9 @@ Callback_PlayerDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, s
 
 	if ( btd_lobby\_common::is_lobby() ) // nobody takes damage in the safe zone
 		return;
+
+	if ( isDefined( self.btd_loadtest_bot ) && self.btd_loadtest_bot ) // load test bots can't be hurt
+		return;
 	
 	if ( self.sessionteam == "spectator" )
 		return;

@@ -5,10 +5,12 @@
 //              measure CPU / RAM per zombie in the monitoring console. Never set it on a real match.
 //
 // Dvars:
-//   btd_loadtest_bots   number of bots to add when the map starts (default 0 = off)
+//   btd_loadtest_bots          number of bots to add when the map starts (default 0 = off)
+//   btd_loadtest_zombie_life   seconds a zombie lives before the load test kills it, so waves end
+//                              without armed players (default 30, 0 = never)
 //
 // The bots skip the safe zone ticket, never save anything, are put in the world without weapons
-// (not through the class menus), stand where they spawn and get their health back every half second. They count as players in the heartbeat, so the server reports
+// (not through the class menus), stand where they spawn and get their health back every half second. Damage to them is ignored (Callback_PlayerDamage). They count as players in the heartbeat, so the server reports
 // "in_match" while they are here.
 //================================================================================================
 
@@ -17,9 +19,14 @@
 init()
 {
 	level.btd_loadtest_bots = createdvar("btd_loadtest_bots", 0, 0, 32, "int");
+	level.btd_loadtest_zombie_life = createdvar("btd_loadtest_zombie_life", 30, 0, 600, "int");
 	level.btd_loadtest_adding = false;
 	if(level.btd_loadtest_bots > 0)
+	{
 		thread add_bots(level.btd_loadtest_bots);
+		if(level.btd_loadtest_zombie_life > 0)
+			thread kill_old_zombies(level.btd_loadtest_zombie_life);
+	}
 }
 
 enabled()
@@ -141,6 +148,36 @@ bot_spawn()
 	self spawn(origin, angles);
 	self takeAllWeapons();
 	self freezecontrols(true);
+}
+
+// The bots don't shoot, so without this the first wave never ends. Each zombie is killed
+// btd_loadtest_zombie_life seconds after it appeared, through its normal damage handler.
+kill_old_zombies(life)
+{
+	while(1)
+	{
+		wait 1;
+		if(!isDefined(level.zombies))
+			continue;
+		now = gettime();
+		zombies = level.zombies;
+		for(i = 0; i < zombies.size; i++)
+		{
+			z = zombies[i];
+			if(!isDefined(z))
+				continue;
+			if(!isDefined(z.btd_loadtest_born))
+			{
+				z.btd_loadtest_born = now;
+				continue;
+			}
+			if(now - z.btd_loadtest_born < life * 1000)
+				continue;
+			if(!isDefined(z.health) || z.health <= 0)
+				continue;
+			z notify("damage", z.health + 1, z, (0, 0, 1), z.origin, "MOD_SUICIDE", "", "", "", 0);
+		}
+	}
 }
 
 bot_count()
