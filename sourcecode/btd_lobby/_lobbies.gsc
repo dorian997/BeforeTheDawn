@@ -31,8 +31,9 @@
 main()
 {
 	level.btd_match_map = getdvar("btd_match_map");
-	level.btd_lobby_max_slots = createdvar("btd_lobby_max_slots", 4, 1, 16, "int");
+	level.btd_lobby_max_slots = createdvar("btd_lobby_max_slots", 4, 1, 64, "int");
 	level.btd_match_start_timeout = createdvar("btd_match_start_timeout", 180, 30, 900, "int");
+	level.btd_match_queue_timeout = createdvar("btd_match_queue_timeout", 900, 60, 7200, "int");
 
 	game["menu_btd_lobbies"] = "btd_lobbies";
 	precacheMenu(game["menu_btd_lobbies"]);
@@ -103,6 +104,8 @@ create_lobby()
 	lobby.remote = [];		// members on other safe zones, kept by btd_lobby\_zones.gsc
 	lobby.slots = level.btd_lobby_max_slots;
 	lobby.allow_join = true;
+	lobby.match_slots = lobby.slots;
+	lobby.queue_pos = 0;
 	lobby.starting = false;		// true from "Start match" until the members are sent
 	lobby.start_time = 0;
 	lobby.server_state = "";
@@ -137,6 +140,11 @@ join_lobby(lobby)
 	if(member_count(lobby) >= lobby.slots)
 	{
 		self iPrintLnBold("^1That lobby is full.");
+		return;
+	}
+	if(lobby.starting && !lobby.allow_join)
+	{
+		self iPrintLnBold("^1That lobby is already starting its match.");
 		return;
 	}
 
@@ -235,6 +243,8 @@ write_request(lobby, active)
 		if(level.btd_match_map != "")
 			data["map"] = level.btd_match_map;
 		data = btd_lobby\_match_settings::add_to_request(data, lobby.settings);
+		data["slots"] = "" + lobby.match_slots;
+		data["players"] = "" + member_count(lobby);
 	}
 	data["created"] = "" + getRealTime();
 	write_kv_file(level.btd_data_dir + "/requests/" + request_name(lobby) + ".txt", data);
@@ -264,6 +274,10 @@ leader_action(action)
 	{
 		if(lobby.starting)
 			cancel_start(lobby, "^3The leader cancelled the start.");
+	}
+	else if((action == "slots" || action == "allowjoin") && lobby.starting)
+	{
+		self iPrintLnBold("^1The lobby is locked while the server starts. Cancel to change it.");
 	}
 	else if(action == "slots")
 	{
@@ -313,6 +327,12 @@ start_server(lobby)
 {
 	lobby.starting = true;
 	lobby.start_time = getTime();
+	lobby.queue_start = undefined;
+	lobby.queue_pos = 0;
+	// The server is only as big as it has to be: without late join only the members play.
+	lobby.match_slots = lobby.slots;
+	if(!lobby.allow_join)
+		lobby.match_slots = member_count(lobby);
 	lobby.request = new_request_name(lobby);
 	lobby.server_state = "starting";
 	lobby.server_id = "";
@@ -370,6 +390,23 @@ lobby_manager()
 			if(!lobby.starting)
 				continue;
 
+			// Waiting in the queue for a free server (or for machine resources) does not count as
+			// "the server did not start"; the queue has its own, longer limit.
+			if(lobby.server_state == "waiting" || lobby.server_state == "full")
+			{
+				if(!isDefined(lobby.queue_start))
+					lobby.queue_start = getTime();
+				lobby.start_time = getTime();
+				if(getTime() - lobby.queue_start > level.btd_match_queue_timeout * 1000)
+				{
+					logPrint("BTD lobby: lobby " + lobby.id + " gave up waiting in the server queue\n");
+					cancel_start(lobby, "^1No match server became free in time. Press Start match to try again.");
+					continue;
+				}
+			}
+			else
+				lobby.queue_start = undefined;
+
 			if(getTime() - lobby.start_time > level.btd_match_start_timeout * 1000)
 			{
 				logPrint("BTD lobby: lobby " + lobby.id + " gave up waiting for a server (" + lobby.server_state + ")\n");
@@ -389,6 +426,7 @@ lobby_manager()
 			if(isDefined(assign) && isDefined(assign["state"]))
 			{
 				lobby.server_state = assign["state"];
+				lobby.queue_pos = to_int(assign["queue"]);
 				lobby.server_id = "";
 				lobby.address = "";
 				if(isDefined(assign["server_id"]))
@@ -401,6 +439,8 @@ lobby_manager()
 			{
 				if(lobby.server_state == "full")
 					lobby notify_members("^3All match servers are busy, waiting for a free one...");
+				else if(lobby.server_state == "waiting")
+					lobby notify_members("^3The machine is busy, your match is in the queue and starts when there is room.");
 				else if(lobby.server_state == "failed")
 					lobby notify_members("^1The match server failed to start, trying again...");
 			}
@@ -887,6 +927,12 @@ wait_status(lobby)
 		return "^2server is up, joining...";
 	if(lobby.server_state == "full")
 		return "^3all match servers are busy, waiting for a free one";
+	if(lobby.server_state == "waiting")
+	{
+		if(lobby.queue_pos > 0)
+			return "^3in the queue (place " + lobby.queue_pos + "), waiting for free server resources";
+		return "^3in the queue, waiting for free server resources";
+	}
 	if(lobby.server_state == "failed")
 		return "^1server failed to start, trying again";
 	return "server is starting...";

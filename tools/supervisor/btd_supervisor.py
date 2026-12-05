@@ -14,14 +14,18 @@ so the two talk through files in the shared btd_data folder:
       created=<getRealTime>   informational
       set_<dvar>=<int>        match settings; only dvars in allowed_settings, within their
                               range, are passed to the game server as +set <dvar> <value>
+      slots=<n>               player slots of the match (lobby size, or only the members when
+                              late join is off); the server gets btd_match_slots / sv_maxclients
+                              from it and the resource check reserves RAM/CPU for that many players
       The safe zone rewrites an active request every 30 s. A request whose file has not
       changed for request_timeout seconds (safe zone crashed or restarted) is deleted.
 
   btd_data/assign/<request>.txt     written by this supervisor
       server_id=g28961
       address=1.2.3.4:28961
-      state=starting | ready | failed | full
-      reason=...              only for failed / full
+      state=starting | ready | failed | full | waiting
+      reason=...              only for failed / full / waiting
+      queue=<n>               only for waiting: place in the queue (1 = next)
 
   btd_data/running.txt              written by this supervisor
       servers=g28961,g28962   game servers that are running now (GSC can't list folders)
@@ -33,8 +37,9 @@ so the two talk through files in the shared btd_data folder:
 
 Lifecycle of one game server:
   1. A request appears (the lobby leader pressed Start match; the match settings are
-     locked from then on) -> start a server on the first free port, write assign
-     with state=starting.
+     locked from then on) -> if the machine has room for it (btd_resources.py), start a
+     server on the first free port and write assign with state=starting; otherwise
+     state=waiting. Requests are served first come, first served.
   2. The first heartbeat arrives -> assign state=ready (the safe zone can now
      send players there).
   3. The safe zone marks the request active=0 (or deletes it) when the match has
@@ -55,6 +60,7 @@ import sys
 import time
 
 import btd_maps
+import btd_resources
 
 DEFAULTS = {
     # Folder that holds requests/, assign/ and servers/. Must be the same folder the
@@ -110,6 +116,14 @@ DEFAULTS = {
     "allowed_maps": [],
     # Seconds to wait before starting a new server for a request whose server failed.
     "retry_delay": 15,
+    # Player slots when a request does not say (older safe zones) and the most a request may ask for.
+    "default_slots": 8,
+    "max_slots": 64,
+    # sv_maxclients = slots + spare_clients, so a player who reconnects still finds a free client.
+    "spare_clients": 1,
+    # Resource check before a new game server starts, see btd_resources.py for all keys.
+    # {"enabled": false} turns it off.
+    "resources": {},
     # Custom maps from GameBanana (map browser in the safe zone), see btd_maps.py for all keys.
     # {"enabled": false} turns it off.
     "maps": {},
@@ -162,6 +176,10 @@ class GameServer:
         self.port = port
         self.request = request          # request name this server was started for
         self.process = process
+        self.slots = 0                  # player slots it was started with
+        self.zombies = None             # btd_maxzombies it was started with (None = default)
+        self.players = 0
+        self.in_match = False
         self.started = time.monotonic()
         self.ready = False
         self.last_busy = time.monotonic()   # last time it had a request or players
@@ -177,6 +195,10 @@ class Supervisor:
         self.servers = {}   # server_id -> GameServer
         self.last_running = None
         self.retry_after = {}   # request name -> clock time before which we don't retry
+        self.first_seen = {}    # request name -> clock time it was first seen (queue order)
+        self.resources = btd_resources.ResourceMonitor(self.cfg["resources"], clock=clock,
+                                                       log=logging.getLogger("btd_resources"),
+                                                       data_dir=self.cfg["data_dir"])
         self.log = logging.getLogger("btd_supervisor")
 
         self.requests_dir = os.path.join(self.cfg["data_dir"], "requests")
@@ -226,8 +248,10 @@ class Supervisor:
     def status_path(self, server_id):
         return os.path.join(self.servers_dir, server_id + ".txt")
 
-    def write_assign(self, name, server, state, reason=""):
+    def write_assign(self, name, server, state, reason="", queue=0):
         data = {"state": state}
+        if queue:
+            data["queue"] = str(queue)
         if server is not None:
             data["server_id"] = server.server_id
             data["address"] = "%s:%d" % (self.cfg["public_ip"], server.port)
@@ -243,6 +267,22 @@ class Supervisor:
             if port not in used:
                 return port
         return None
+
+    def request_slots(self, request):
+        """Player slots a request asks for, within 1..max_slots."""
+        slots = to_int((request or {}).get("slots"), 0)
+        if slots <= 0:
+            slots = self.cfg["default_slots"]
+        return max(1, min(slots, self.cfg["max_slots"]))
+
+    def request_zombies(self, request):
+        """btd_maxzombies a request asks for, or None (server default)."""
+        value = to_int((request or {}).get("set_btd_maxzombies"), 0)
+        low, high = self.cfg["allowed_settings"].get("btd_maxzombies", [1, 1000])
+        return value if low <= value <= high else None
+
+    def running_sizes(self):
+        return {s.server_id: (s.slots, s.zombies) for s in self.servers.values()}
 
     def match_settings(self, request):
         """Validated (map, [(dvar, value), ...]) from a request; anything not allowed is dropped."""
@@ -271,6 +311,10 @@ class Supervisor:
                 self.log.warning("ignoring setting %s=%r (allowed %d..%d)", dvar, request[key], low, high)
                 continue
             settings.append((dvar, value))
+        if request.get("slots") is not None:
+            slots = self.request_slots(request)
+            settings.append(("btd_match_slots", slots))
+            settings.append(("sv_maxclients", slots + self.cfg["spare_clients"]))
         return game_map, settings
 
     def build_command(self, port, server_id, game_map, settings):
@@ -309,6 +353,8 @@ class Supervisor:
             return False
 
         server = GameServer(server_id, port, request_name, process)
+        server.slots = self.request_slots(request)
+        server.zombies = self.request_zombies(request)
         server.started = self.clock()
         server.last_busy = self.clock()
         self.servers[server_id] = server
@@ -368,14 +414,33 @@ class Supervisor:
         now = self.clock()
         requests = self.list_requests()
 
-        # Requests whose assignment is gone (or never made) need a server.
+        self.sample_resources()
+
+        # Requests whose assignment is gone (or never made) need a server. First come, first
+        # served: once one has to wait for resources, the ones after it wait too.
         for name in requests:
+            self.first_seen.setdefault(name, now)
+        queue = 0
+        for name in sorted(requests, key=lambda n: (self.first_seen[n], n)):
             assign = read_kv(self.assign_path(name))
             if assign and assign.get("state") in ("starting", "ready") and assign.get("server_id") in self.servers:
                 continue
             if now < self.retry_after.get(name, 0):
                 continue
-            server = self.start_server(name, read_kv(self.request_path(name)))
+            request = read_kv(self.request_path(name))
+            if queue == 0:
+                ok, why = self.resources.check(self.request_slots(request), self.running_sizes(),
+                                               self.request_zombies(request))
+                if not ok:
+                    queue = 1
+                    self.log.info("request %s waits: %s", name, why)
+                    self.write_assign(name, None, "waiting", why, queue)
+                    continue
+            else:
+                queue += 1
+                self.write_assign(name, None, "waiting", "waiting for an earlier match", queue)
+                continue
+            server = self.start_server(name, request)
             if server is None:
                 self.write_assign(name, None, "full", "max_servers reached")
             elif server is False:
@@ -391,6 +456,9 @@ class Supervisor:
         for name in list(self.retry_after):
             if name not in requests:
                 del self.retry_after[name]
+        for name in list(self.first_seen):
+            if name not in requests:
+                del self.first_seen[name]
 
         for server in list(self.servers.values()):
             if server.process.poll() is not None:
@@ -424,6 +492,8 @@ class Supervisor:
                 self.log.info("%s is ready", server.server_id)
 
             players = to_int(status.get("players"))
+            server.players = players
+            server.in_match = status.get("state") == "in_match"
             if has_request or players > 0:
                 server.last_busy = now
             elif now - server.last_busy > self.cfg["idle_timeout"]:
@@ -431,6 +501,7 @@ class Supervisor:
 
         self.write_running()
         self.write_zones()
+        self.write_capacity()
 
         if self.maps:
             try:
@@ -460,6 +531,18 @@ class Supervisor:
         if value != self.last_zones:
             write_kv(os.path.join(self.zones_dir, "index.txt"), {"zones": value})
             self.last_zones = value
+
+    def sample_resources(self):
+        servers = {}
+        for s in self.servers.values():
+            servers[s.server_id] = (getattr(s.process, "pid", None), s.players, s.in_match)
+        self.resources.sample(servers)
+
+    def write_capacity(self):
+        if not self.resources.enabled or self.resources.last_sample != self.clock():
+            return  # only right after a new sample
+        write_kv(os.path.join(self.cfg["data_dir"], "capacity.txt"),
+                 self.resources.capacity(self.running_sizes(), self.cfg["max_slots"]))
 
     def write_running(self):
         running = ",".join(sorted(self.servers))

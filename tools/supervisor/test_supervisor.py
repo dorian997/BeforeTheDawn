@@ -17,7 +17,7 @@ def popen(cmd, **kw):
     p=FakeProc(cmd, **kw); procs.append(p); return p
 
 d=tempfile.mkdtemp()
-sup=S.Supervisor({"data_dir":d,"public_ip":"1.2.3.4","max_servers":1,"idle_timeout":60,"boot_timeout":120,"maps":{"enabled":False}}, popen=popen, clock=clock)
+sup=S.Supervisor({"data_dir":d,"public_ip":"1.2.3.4","max_servers":1,"idle_timeout":60,"boot_timeout":120,"maps":{"enabled":False},"resources":{"enabled":False}}, popen=popen, clock=clock)
 rq=os.path.join(d,"requests"); asg=os.path.join(d,"assign"); srv=os.path.join(d,"servers")
 def assign(n): return S.read_kv(os.path.join(asg,n+".txt"))
 
@@ -65,7 +65,7 @@ t[0]=400; sup.tick(); assert not os.path.exists(p); print("stale OK")
 # ---- match settings
 t=[1000.0]; procs.clear()
 d2=tempfile.mkdtemp()
-sup=S.Supervisor({"data_dir":d2,"public_ip":"1.2.3.4","max_servers":3,"maps":{"enabled":False}}, popen=popen, clock=clock)
+sup=S.Supervisor({"data_dir":d2,"public_ip":"1.2.3.4","max_servers":3,"maps":{"enabled":False},"resources":{"enabled":False}}, popen=popen, clock=clock)
 rq=os.path.join(d2,"requests"); asg=os.path.join(d2,"assign"); srv=os.path.join(d2,"servers")
 S.write_kv(os.path.join(rq,"lobby9.txt"),{"active":"1","map":"mp_crash","set_btd_zombiewaves":"20","set_btd_zomspeed":"99","set_rcon_password":"x","set_btd_night":"0"})
 sup.tick(); cmd=procs[-1].cmd; print("cmd", cmd)
