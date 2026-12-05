@@ -134,3 +134,11 @@ for i in range(8):
     sup.tick()
 assert sid in sup.servers   # one real player keeps it
 print("bots idle OK")
+
+# ---- +devmap (cheats on for testing): the match settings still go right before the map command
+dm = S.Supervisor({"data_dir": tempfile.mkdtemp(), "maps": {"enabled": False}, "resources": {"enabled": False},
+                   "server_args": ["+exec", "server.cfg", "+devmap", "{map}"]}, popen=popen, clock=clock)
+dcmd = dm.build_command(28961, "g28961", "mp_crash", [("btd_zombiewaves", 20)])
+di = dcmd.index("+devmap"); assert dcmd[di-2:di] == ["+exec", "btd_match_g28961.cfg"], dcmd
+assert dcmd[di+1] == "mp_crash" and "+map" not in dcmd, dcmd
+print("devmap OK")

@@ -367,8 +367,10 @@ class Supervisor:
             name = self.write_match_cfg(server_id, settings)
             if name:
                 extra += ["+exec", name]
-        if "+map" in args:
-            i = args.index("+map")
+        # "+devmap" (instead of "+map") starts the match with cheats on, so /god, /noclip and /give work.
+        map_arg = next((a for a in ("+devmap", "+map") if a in args), None)
+        if map_arg:
+            i = args.index(map_arg)
             args = args[:i] + extra + args[i:]
         else:
             args += extra
