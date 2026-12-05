@@ -5,6 +5,10 @@
 //              from _weapon_table.gsc. Pistols go in the pistol slot, everything else replaces the
 //              main weapon. On lobby and game servers a weapon needs the player's level; on a normal
 //              server every weapon is unlocked.
+//              Weapons bought in the safe zone are saved in the player's file (ld_main, ld_pistol)
+//              and given again at every spawn, in the safe zone and in matches. A bought weapon
+//              stays unlocked ("owned"), so it can be picked again for free at the trader or under
+//              "My weapons" at the upgrade bench.
 //================================================================================================
 
 init()
@@ -81,7 +85,10 @@ onMenuResponse()
 			else if(response == "back")
 			{
 				self closeMenu();
-				self open_shop();
+				if(self.btd_shop_cat == "owned")
+					self btd_lobby\_lobby::open_upgrade_menu();	// "My weapons" came from the bench
+				else
+					self open_shop();
 			}
 			else if(response.size > 4 && getSubStr(response, 0, 4) == "item")
 			{
@@ -94,6 +101,22 @@ onMenuResponse()
 category_weapons(cat)
 {
 	list = [];
+	if(cat == "owned")
+	{
+		// The player's unlocked weapons, pistols first, in shop order.
+		for(i = 0; i < level.btd_weapons.size; i++)
+		{
+			if(level.btd_weapons[i].category == "pistol" && self is_owned(level.btd_weapons[i].weapon))
+				list[list.size] = level.btd_weapons[i];
+		}
+		for(i = 0; i < level.btd_weapons.size; i++)
+		{
+			if(level.btd_weapons[i].category != "pistol" && self is_owned(level.btd_weapons[i].weapon))
+				list[list.size] = level.btd_weapons[i];
+		}
+		return list;
+	}
+
 	for(i = 0; i < level.btd_weapons.size; i++)
 	{
 		if(level.btd_weapons[i].category == cat)
@@ -104,7 +127,7 @@ category_weapons(cat)
 
 show_page()
 {
-	list = category_weapons(self.btd_shop_cat);
+	list = self category_weapons(self.btd_shop_cat);
 	page_size = level.btd_shop_page_size;
 	pages = int((list.size + page_size - 1) / page_size);
 	if(pages < 1)
@@ -126,7 +149,11 @@ show_page()
 		{
 			w = list[index];
 			self.btd_shop_slots[i] = w;
-			if(lvl >= w.unlock)
+			if(self is_equipped(w))
+				text = "^3" + w.name + "  (equipped)";
+			else if(self is_owned(w.weapon))
+				text = w.name + "  ^2OWNED";
+			else if(lvl >= w.unlock)
 				text = w.name + "  ^2$" + w.price;
 			else
 				text = "^1" + w.name + "  (Level " + w.unlock + ")";
@@ -134,7 +161,12 @@ show_page()
 		self setClientDvar("ui_btd_shop" + i, text);
 	}
 
-	title = level.btd_shop_titles[self.btd_shop_cat];
+	if(self.btd_shop_cat == "owned")
+		title = "My weapons";
+	else
+		title = level.btd_shop_titles[self.btd_shop_cat];
+	if(list.size == 0 && self.btd_shop_cat == "owned")
+		self setClientDvar("ui_btd_shop0", "^1Nothing unlocked yet, buy weapons at the trader");
 	if(pages > 1)
 		title = title + "  " + (self.btd_shop_page + 1) + "/" + pages;
 	self setClientDvar("ui_btd_shop_title", title);
@@ -151,6 +183,15 @@ buy_slot(slot)
 		return;
 
 	w = self.btd_shop_slots[slot];
+
+	// Unlocked weapons are free to pick again (safe zone only).
+	if(self is_owned(w.weapon))
+	{
+		self equip_owned(w);
+		if(self.btd_shop_cat == "owned")
+			self show_page();	// refresh the "(equipped)" marks
+		return;
+	}
 
 	if(self btd_lobby\_progress::get_level() < w.unlock)
 	{
@@ -187,6 +228,7 @@ buy_slot(slot)
 	self switchToWeapon(w.weapon);
 	self playLocalSound("kaching");
 	self iPrintLn("Bought ^3" + w.name + " ^7for $" + w.price);
+	self save_loadout(w);
 
 	self setClientDvar("ui_btd_shop_info", "Level " + self btd_lobby\_progress::get_level() + "    Money $" + self.money);
 }
@@ -208,4 +250,175 @@ is_slot_weapon(weapon, category)
 		return false;	// grenades, knife and anything not sold here stay
 
 	return ((owned.category == "pistol") == (category == "pistol"));
+}
+
+//================================================================================================
+// Saved loadout: what the player bought in the safe zone, kept in btd_data/players/<guid>.txt
+//================================================================================================
+
+// Called after a purchase. Only the safe zone saves; match servers keep the saved loadout as it is.
+save_loadout(w)
+{
+	if(!btd_lobby\_common::is_lobby() || !isDefined(self.btd_persist) || !self.btd_persist)
+		return;
+
+	key = "ld_main";
+	if(w.category == "pistol")
+		key = "ld_pistol";
+
+	old = self btd_lobby\_common::get_str(key);
+	old_owned = self btd_lobby\_common::get_str("owned");
+	newly = !self is_owned(w.weapon);
+	self btd_lobby\_common::set_value(key, w.weapon);
+	if(newly)
+	{
+		if(old_owned == "")
+			self btd_lobby\_common::set_value("owned", w.weapon);
+		else
+			self btd_lobby\_common::set_value("owned", old_owned + "," + w.weapon);
+	}
+	if(!self btd_lobby\_common::save_player())
+	{
+		self btd_lobby\_common::set_value(key, old);
+		self btd_lobby\_common::set_value("owned", old_owned);
+		self iPrintLn("^1Saving your loadout failed.");
+		return;
+	}
+	if(newly)
+		self iPrintLn("^2Unlocked for good: ^7you start your matches with the ^3" + w.name);
+	else
+		self iPrintLn("^2Equipped: ^7you start your matches with the ^3" + w.name);
+}
+
+//================================================================================================
+// Unlocked weapons: "owned" in the player file, a comma separated list of weapon names. Buying a
+// weapon in the safe zone unlocks it; after that it can be picked for free at the trader or under
+// "My weapons" at the upgrade bench.
+//================================================================================================
+
+is_owned(weapon)
+{
+	if(!btd_lobby\_common::is_lobby() || !isDefined(self.btd_data))
+		return false;
+	if(weapon == self btd_lobby\_common::get_str("ld_main") || weapon == self btd_lobby\_common::get_str("ld_pistol"))
+		return true;
+	list = strTok(self btd_lobby\_common::get_str("owned"), ",");
+	for(i = 0; i < list.size; i++)
+	{
+		if(list[i] == weapon)
+			return true;
+	}
+	return false;
+}
+
+is_equipped(w)
+{
+	if(!btd_lobby\_common::is_lobby() || !isDefined(self.btd_data))
+		return false;
+	if(w.category == "pistol")
+		return (self btd_lobby\_common::get_str("ld_pistol") == w.weapon);
+	return (self btd_lobby\_common::get_str("ld_main") == w.weapon);
+}
+
+// Upgrade bench, "My weapons": the shop item list with only the unlocked weapons.
+open_owned()
+{
+	self closeMenu();
+	self.btd_shop_cat = "owned";
+	self.btd_shop_page = 0;
+	self show_page();
+}
+
+// Picks an unlocked weapon as the main weapon or pistol: free, saved, and given right away.
+equip_owned(w)
+{
+	if(self btd_lobby\_progress::get_level() < w.unlock)
+	{
+		self iPrintLnBold("^1" + w.name + " ^7unlocks at level ^3" + w.unlock);
+		self playLocalSound("error_btd");
+		return;
+	}
+
+	if(isAlive(self) && self.sessionstate == "playing")
+	{
+		self give_owned(w);
+		self switchToWeapon(w.weapon);
+	}
+
+	if(self is_equipped(w))
+	{
+		self iPrintLn("^3" + w.name + " ^7is already equipped.");
+		return;
+	}
+
+	self save_loadout(w);
+	self playLocalSound("mouse_click");
+}
+
+find_weapon(weapon)
+{
+	if(!isDefined(weapon) || weapon == "")
+		return undefined;
+	for(i = 0; i < level.btd_weapons.size; i++)
+	{
+		if(level.btd_weapons[i].weapon == weapon)
+			return level.btd_weapons[i];
+	}
+	return undefined;
+}
+
+// Lobby and game servers thread this when the player connects.
+saved_loadout_loop()
+{
+	self endon("disconnect");
+
+	while(1)
+	{
+		self waittill("spawned_player");
+		waittillframeend;	// after _class.gsc gave the class loadout
+		self give_saved_loadout();
+	}
+}
+
+give_saved_loadout()
+{
+	if(!isDefined(self.btd_data) || !isAlive(self))
+		return;
+
+	lvl = self btd_lobby\_progress::get_level();
+	pistol = find_weapon(self btd_lobby\_common::get_str("ld_pistol"));
+	main = find_weapon(self btd_lobby\_common::get_str("ld_main"));
+	if(isDefined(level.pistolonly) && level.pistolonly == 1)
+		main = undefined;
+
+	if(isDefined(pistol) && lvl >= pistol.unlock)
+		self give_owned(pistol);
+	if(isDefined(main) && lvl >= main.unlock)
+	{
+		self give_owned(main);
+		self switchToWeapon(main.weapon);
+	}
+	else if(isDefined(pistol) && lvl >= pistol.unlock)
+	{
+		self switchToWeapon(pistol.weapon);
+	}
+}
+
+give_owned(w)
+{
+	if(self hasWeapon(w.weapon))
+	{
+		self giveMaxAmmo(w.weapon);
+		return;
+	}
+
+	weapons = self getWeaponsList();
+	for(i = 0; i < weapons.size; i++)
+	{
+		if(is_slot_weapon(weapons[i], w.category))
+			self takeWeapon(weapons[i]);
+	}
+
+	self giveWeapon(w.weapon);
+	self giveMaxAmmo(w.weapon);
 }

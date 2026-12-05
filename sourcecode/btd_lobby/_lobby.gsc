@@ -161,6 +161,7 @@ playerConnected()
 	self btd_lobby\_progress::create_level_hud();
 	self update_upgrade_dvars();
 	self thread onMenuResponse();
+	self thread btd_menus\buy_menu\_shop::saved_loadout_loop();	// weapons bought earlier
 
 	if(!self.btd_persist)
 		self iPrintLnBold("^1No valid GUID: you can look around, but upgrades and matches need one.");
@@ -173,7 +174,9 @@ onMenuResponse()
 	while(1)
 	{
 		self waittill("menuresponse", menu, response);
-		if(menu == game["menu_btd_upgrade"])
+		if(menu == game["menu_btd_upgrade"] && response == "weapons")
+			self btd_menus\buy_menu\_shop::open_owned();	// pick from the unlocked weapons
+		else if(menu == game["menu_btd_upgrade"])
 			self buy_upgrade(response);
 		else if(menu == game["menu_btd_lobbies"])
 			self btd_lobby\_lobbies::onLobbyMenuResponse(response);
@@ -202,7 +205,7 @@ create_hud()
 }
 
 //================================================================================================
-// Trader (weapons to try at the range; money is per visit, as on normal servers)
+// Trader (money is per visit; the weapons bought here are saved and given in matches, see _shop.gsc)
 //================================================================================================
 
 setup_trader()
@@ -347,9 +350,14 @@ upgrade_trigger()
 			continue;
 
 		player thread use_cooldown();
-		player update_upgrade_dvars();
-		player openMenu(game["menu_btd_upgrade"]);
+		player open_upgrade_menu();
 	}
+}
+
+open_upgrade_menu()
+{
+	self update_upgrade_dvars();
+	self openMenu(game["menu_btd_upgrade"]);
 }
 
 use_cooldown()
