@@ -4464,6 +4464,9 @@ Callback_PlayerDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, s
 
 	if ( isDefined( self.btd_loadtest_bot ) && self.btd_loadtest_bot ) // load test bots can't be hurt
 		return;
+
+	if ( getDvarInt( "btd_cheat_god" ) ) // test cheat: nobody takes damage
+		return;
 	
 	if ( self.sessionteam == "spectator" )
 		return;

@@ -281,6 +281,9 @@ run_boss_wave(normalwave)
 {
 	level.bosswavecount++;
 	index = (level.bosswavecount - 1) % level.boss_defs.size;
+	cheat = getDvarInt("btd_cheat_boss");	// test cheat: always this boss (1 to 5)
+	if(cheat >= 1 && cheat <= level.boss_defs.size)
+		index = cheat - 1;
 	cycle = int((level.bosswavecount - 1) / level.boss_defs.size);
 	def = level.boss_defs[index];
 
