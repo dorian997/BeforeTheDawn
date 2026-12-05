@@ -31,8 +31,8 @@ Folder je složen kao korijen CoD4 instalacije, pa se cijeli kopira u `Call of D
    `raw\images\btd_*`.
 3. Mod Builder (Launcher): build mod.ff s ovim `mod.csv` (zadnjih 11 redova su custom oružja) i iwd kao i
    inače.
-4. Na serveru stavi `set btd_custom_weapons "1"` (u `btd_settings.cfg`). Dok je 0, trader ih ne prodaje i
-   server ih ne precachea, pa stari mod.ff bez modela ne ruši server.
+4. `btd_custom_weapons` je po defaultu 1 (u `btd_settings.cfg`). Na serveru koji još ima stari mod.ff bez
+   modela stavi 0, inače se server sruši na precacheu.
 
 ## Poznata ograničenja
 

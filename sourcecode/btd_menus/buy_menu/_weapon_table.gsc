@@ -6,8 +6,8 @@
 //              sniper, launcher. Only weapons that load in CoD4 multiplayer (AW50 and AT4 failed
 //              to load on the test server and crashed it when precached). The custom weapons
 //              (Tommy Gun, Plasma Rifle, Flamethrower, Laser Rifle, Nuke Launcher) need their models
-//              in mod.ff, see custom_weapons/README.md. They are only sold when btd_custom_weapons is 1,
-//              because precaching a weapon that is missing from mod.ff crashes the server.
+//              in mod.ff, see custom_weapons/README.md. They are sold unless btd_custom_weapons is 0; set it to 0
+//              on a server whose mod.ff lacks them, because precaching a missing weapon crashes it.
 //================================================================================================
 
 build()
@@ -123,10 +123,10 @@ build()
 
 }
 
-// Custom weapons whose models live in mod.ff. Off unless btd_custom_weapons is 1.
+// Custom weapons whose models live in mod.ff. On unless btd_custom_weapons is 0.
 add_custom(weapon, name, category, price, unlock_level)
 {
-	if(getDvarInt("btd_custom_weapons") != 1)
+	if(getDvar("btd_custom_weapons") == "0")
 		return;
 	add(weapon, name, category, price, unlock_level);
 }
