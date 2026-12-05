@@ -27,6 +27,10 @@ init()
 	//load waypoints for level
 	LoadStaticWaypoints();
 
+	// BTD: maps without PeZBOT waypoints learn them from the players (svr/_learned_waypoints.gsc)
+	if(getdvar("svr_pezbots_mode") != "dev")
+		svr\_learned_waypoints::init();
+
 	if(getdvar("svr_pezbots_mode") == "dev")
 	{ 
 		setdvar("svr_pezbots_drawdebug", 1);
