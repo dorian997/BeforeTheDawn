@@ -71,6 +71,7 @@ RESOURCE_DEFAULTS = {
     # cpu_per_zombie (percent of one core), mem_per_player_kb, mem_per_zombie_kb.
     "cost_file": "",
     "cost_max_age": 300,
+    "cost_min_r2": 0.5,
     # Zombies of a server when its request does not say (only used with the cost model).
     "default_zombies": 40,
 }
@@ -290,6 +291,11 @@ class ResourceMonitor:
             return None
         data = read_capacity(self.cost_file)
         if not data or data.get("ready") != "1":
+            return None
+        try:
+            if float(data.get("r2") or 0) < float(self.cfg["cost_min_r2"]):
+                return None     # older consoles said ready=1 even for a fit that explains nothing
+        except ValueError:
             return None
         try:
             if time.time() - float(data.get("updated", "0")) > self.cfg["cost_max_age"]:
