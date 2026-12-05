@@ -164,6 +164,8 @@ playerConnected()
 
 	if(!self.btd_persist)
 		self iPrintLnBold("^1No valid GUID: you can look around, but upgrades and matches need one.");
+	else
+		self thread btd_lobby\_zones::check_join();
 }
 
 onMenuResponse()

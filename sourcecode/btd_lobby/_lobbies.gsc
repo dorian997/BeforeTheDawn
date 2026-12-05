@@ -43,6 +43,7 @@ main()
 
 	btd_lobby\_match_settings::init();
 	btd_lobby\_maps::init_maps();
+	btd_lobby\_zones::init_zones();
 
 	level.btd_lobbies = [];
 	level.btd_next_lobby = 1;
@@ -632,6 +633,8 @@ onLobbyMenuResponse(response)
 		index = self.btd_lb_page * level.btd_lobby_rows + row;
 		if(index < level.btd_lobbies.size)
 			self join_lobby(level.btd_lobbies[index]);
+		else if(index - level.btd_lobbies.size < level.btd_remote_lobbies.size)
+			self btd_lobby\_zones::join_remote(level.btd_remote_lobbies[index - level.btd_lobbies.size]);
 	}
 	else if(getSubStr(response, 0, 5) == "match")
 	{
@@ -726,7 +729,9 @@ update_ui()
 	if(!isDefined(self.btd_lb_page))
 		self.btd_lb_page = 0;
 
-	pages = int((level.btd_lobbies.size + level.btd_lobby_rows - 1) / level.btd_lobby_rows);
+	// This zone's lobbies first, then the ones on other safe zones (btd_lobby\_zones.gsc).
+	total = level.btd_lobbies.size + level.btd_remote_lobbies.size;
+	pages = int((total + level.btd_lobby_rows - 1) / level.btd_lobby_rows);
 	if(pages < 1)
 		pages = 1;
 	if(self.btd_lb_page >= pages)
@@ -747,6 +752,8 @@ update_ui()
 			if(isDefined(self.btd_lobby) && self.btd_lobby == l.id)
 				text = "^2> ^7" + text;
 		}
+		else if(index < total)
+			text = btd_lobby\_zones::row_text(level.btd_remote_lobbies[index - level.btd_lobbies.size]);
 		self set_ui("ui_btd_lb" + row, text);
 	}
 	self set_ui("ui_btd_lb_page", "Page " + (self.btd_lb_page + 1) + "/" + pages);

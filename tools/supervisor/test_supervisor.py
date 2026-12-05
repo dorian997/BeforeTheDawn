@@ -84,3 +84,17 @@ assert len(procs)==1 and procs[0].rc is None and assign("lobby9")["state"]=="rea
 S.write_kv(os.path.join(rq,"lobby10.txt"),{"active":"1","map":"mp_x; quit"})
 t[0]+=1; sup.tick(); print(procs[-1].cmd[-1]); assert procs[-1].cmd[-1]=="mp_crash"
 print("settings OK")
+
+# ---- safe zone index: fresh zone files are listed, old ones dropped
+import time as _time
+dz = tempfile.mkdtemp()
+sz = S.Supervisor({"data_dir": dz, "maps": {"enabled": False}}, popen=popen, clock=clock)
+zd = os.path.join(dz, "zones")
+for name, age in (("z28960", 2), ("z28950", 5), ("z28951", 300), ("z28952", 200000)):
+    p = os.path.join(zd, name + ".txt")
+    S.write_kv(p, {"updated": "1"})
+    os.utime(p, (_time.time() - age, _time.time() - age))
+sz.write_zones()
+assert S.read_kv(os.path.join(zd, "index.txt"))["zones"] == "z28950,z28960"
+assert not os.path.exists(os.path.join(zd, "z28952.txt")) and os.path.exists(os.path.join(zd, "z28951.txt"))
+print("zones OK")
