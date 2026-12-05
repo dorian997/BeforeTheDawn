@@ -170,7 +170,7 @@ class MapManager:
         # Verified HTTPS that also copes with files.gamebanana.com not sending its intermediate
         # certificate (see btd_tls.py); the fetched intermediate is cached in maps/certs.
         if self.opener is None:
-            self.opener = btd_tls.Opener(self.cfg["user_agent"], cache_dir=os.path.join(self.maps_dir, "certs"),
+            self.opener = btd_tls.Opener(self.cfg["user_agent"], cache_dir=os.path.join(self.dir, "certs"),
                                          ca_file=self.cfg.get("ca_file") or None)
         return self.opener.open(url, timeout=timeout)
 
