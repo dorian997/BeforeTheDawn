@@ -81,6 +81,18 @@
     "btd_reward_pct": [
       50,
       200
+    ],
+    "btd_boss_interval": [
+      0,
+      50
+    ],
+    "btd_boss_health": [
+      10,
+      1000
+    ],
+    "btd_boss_dmg": [
+      10,
+      1000
     ]
   },
   "allowed_maps": []

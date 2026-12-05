@@ -36,6 +36,9 @@ init()
 	add_setting("trader",     "Trader in match",       "btd_trader",       "bool", 0,   1,    1,   1);
 	add_setting("hardcore",   "Hardcore",              "scr_hardcore",     "bool", 0,   1,    1,   0);
 	add_setting("pistols",    "Pistols only",          "scr_pistolonly",   "bool", 0,   1,    1,   0);
+	add_setting("boss",       "Boss wave every",       "btd_boss_interval","int",  0,   10,   1,   3);
+	add_setting("bosshealth", "Boss health %",         "btd_boss_health",  "int",  50,  500,  25,  100);
+	add_setting("bossdmg",    "Boss damage %",         "btd_boss_dmg",     "int",  50,  500,  25,  100);
 
 	// Difficulty presets: zombie health, damage, speed, and the reward in percent.
 	level.btd_diff = [];
@@ -267,6 +270,14 @@ value_text(values, index)
 	}
 	if(s.id == "grace")
 		return v + " s";
+	if(s.id == "boss")
+	{
+		if(v == 0)
+			return "Off";
+		if(v == 1)
+			return "wave";
+		return v + " waves";
+	}
 	return "" + v;
 }
 
