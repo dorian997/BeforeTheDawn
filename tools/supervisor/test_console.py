@@ -92,3 +92,17 @@ cost_file = S.read_kv(os.path.join(d, "cost.txt"))
 print("cost.txt", cost_file)
 assert cost_file["ready"] == "1" and float(cost_file["cpu_per_zombie"]) > 0
 print("OK")
+
+# ---- Windows UDP owner table (safe zone pid without psutil)
+import struct
+rows = [(0, socket.htons(28960), 4242), (0x0100007F, socket.htons(28950), 5151), (0, socket.htons(28960), 9999)]
+buf = struct.pack("<I", len(rows)) + b"".join(struct.pack("<III", *r) for r in rows)
+assert C.parse_udp_table(buf) == {28960: 4242, 28950: 5151}, C.parse_udp_table(buf)
+assert C.parse_udp_table(buf[:10]) == {}
+assert C.parse_udp_table(b"") == {}
+_old = (C.psutil, C.IS_LINUX, C.IS_WINDOWS, C.win_udp_ports)
+C.psutil, C.IS_LINUX, C.IS_WINDOWS = None, False, True
+C.win_udp_ports = lambda: {28960: 4242}
+assert C.find_pid_by_port(28960) == 4242 and C.find_pid_by_port(28950) is None
+C.psutil, C.IS_LINUX, C.IS_WINDOWS, C.win_udp_ports = _old
+print("udp table OK")
