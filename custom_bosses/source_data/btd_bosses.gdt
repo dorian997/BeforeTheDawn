@@ -25,4 +25,30 @@
 		"normalMap" "texture_assets\\btd_bosses\\btd_butcher_nml.tga"
 		"surfaceType" "metal"
 	}
+	"btd_warlord" ( "xmodel.gdf" )
+	{
+		"filename" "btd_bosses\\btd_warlord.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_warlord" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_bosses\\btd_warlord_col.tga"
+		"normalMap" "texture_assets\\btd_bosses\\btd_warlord_nml.tga"
+		"surfaceType" "metal"
+	}
+	"btd_brood" ( "xmodel.gdf" )
+	{
+		"filename" "btd_bosses\\btd_brood.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_brood" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_bosses\\btd_brood_col.tga"
+		"normalMap" "texture_assets\\btd_bosses\\btd_brood_nml.tga"
+		"surfaceType" "metal"
+	}
 }

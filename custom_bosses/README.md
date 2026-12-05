@@ -3,6 +3,8 @@
 | Boss | Model | Poze | Napadi |
 |---|---|---|---|
 | Butcher (mehanički div, sjekira + pila) | `btd_butcher` | hod 12 (obje noge zajedno), sjekira 8, pila 8 | sjekira izbliza, pila udara u tlo (slam) |
+| Warlord (visoki cyborg demon, kandža + raketni top) | `btd_warlord` | hod 12 (obje noge), kandža 8, top 8 | kandža izbliza, podiže top i ispaljuje rakete |
+| Brood Mother (lebdeći mozak s tentaklima) | `btd_brood` | lebdenje (tentakli) 8, prizivanje 6 | lebdi 100 iznad tla, drži distancu 650, priziva zombije |
 | Reaper (mehanički pauk) | `btd_reaper` | hod 12 (sve 4 noge zajedno), strojnica 4, mač 10 | rafal iz daljine, zamah mačem izbliza |
 
 Reaper je Meshy FBX s kosturom (koljena, ramena) i glatkim težinama. Animacije su napravljene u Blenderu
@@ -20,6 +22,13 @@ visok 216 (3 puta igrač), 29 površina: tijelo + 12 + 8 + 8. Kostur i animacije
 (`butcher.blend`, akcije `walk`, `axe`, `saw`), izvoz: `tools/boss/butcher_flipbook.py`. Na spojevima ramena i kukova
 mogu se vidjeti male rupe dok se poza mijenja.
 
+Warlord: 6.000 trokuta (original 8.400), visok 216 (3x igrač), 29 površina; kostur i animacije `tools/boss/warlord_rig.py`
+(`warlord.blend`). Raketa izlazi iz `tag_flash` (cijev dignutog topa), ispaljuje se 0,2 s nakon početka animacije.
+Brood Mother: nema udova pa je bez kostura, tentakli se savijaju valnom funkcijom od korijena prema vrhu
+(`tools/boss/brood_rig.py`), 4.500 trokuta, 15 površina. Model u xmodelu visi 100 jedinica iznad ishodišta, pa staza
+(PeZBOT) ide po tlu, a ona lebdi; kad igrač priđe bliže od 650, uzmiče (`boss_keepdist` u `_boss.gsc`).
+Oba se izvoze s `python3 tools/boss/boss_flipbook.py <warlord|brood> <Meshy folder> <radni folder> custom_bosses`.
+
 ## Kako se generira
 
     pip install bpy numpy pillow
@@ -33,8 +42,8 @@ treba ponoviti u skripti ili ispeći poze iz svog .blenda.
 ## Build (isto kao custom_weapons)
 
 1. Kopiraj sadržaj ovog foldera u korijen CoD4 instalacije (uz `custom_weapons`).
-2. `bin\asset_manager.exe`, otvori `source_data\btd_bosses.gdt`, Convert za `btd_reaper`, `mtl_btd_reaper`, `btd_butcher` i `mtl_btd_butcher`.
-3. Dodaj redove `xmodel,btd_reaper` i `xmodel,btd_butcher` u `mod.csv` i izgradi `mod.ff` i iwd kao i inače.
+2. `bin\asset_manager.exe`, otvori `source_data\btd_bosses.gdt`, Convert za `btd_reaper`, `btd_butcher`, `btd_warlord`, `btd_brood` i njihove `mtl_` materijale.
+3. Dodaj redove `xmodel,btd_reaper`, `xmodel,btd_butcher`, `xmodel,btd_warlord` i `xmodel,btd_brood` u `mod.csv` i izgradi `mod.ff` i iwd kao i inače.
 4. Tek tada u `btd_settings.cfg` stavi `btd_custom_bosses "1"`. Po defaultu je 0 (bossovi su zombi model),
    jer server sa `mod.ff` bez modela pada na precacheu.
 

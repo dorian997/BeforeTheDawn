@@ -123,18 +123,55 @@ define_bosses()
 	}
 
 	// 3. Warlord: shoulder rocket launcher, fires one rocket at every player at once.
-	b = add_boss("Warlord", "zombie", 6500, 5, 40, 75, 1.4);
+	model = "zombie";
+	if(level.boss_custom)
+		model = "btd_warlord";
+	b = add_boss("Warlord", model, 6500, 5, 40, 75, 1.4);
+	if(level.boss_custom)
+	{
+		b.meleerange = 130;	// 3 times the size of a player
+		b.speed = 6;
+		b.width = 300;		// room it takes in the model viewer
+		b.eyeheight = 190;
+	}
 	add_ability(b, "rockets", 15);
 	b.rocket_range = 3500;
 	b.rocket_radius = 200;
 	b.rocket_dmg = 70;
 	b.rocket_speed = 1100;
-	// b.rocket_tag = "tag_rocket";
+	if(level.boss_custom)
+	{
+		// custom_bosses/: the walk is 12 poses of both legs together, in a loop; claw = melee, raising the cannon = rockets
+		b.walkparts = [];
+		add_walkpart(b, "tag_walk_", 12, true);
+		add_anim(b, "melee", "tag_claw_", 8);
+		add_anim(b, "rockets", "tag_cannon_", 8);
+		b.rocket_tag = "tag_flash";	// end of the barrel when it is raised
+		b.rocket_delay = 0.2;		// the barrel is up and fires 0.2 s after the animation starts
+	}
 
-	// 4. Brood Mother: calls in new zombies around her.
-	b = add_boss("Brood Mother", "zombie", 7000, 6, 40, 75, 1.2);
+	// 4. Brood Mother: floats, keeps her distance and calls in new zombies around her.
+	model = "zombie";
+	if(level.boss_custom)
+		model = "btd_brood";
+	b = add_boss("Brood Mother", model, 7000, 6, 40, 75, 1.2);
+	if(level.boss_custom)
+	{
+		b.meleerange = 90;
+		b.speed = 6;
+		b.width = 260;		// room it takes in the model viewer
+		b.eyeheight = 170;	// she floats: the model hangs 100 units above her origin
+		b.keepdist = 650;	// moves away from players that come closer than this
+	}
 	add_ability(b, "summon", 18);
 	b.summon_count = 3;	// + 1 per player
+	if(level.boss_custom)
+	{
+		// custom_bosses/: the tentacles sway in a loop of 8 poses, 6 more for the summoning
+		b.walkparts = [];
+		add_walkpart(b, "tag_walk_", 8, true);
+		add_anim(b, "summon", "tag_summon_", 6);
+	}
 
 	// 5. Behemoth: charges through players, slams the ground and fires rockets.
 	b = add_boss("Behemoth", "zombie", 10000, 6, 60, 90, 1.5);
@@ -359,6 +396,8 @@ spawn_boss(def, normalwave, cycle)
 	boss thread boss_parts();
 	boss thread boss_damage(health);
 	boss thread boss_think();
+	if(isDefined(def.keepdist))
+		boss thread boss_keepdist();
 	boss thread boss_undermap();
 	boss thread boss_sounds();
 	boss thread boss_footsteps();
@@ -675,6 +714,68 @@ boss_think()
 	}
 }
 
+// Brood Mother: backs away from players that get too close, over free ground only
+boss_keepdist()
+{
+	self endon("death");
+	wait 3;
+	while(1)
+	{
+		wait 0.1;
+		if(self.bossbusy)
+			continue;
+		p = nearest_player();
+		if(!isDefined(p) || dist2d(p.origin, self.origin) > self.def.keepdist * 0.8)
+			continue;
+
+		self set_busy(true);
+		blocked = 0;
+		for(i=0;i<80;i++)
+		{
+			p = nearest_player();
+			if(!isDefined(p) || dist2d(p.origin, self.origin) > self.def.keepdist)
+				break;
+			dir = vectorNormalize((self.origin[0] - p.origin[0], self.origin[1] - p.origin[1], 0));
+			next = self.origin + dir * self.def.speed;
+			wall = bulletTrace(self.origin + (0,0,40), next + (0,0,40), false, self);
+			ground = bulletTrace(next + (0,0,40), next - (0,0,80), false, self);
+			if(wall["fraction"] < 1 || ground["fraction"] >= 1)
+			{
+				blocked++;
+				if(blocked >= 5)
+					break;
+			}
+			else
+				self.origin = ground["position"];
+			self face_towards(p.origin);
+			wait 0.05;
+		}
+		self set_busy(false);
+	}
+}
+
+dist2d(a, b)
+{
+	return distance((a[0], a[1], 0), (b[0], b[1], 0));
+}
+
+nearest_player()
+{
+	best = undefined;
+	bestdist = 99999999;
+	players = playing_players();
+	for(i=0;i<players.size;i++)
+	{
+		d = dist2d(players[i].origin, self.origin);
+		if(d < bestdist)
+		{
+			bestdist = d;
+			best = players[i];
+		}
+	}
+	return best;
+}
+
 ability_cooldown(a)
 {
 	return a.cooldown * level.boss_cd_pct / 100.0;
@@ -849,7 +950,10 @@ ability_rockets()
 	self set_busy(true);
 	self playSound(level.boss_snd_roar);
 	self thread play_anim("rockets");
-	wait 0.5;
+	delay = 0.5;
+	if(isDefined(self.def.rocket_delay))
+		delay = self.def.rocket_delay;
+	wait delay;
 
 	for(i=0;i<targets.size;i++)
 	{
