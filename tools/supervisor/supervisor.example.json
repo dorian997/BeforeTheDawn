@@ -139,6 +139,12 @@
     "cost_max_age": 300,
     "default_zombies": 40
   },
+  "cpu_affinity": {
+    "mode": "off",
+    "cores": [],
+    "reserve": [0],
+    "core_reserve_pct": 10
+  },
   "console": {
     "port": 8090,
     "bind": "127.0.0.1",

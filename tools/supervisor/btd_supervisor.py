@@ -60,6 +60,7 @@ import subprocess
 import sys
 import time
 
+import btd_affinity
 import btd_maps
 import btd_resources
 
@@ -131,6 +132,9 @@ DEFAULTS = {
     # Resource check before a new game server starts, see btd_resources.py for all keys.
     # {"enabled": false} turns it off.
     "resources": {},
+    # Pin each game server to one CPU core, see btd_affinity.py for all keys.
+    # {"mode": "auto", "reserve": [0]} keeps core 0 for the safe zone. Off by default.
+    "cpu_affinity": {},
     # Custom maps from GameBanana (map browser in the safe zone), see btd_maps.py for all keys.
     # {"enabled": false} turns it off.
     "maps": {},
@@ -187,6 +191,7 @@ class GameServer:
         self.zombies = None             # btd_maxzombies it was started with (None = default)
         self.players = 0
         self.in_match = False
+        self.core = None                # CPU core it is pinned to (None = not pinned)
         self.started = time.monotonic()
         self.ready = False
         self.last_busy = time.monotonic()   # last time it had a request or players
@@ -206,6 +211,7 @@ class Supervisor:
         self.resources = btd_resources.ResourceMonitor(self.cfg["resources"], clock=clock,
                                                        log=logging.getLogger("btd_resources"),
                                                        data_dir=self.cfg["data_dir"])
+        self.planner = btd_affinity.CorePlanner(self.cfg["cpu_affinity"])
         self.log = logging.getLogger("btd_supervisor")
 
         self.requests_dir = os.path.join(self.cfg["data_dir"], "requests")
@@ -291,6 +297,20 @@ class Supervisor:
     def running_sizes(self):
         return {s.server_id: (s.slots, s.zombies) for s in self.servers.values()}
 
+    def placed_cores(self):
+        """(core, estimated cpu %) of the running servers that are pinned."""
+        model = self.resources.model()
+        return [(s.core, self.resources.estimate(s.slots, model, s.zombies)[1])
+                for s in self.servers.values() if s.core is not None]
+
+    def choose_core(self, request):
+        """(ok, core). ok is False when affinity is on and no allowed core has room."""
+        if not self.planner.enabled:
+            return True, None
+        need = self.resources.estimate(self.request_slots(request), None, self.request_zombies(request))[1]
+        core = self.planner.choose(need, self.placed_cores())
+        return core is not None, core
+
     def match_settings(self, request):
         """Validated (map, [(dvar, value), ...]) from a request; anything not allowed is dropped."""
         request = request or {}
@@ -355,7 +375,7 @@ class Supervisor:
             return exe
         return os.path.abspath(os.path.join(self.cfg["server_dir"], exe))
 
-    def start_server(self, request_name, request):
+    def start_server(self, request_name, request, core=None):
         port = self.free_port()
         if port is None or len(self.servers) >= self.cfg["max_servers"]:
             return None
@@ -378,6 +398,12 @@ class Supervisor:
             return False
 
         server = GameServer(server_id, port, request_name, process)
+        if core is not None:
+            if btd_affinity.set_affinity(process, [core]):
+                server.core = core
+                self.log.info("%s pinned to CPU core %d", server_id, core)
+            else:
+                self.log.warning("%s could not be pinned to CPU core %d", server_id, core)
         server.slots = self.request_slots(request)
         server.zombies = self.request_zombies(request)
         server.started = self.clock()
@@ -461,11 +487,18 @@ class Supervisor:
                     self.log.info("request %s waits: %s", name, why)
                     self.write_assign(name, None, "waiting", why, queue)
                     continue
+                ok, core = self.choose_core(request)
+                if not ok:
+                    queue = 1
+                    why = "no CPU core has room"
+                    self.log.info("request %s waits: %s", name, why)
+                    self.write_assign(name, None, "waiting", why, queue)
+                    continue
             else:
                 queue += 1
                 self.write_assign(name, None, "waiting", "waiting for an earlier match", queue)
                 continue
-            server = self.start_server(name, request)
+            server = self.start_server(name, request, core)
             if server is None:
                 self.write_assign(name, None, "full", "max_servers reached")
             elif server is False:
