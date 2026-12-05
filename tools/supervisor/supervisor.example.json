@@ -120,5 +120,14 @@
     "test_timeout": 120,
     "retry_failed_after": 3600,
     "sevenzip": "7z"
+  },
+  "console": {
+    "port": 8090,
+    "bind": "127.0.0.1",
+    "user": "admin",
+    "password": "",
+    "zones": [
+      {"name": "Safe zone", "host": "127.0.0.1", "port": 28960}
+    ]
   }
 }
