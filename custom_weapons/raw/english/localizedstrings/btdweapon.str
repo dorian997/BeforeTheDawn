@@ -1,0 +1,20 @@
+VERSION             "1"
+CONFIG              "C:\trees\cod3\cod3\bin\StringEd.cfg"
+FILENOTES           ""
+
+REFERENCE           TOMMYGUN
+LANG_ENGLISH        "Tommy Gun"
+
+REFERENCE           PLASMARIFLE
+LANG_ENGLISH        "Plasma Rifle"
+
+REFERENCE           LASERRIFLE
+LANG_ENGLISH        "Steampunk Laser Rifle"
+
+REFERENCE           FLAMETHROWER
+LANG_ENGLISH        "Steampunk Flamethrower"
+
+REFERENCE           NUKELAUNCHER
+LANG_ENGLISH        "Nuke Launcher"
+
+ENDMARKER
