@@ -62,6 +62,9 @@ verts = {}; vlist = []; flist = []
 for name, tri, tuv in poses:
     bone = 0 if name == 'body' else bones.index(name)
     t = to_cod(tri); fn = face_normals(t)
+    area = np.linalg.norm(np.cross(t[:, 1]-t[:, 0], t[:, 2]-t[:, 0]), axis=1)
+    ok = area > 1e-4                          # degenerate triangles have no normal, the converter rejects them
+    t, fn, tuv = t[ok], fn[ok], tuv[ok]
     # smooth normals: average the face normals of triangles that share a position inside this pose
     key = np.round(t.reshape(-1, 3), 3); acc = {}
     for i in range(len(t)):
@@ -71,7 +74,9 @@ for name, tri, tuv in poses:
         for c in range(3):
             k = (bone, tuple(key[i*3+c]))
             if k not in verts: verts[k] = len(vlist); vlist.append((bone, t[i, c]))
-            n = acc[tuple(key[i*3+c])]; n = n / max(np.linalg.norm(n), 1e-12)
+            n = acc[tuple(key[i*3+c])]
+            if np.linalg.norm(n) < 1e-3: n = fn[i]      # opposite faces cancelled out: use the face normal
+            n = n / max(np.linalg.norm(n), 1e-12)
             fv.append((verts[k], n, tuv[i, c]))
         flist.append([fv[0], fv[2], fv[1]])      # winding as in tools/weapons/meshy_to_xmodel.py
 
