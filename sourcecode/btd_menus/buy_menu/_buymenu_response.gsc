@@ -17,22 +17,13 @@ init()
 		precachemenu(game["menu_sniperb"]);
 		precachemenu(game["menu_SMG"]);
 	}
-	precacheString(&"^9Money:");
+	precacheString(&"Currency: ");
 
 	if(getdvar("btd_secondary_weap") == "")
 		setdvar("btd_secondary_weap",1);
 		
 	if(getdvar("btd_primary_weap") == "")
 		setdvar("btd_primary_weap",2);
-		
-	if(getDvar("btd_money_value") == "")
-		setDvar("btd_money_value",20);
-		
-	if(getDvar("btd_startmoney")== "")
-		setDvar("btd_startmoney", 1500);
-		
-	if(getDvar("btd_wallstreet")== "")
-		setDvar("btd_wallstreet",1);
 		
 	btd_menus\buy_menu\_shop::init(); // new shop with levels, see _weapon_table.gsc
 
@@ -53,13 +44,16 @@ onMenuResponse()
 	self endon("disconnect");
 	self.totalweaponsprimary = 1;
 	self.totalweaponssecondary = 1;
-	self.startmoney = getDvarInt("btd_startmoney");
-	self.startbudget = self.startmoney;
-	
-	self.money = self.startbudget;
 	self.allowedweapons = getdvarint("btd_primary_weap");
 	self.allowedweapons2 = getdvarint("btd_secondary_weap");
-	self.moneyvalue = getDvarInt("btd_wallstreet");
+
+	// Currency is the only money (btd_lobby\_progress.gsc). Lobby and game servers load it from the
+	// player's file; a normal server gives a wallet for this visit only.
+	if(!isDefined(level.btd_role) || level.btd_role == "")
+	{
+		self.btd_data = [];
+		self.btd_data["currency"] = "" + level.btd_start_currency;
+	}
 
 	self thread makehud();
 
@@ -494,17 +488,19 @@ onMenuResponse()
 	}
 }
 
+// The old buy menus below are no longer opened (the trader opens btd_shop); kept only so a
+// stray menu response can't buy anything without paying currency.
 enoughmoney(price)
 {
-	if(self.money - price > 0)
+	if(self btd_lobby\_progress::get_currency() < price)
 	{
 		self closeMenu();
 	    self iPrintLn("Sorry - Insufficient Funds!");
 		//self playSound("error_btd");
 		self openMenu(game["menu_buymenu"]);
-		
-		return true;		
+		return false;
 	}
+	return true;
 }
 
 
@@ -563,7 +559,7 @@ sameweapon(selectedweapon)
 giveWeaponBuy(price,selectedweapon,class)
 {
 	
-	if(self.money - price < 0)
+	if(self btd_lobby\_progress::get_currency() < price)
 	{
 		self closeMenu();
 	    self iPrintLn("Sorry - Insufficient Funds!");
@@ -580,77 +576,50 @@ giveWeaponBuy(price,selectedweapon,class)
 			self iPrintLnBold("You allready have that weapon");
 		   	self playSound("error_btd"); 
 		}
-		else
+		else if(self btd_lobby\_progress::spend_currency(price))
 		{
 			self giveWeapon(selectedweapon);
 			self iPrintLn("Purchase Sucesefull - ^1[^7 " + selectedweapon + " ^1]");
 			self playSound("kaching");
-				
-			checkprice = price * self.moneyvalue;
-			self.money -= checkprice;	
 		}	
 	}
 }
 
 
+// Currency HUD above the level, on every server.
 makehud()
 {
 	self endon("disconnect");
 
-	self.moneyhud = newClientHudElem(self);
-	self.moneyhud.x = 40;
-	self.moneyhud.y = 350; // above the health bar
-	self.moneyhud.alignX = "left";
-	self.moneyhud.alignY = "middle";
-	self.moneyhud.horzAlign = "left";
-	self.moneyhud.vertAlign = "top";
-	self.moneyhud.glowAlpha = 0.1;
-	self.moneyhud.glowColor = (0.2, 0.3, 0.7);
-	self.moneyhud.sort = 10;
-	self.moneyhud.fontscale = 1.4;
-	self.moneyhud.archived = false;
-	self.moneyhud setText("Money:");
+	self.btd_currency_hud = newClientHudElem(self);
+	self.btd_currency_hud.x = 40;
+	self.btd_currency_hud.y = 367;
+	self.btd_currency_hud.alignX = "left";
+	self.btd_currency_hud.alignY = "middle";
+	self.btd_currency_hud.horzAlign = "left";
+	self.btd_currency_hud.vertAlign = "top";
+	self.btd_currency_hud.glowAlpha = 0.1;
+	self.btd_currency_hud.glowColor = (0.2, 0.3, 0.7);
+	self.btd_currency_hud.sort = 10;
+	self.btd_currency_hud.fontscale = 1.4;
+	self.btd_currency_hud.archived = false;
+	self.btd_currency_hud.label = &"Currency: ";
 
-	self.money_num = newClientHudElem(self);
-	self.money_num.x = 90;
-	self.money_num.y = 350;
-	self.money_num.alignX = "left";
-	self.money_num.alignY = "middle";
-	self.money_num.horzAlign = "left";
-	self.money_num.vertAlign = "top";
-	self.money_num.glowAlpha = 0.1;
-	self.money_num.glowColor = (0.2, 0.3, 0.7);
-	self.money_num.sort = 10;
-	self.money_num.fontscale = 1.4;
-	self.money_num.archived = false;
-
+	shown = -1;
 	while(1)
 	{
 		wait 0.05;
 		if(self.sessionstate != "playing")
 		{
-			self.moneyhud.alpha = 0;
-			self.money_num.alpha = 0;
+			self.btd_currency_hud.alpha = 0;
 			continue;
 		}
-		self.moneyhud.alpha = 1;
-		self.money_num.alpha = 1;
-		self.money_num setValue(self.money);
+		self.btd_currency_hud.alpha = 1;
+		value = self btd_lobby\_progress::get_currency();
+		if(value != shown)
+		{
+			self.btd_currency_hud setValue(value);
+			shown = value;
+		}
 	}
 }
-
-/*
-/// doesnt work because it keeps increases money 
-monitorkills()
-{
-self endon("disconnect");
-while(1)
-	{
-	wait 0.5;
-killformoney = self.kills;
-moneyforkill = getDvarInt("btd_money_value");
-amount = 20*killformoney;
-money = self.money + amount;
-self.money = money;
-}
-}*/

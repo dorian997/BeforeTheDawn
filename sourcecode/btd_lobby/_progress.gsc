@@ -9,8 +9,15 @@
 // With the defaults (100, 25) level 100 needs 131,175 XP, about 6,500 zombie kills.
 //
 // Dvars: btd_max_level (100), btd_xp_base (100), btd_xp_step (25), btd_xp_kill (20),
-//        btd_xp_assist (10), btd_money_value (money per zombie kill, 20),
-//        btd_reward_pct (XP and currency in percent, 50 to 200, set per match by the lobby)
+//        btd_xp_assist (10), btd_reward_pct (XP and currency in percent, 50 to 200, set per
+//        match by the lobby)
+//
+// Currency is the only money in the mod. It is kept in the player's file, earned per zombie kill
+// (plus a bonus per wave at the end of a match) and spent on everything: weapons at the trader
+// (safe zone and matches) and upgrades at the bench.
+//   btd_currency_per_kill   currency per zombie kill (10), times btd_reward_pct and the Bounty upgrade
+//   btd_currency_per_wave   currency per wave played, paid at the end of a match (25)
+//   btd_start_currency      currency a brand new player starts with (1000)
 //================================================================================================
 
 #include btd_general\_dvardef;
@@ -23,7 +30,9 @@ setup()
 	level.btd_xp_step = createdvar("btd_xp_step", 25, 0, 1000000, "int");
 	level.btd_xp_kill = createdvar("btd_xp_kill", 20, 0, 100000, "int");
 	level.btd_xp_assist = createdvar("btd_xp_assist", 10, 0, 100000, "int");
-	level.btd_money_per_kill = createdvar("btd_money_value", 20, 0, 100000, "int");
+	level.btd_currency_per_kill = createdvar("btd_currency_per_kill", 10, 0, 100000, "int");
+	level.btd_currency_per_wave = createdvar("btd_currency_per_wave", 25, 0, 100000, "int");
+	level.btd_start_currency = createdvar("btd_start_currency", 1000, 0, 1000000, "int");
 	// Reward in percent from the match difficulty, set by the supervisor on game servers.
 	level.btd_reward_pct = createdvar("btd_reward_pct", 100, 50, 200, "int");
 
@@ -128,8 +137,7 @@ update_level_hud()
 // Called from k3\_zombie.gsc when a player kills a zombie.
 on_zombie_kill()
 {
-	if(isDefined(self.money))
-		self.money += level.btd_money_per_kill;
+	self earn_kill_currency(1);
 	self add_xp(scaled(level.btd_xp_kill));
 }
 
@@ -142,4 +150,118 @@ scaled(amount)
 on_zombie_assist()
 {
 	self add_xp(scaled(level.btd_xp_assist));
+}
+
+//================================================================================================
+// Currency (self.btd_data["currency"]). On lobby and game servers it is the player's file; on a
+// normal server (btd_server_role "") the buy menu gives each player a wallet for the visit only.
+//================================================================================================
+
+get_currency()
+{
+	if(!isDefined(self.btd_data))
+		return 0;
+	return self get_int("currency");
+}
+
+// Earned currency (kills, bosses, waves, admin). Kept in memory and saved by currency_save_loop
+// every few seconds, at the end of the match and when the player leaves.
+add_currency(amount)
+{
+	if(!isDefined(self.btd_data) || amount <= 0)
+		return;
+
+	self set_value("currency", self get_currency() + amount);
+	self.btd_currency_dirty = true;
+	if(isDefined(self.btd_match_earned))
+		self.btd_match_earned += amount;
+}
+
+// Currency for killmult zombie kills: btd_currency_per_kill, times the match reward and the
+// Bounty upgrade (+10% per level).
+earn_kill_currency(killmult)
+{
+	amount = scaled(level.btd_currency_per_kill * killmult);
+	if(isDefined(self.btd_data))
+		amount = int(amount * (100 + 10 * self get_int("upg_cash")) / 100);
+	self add_currency(amount);
+}
+
+// Takes currency and saves the player's file right away. Returns false, and takes nothing, if the
+// player has too little or the file can't be saved. Callers check get_currency() first for the
+// "not enough" message.
+spend_currency(amount)
+{
+	if(amount <= 0)
+		return true;
+	if(!isDefined(self.btd_data))
+		return false;
+
+	have = self get_currency();
+	if(have < amount)
+		return false;
+
+	self set_value("currency", have - amount);
+	if(!self save_currency())
+	{
+		self set_value("currency", have);
+		return false;
+	}
+	return true;
+}
+
+// Saves the player's file when this server keeps one. True when saved or when there is nothing
+// to save to (normal server).
+save_currency()
+{
+	if(!isDefined(self.btd_persist) || !self.btd_persist)
+		return true;
+	if(!self save_player())
+		return false;
+	self.btd_currency_dirty = undefined;
+	return true;
+}
+
+// Game servers thread this per player: saves earned currency every 10 s, and once more when the
+// player leaves, so little is lost if the server crashes or the player drops.
+currency_save_loop()
+{
+	self thread save_currency_on_disconnect();
+	self endon("disconnect");
+
+	while(1)
+	{
+		wait 10;
+		if(isDefined(self.btd_currency_dirty))
+			self save_currency();
+	}
+}
+
+save_currency_on_disconnect()
+{
+	self waittill("disconnect");
+	if(isDefined(self) && isDefined(self.btd_currency_dirty))
+		self save_currency();
+}
+
+// Shown in the shop, the upgrade bench and chat, e.g. "1,250"
+format_currency(amount)
+{
+	str = "" + amount;
+	neg = "";
+	if(amount < 0)
+	{
+		neg = "-";
+		str = getSubStr(str, 1);
+	}
+	out = "";
+	count = 0;
+	for(i = str.size - 1; i >= 0; i--)
+	{
+		if(count > 0 && count % 3 == 0)
+			out = "," + out;
+		out = str[i] + out;
+		count++;
+	}
+	return neg + out;
 }

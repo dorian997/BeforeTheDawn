@@ -20,7 +20,7 @@
 // Called once from _globallogic at gametype start, before any wait (precache happens here).
 init()
 {
-	btd_lobby\_progress::setup(); // XP settings and money per kill, used on every server
+	btd_lobby\_progress::setup(); // XP and currency settings, used on every server
 
 	role = tolower(getdvar("btd_server_role"));
 	if(role != "lobby" && role != "game")
@@ -182,6 +182,23 @@ load_player()
 		keys = getArrayKeys(data);
 		for(i = 0; i < keys.size; i++)
 			self.btd_data[keys[i]] = data[keys[i]];
+
+		// Files from before the trader money was merged into currency (1 per kill then, 10 now):
+		// scale the old balance up once so earlier play keeps its value.
+		if(self get_str("cur_v") == "")
+		{
+			self set_value("currency", self get_int("currency") * 10);
+			self set_value("cur_v", 2);
+		}
+	}
+	else if(!FS_TestFile(player_path(self.btd_key)))
+	{
+		// Brand new player: enough currency for a first weapon at the trader.
+		start = 1000;
+		if(isDefined(level.btd_start_currency))
+			start = level.btd_start_currency;
+		self set_value("currency", start);
+		self set_value("cur_v", 2);
 	}
 
 	return true;

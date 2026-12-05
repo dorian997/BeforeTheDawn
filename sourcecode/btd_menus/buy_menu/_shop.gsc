@@ -5,10 +5,11 @@
 //              from _weapon_table.gsc. Pistols go in the pistol slot, everything else replaces the
 //              main weapon. On lobby and game servers a weapon needs the player's level; on a normal
 //              server every weapon is unlocked.
+//              Everything is paid with currency (btd_lobby\_progress.gsc), the one money of the mod.
 //              Weapons bought in the safe zone are saved in the player's file (ld_main, ld_pistol)
 //              and given again at every spawn, in the safe zone and in matches. A bought weapon
-//              stays unlocked ("owned"), so it can be picked again for free at the trader or under
-//              "My weapons" at the upgrade bench.
+//              stays unlocked ("owned"), also when it was bought at the trader in a match, so it can
+//              be picked again for free at the trader or under "My weapons" at the upgrade bench.
 //================================================================================================
 
 init()
@@ -49,8 +50,13 @@ onPlayerConnect()
 // Opens the category menu. Called by the trader.
 open_shop()
 {
-	self setClientDvar("ui_btd_shop_info", "Level " + self btd_lobby\_progress::get_level() + "    Money $" + self.money);
+	self setClientDvar("ui_btd_shop_info", self shop_info(self btd_lobby\_progress::get_level()));
 	self openMenu(game["menu_btd_shop"]);
+}
+
+shop_info(lvl)
+{
+	return "Level " + lvl + "    Currency " + btd_lobby\_progress::format_currency(self btd_lobby\_progress::get_currency());
 }
 
 onMenuResponse()
@@ -154,7 +160,7 @@ show_page()
 			else if(self is_owned(w.weapon))
 				text = w.name + "  ^2OWNED";
 			else if(lvl >= w.unlock)
-				text = w.name + "  ^2$" + w.price;
+				text = w.name + "  ^2" + btd_lobby\_progress::format_currency(w.price);
 			else
 				text = "^1" + w.name + "  (Level " + w.unlock + ")";
 		}
@@ -170,7 +176,7 @@ show_page()
 	if(pages > 1)
 		title = title + "  " + (self.btd_shop_page + 1) + "/" + pages;
 	self setClientDvar("ui_btd_shop_title", title);
-	self setClientDvar("ui_btd_shop_info", "Level " + lvl + "    Money $" + self.money);
+	self setClientDvar("ui_btd_shop_info", self shop_info(lvl));
 	self setClientDvar("ui_btd_shop_prev", (self.btd_shop_page > 0));
 	self setClientDvar("ui_btd_shop_next", (self.btd_shop_page < pages - 1));
 
@@ -200,9 +206,9 @@ buy_slot(slot)
 		return;
 	}
 
-	if(self.money < w.price)
+	if(self btd_lobby\_progress::get_currency() < w.price)
 	{
-		self iPrintLnBold("^1Not enough money. ^7" + w.name + " costs $" + w.price);
+		self iPrintLnBold("^1Not enough currency. ^7" + w.name + " costs " + btd_lobby\_progress::format_currency(w.price));
 		self playLocalSound("error_btd");
 		return;
 	}
@@ -214,6 +220,24 @@ buy_slot(slot)
 		return;
 	}
 
+	// Unlock (and in the safe zone equip) the weapon in the same save as the payment, and roll
+	// that back if the save fails, so nobody pays for something that wasn't saved.
+	key = loadout_key(w);
+	old = self btd_lobby\_common::get_str(key);
+	old_owned = self btd_lobby\_common::get_str("owned");
+	self mark_owned(w);
+	if(!self btd_lobby\_progress::spend_currency(w.price))
+	{
+		if(isDefined(self.btd_data))
+		{
+			self btd_lobby\_common::set_value(key, old);
+			self btd_lobby\_common::set_value("owned", old_owned);
+		}
+		self iPrintLnBold("^1Saving failed, nothing was bought.");
+		self playLocalSound("error_btd");
+		return;
+	}
+
 	// Drop whatever is in the same slot (pistol or main weapon) so players carry one of each.
 	weapons = self getWeaponsList();
 	for(i = 0; i < weapons.size; i++)
@@ -222,15 +246,45 @@ buy_slot(slot)
 			self takeWeapon(weapons[i]);
 	}
 
-	self.money -= w.price;
 	self giveWeapon(w.weapon);
 	self giveMaxAmmo(w.weapon);
 	self switchToWeapon(w.weapon);
 	self playLocalSound("kaching");
-	self iPrintLn("Bought ^3" + w.name + " ^7for $" + w.price);
-	self save_loadout(w);
+	self iPrintLn("Bought ^3" + w.name + " ^7for " + btd_lobby\_progress::format_currency(w.price) + " currency");
+	if(self btd_lobby\_progress::has_levels())
+	{
+		if(btd_lobby\_common::is_lobby())
+			self iPrintLn("^2Unlocked for good: ^7you start your matches with the ^3" + w.name);
+		else
+			self iPrintLn("^2Unlocked for good: ^7pick it for free at the trader or the upgrade bench");
+	}
 
-	self setClientDvar("ui_btd_shop_info", "Level " + self btd_lobby\_progress::get_level() + "    Money $" + self.money);
+	self setClientDvar("ui_btd_shop_info", self shop_info(self btd_lobby\_progress::get_level()));
+}
+
+loadout_key(w)
+{
+	if(w.category == "pistol")
+		return "ld_pistol";
+	return "ld_main";
+}
+
+// In memory only: adds the weapon to "owned" and, in the safe zone, equips it. The caller saves.
+mark_owned(w)
+{
+	if(!self btd_lobby\_progress::has_levels())
+		return;
+	// Check before equipping: is_owned also counts the equipped weapons.
+	if(!self is_owned(w.weapon))
+	{
+		old_owned = self btd_lobby\_common::get_str("owned");
+		if(old_owned == "")
+			self btd_lobby\_common::set_value("owned", w.weapon);
+		else
+			self btd_lobby\_common::set_value("owned", old_owned + "," + w.weapon);
+	}
+	if(btd_lobby\_common::is_lobby())
+		self btd_lobby\_common::set_value(loadout_key(w), w.weapon);
 }
 
 // True if an owned weapon sits in the same slot as a weapon of the given category.
@@ -256,49 +310,34 @@ is_slot_weapon(weapon, category)
 // Saved loadout: what the player bought in the safe zone, kept in btd_data/players/<guid>.txt
 //================================================================================================
 
-// Called after a purchase. Only the safe zone saves; match servers keep the saved loadout as it is.
+// Picking an unlocked weapon in the safe zone makes it the one the player starts matches with.
+// Match servers keep the saved loadout as it is.
 save_loadout(w)
 {
 	if(!btd_lobby\_common::is_lobby() || !isDefined(self.btd_persist) || !self.btd_persist)
 		return;
 
-	key = "ld_main";
-	if(w.category == "pistol")
-		key = "ld_pistol";
-
+	key = loadout_key(w);
 	old = self btd_lobby\_common::get_str(key);
-	old_owned = self btd_lobby\_common::get_str("owned");
-	newly = !self is_owned(w.weapon);
 	self btd_lobby\_common::set_value(key, w.weapon);
-	if(newly)
-	{
-		if(old_owned == "")
-			self btd_lobby\_common::set_value("owned", w.weapon);
-		else
-			self btd_lobby\_common::set_value("owned", old_owned + "," + w.weapon);
-	}
 	if(!self btd_lobby\_common::save_player())
 	{
 		self btd_lobby\_common::set_value(key, old);
-		self btd_lobby\_common::set_value("owned", old_owned);
 		self iPrintLn("^1Saving your loadout failed.");
 		return;
 	}
-	if(newly)
-		self iPrintLn("^2Unlocked for good: ^7you start your matches with the ^3" + w.name);
-	else
-		self iPrintLn("^2Equipped: ^7you start your matches with the ^3" + w.name);
+	self iPrintLn("^2Equipped: ^7you start your matches with the ^3" + w.name);
 }
 
 //================================================================================================
 // Unlocked weapons: "owned" in the player file, a comma separated list of weapon names. Buying a
-// weapon in the safe zone unlocks it; after that it can be picked for free at the trader or under
-// "My weapons" at the upgrade bench.
+// weapon (safe zone or match) unlocks it; after that it can be picked for free at the trader or
+// under "My weapons" at the upgrade bench.
 //================================================================================================
 
 is_owned(weapon)
 {
-	if(!btd_lobby\_common::is_lobby() || !isDefined(self.btd_data))
+	if(!self btd_lobby\_progress::has_levels())
 		return false;
 	if(weapon == self btd_lobby\_common::get_str("ld_main") || weapon == self btd_lobby\_common::get_str("ld_pistol"))
 		return true;
@@ -313,7 +352,7 @@ is_owned(weapon)
 
 is_equipped(w)
 {
-	if(!btd_lobby\_common::is_lobby() || !isDefined(self.btd_data))
+	if(!self btd_lobby\_progress::has_levels())
 		return false;
 	if(w.category == "pistol")
 		return (self btd_lobby\_common::get_str("ld_pistol") == w.weapon);
@@ -343,6 +382,13 @@ equip_owned(w)
 	{
 		self give_owned(w);
 		self switchToWeapon(w.weapon);
+	}
+
+	if(!btd_lobby\_common::is_lobby())
+	{
+		self iPrintLn("Took your ^3" + w.name);	// a match doesn't change the saved loadout
+		self playLocalSound("mouse_click");
+		return;
 	}
 
 	if(self is_equipped(w))

@@ -100,7 +100,7 @@
 			textstyle		ITEM_TEXTSTYLE_SHADOWED
 			textscale		TEXTSIZE_SMALL
 			textaligny		8
-			text			"^4[^75^4] ^7- +$10000"
+			text			"^4[^75^4] ^7- +10000 Currency"
 			decoration
 		}
 		execKey "5" {scriptMenuResponse "5"; close admin;}
