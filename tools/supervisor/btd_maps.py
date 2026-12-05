@@ -48,6 +48,8 @@ import urllib.parse
 import urllib.request
 import zipfile
 
+import btd_tls
+
 MAP_DEFAULTS = {
     "enabled": True,
     "category": 5692,
@@ -55,6 +57,7 @@ MAP_DEFAULTS = {
     "catalog_max": 300,             # most maps listed
     "api_base": "https://gamebanana.com/apiv11",
     "user_agent": "BTD-map-browser/1.0",
+    "ca_file": "",                  # extra trusted PEM (e.g. an intermediate saved by hand); usually not needed
     "usermaps_dir": "",             # "" = <server_dir>/usermaps
     "max_download_mb": 300,
     "max_unpacked_mb": 1024,
@@ -135,6 +138,7 @@ class MapManager:
         self.which = which
         self.run_cmd = run
         self.threaded = threaded
+        self.opener = None
 
         self.dir = os.path.join(data_dir, "maps")
         self.requests_dir = os.path.join(self.dir, "requests")
@@ -158,8 +162,12 @@ class MapManager:
     # ---------------------------------------------------------------- http
 
     def _http_open(self, url, timeout=30):
-        req = urllib.request.Request(url, headers={"User-Agent": self.cfg["user_agent"]})
-        return urllib.request.urlopen(req, timeout=timeout)
+        # Verified HTTPS that also copes with files.gamebanana.com not sending its intermediate
+        # certificate (see btd_tls.py); the fetched intermediate is cached in maps/certs.
+        if self.opener is None:
+            self.opener = btd_tls.Opener(self.cfg["user_agent"], cache_dir=os.path.join(self.maps_dir, "certs"),
+                                         ca_file=self.cfg.get("ca_file") or None)
+        return self.opener.open(url, timeout=timeout)
 
     def api_get(self, path, params):
         url = "%s/%s?%s" % (self.cfg["api_base"], path, urllib.parse.urlencode(params))
