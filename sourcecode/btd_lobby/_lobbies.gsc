@@ -44,8 +44,6 @@ main()
 
 	btd_lobby\_match_settings::init();
 	btd_lobby\_maps::init_maps();
-	btd_lobby\_zones::init_zones();
-
 	level.btd_lobbies = [];
 	level.btd_next_lobby = 1;
 	level.btd_matches = [];		// struct per running game server, refreshed from files
@@ -53,6 +51,9 @@ main()
 	level.btd_reservations = [];	// server id -> array: player key -> ticket expiry
 	level.btd_lobby_rows = 8;	// rows in the menu, must match btd_lobbies.menu
 	level.btd_match_rows = 4;
+
+	// After the arrays above: the zone threads read level.btd_lobbies right away.
+	btd_lobby\_zones::init_zones();
 
 	thread lobby_manager();
 	thread read_matches();

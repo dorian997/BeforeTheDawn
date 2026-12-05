@@ -149,7 +149,7 @@ link(a, b)
 	dz = pb[2] - pa[2];
 	if(dz <= level.btd_wp_step)
 		add_child(a, b);		// level, a step up, or a drop down
-	if(-dz <= level.btd_wp_step)
+	if(0 - dz <= level.btd_wp_step)	// GSC has no unary minus on variables
 		add_child(b, a);		// the way back, unless that is a climb
 }
 
