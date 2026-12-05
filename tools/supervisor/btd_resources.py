@@ -294,10 +294,12 @@ class ResourceMonitor:
         try:
             if time.time() - float(data.get("updated", "0")) > self.cfg["cost_max_age"]:
                 return None
-            return {"cpu_base": float(data["cpu_base"]), "cpu_per_player": float(data["cpu_per_player"]),
-                    "cpu_per_zombie": float(data["cpu_per_zombie"]),
-                    "mem_per_player": float(data.get("mem_per_player_kb", 0)) / 1024.0,
-                    "mem_per_zombie": float(data.get("mem_per_zombie_kb", 0)) / 1024.0}
+            # A fit can come out negative (noise); a cost is never below 0.
+            return {"cpu_base": max(0.0, float(data["cpu_base"])),
+                    "cpu_per_player": max(0.0, float(data["cpu_per_player"])),
+                    "cpu_per_zombie": max(0.0, float(data["cpu_per_zombie"])),
+                    "mem_per_player": max(0.0, float(data.get("mem_per_player_kb", 0)) / 1024.0),
+                    "mem_per_zombie": max(0.0, float(data.get("mem_per_zombie_kb", 0)) / 1024.0)}
         except (KeyError, ValueError):
             return None
 
