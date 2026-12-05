@@ -63,7 +63,8 @@ call_threads()
 	}
 	thread btd_general\_trader::main();
 	//thread btd_general\_spotlight::main();
-	thread btd_messages\_msg::main();	
+	thread btd_messages\_msg::main();
+	thread btd_zombies\_showcase::main(); // rcon set btd_showcase 1 = model viewer
 	
 	thread playerConnect();
 }

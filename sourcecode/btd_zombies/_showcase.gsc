@@ -1,0 +1,181 @@
+//================================================================================================
+// File Name  : _showcase.gsc
+// File Info  : Model viewer for testing: puts the normal zombie and every boss in a row in front
+//              of a player. They stand still, play their walk animation, can't be hurt and have
+//              no AI. Look at one to see its name at the bottom of the screen.
+//
+// Use (server console or rcon, works on the safe zone and on game servers):
+//   rcon set btd_showcase 1    show the row in front of the first player (again = move it)
+//   rcon set btd_showcase 0    remove it
+//================================================================================================
+
+main()
+{
+	level.showcase = [];
+	setDvar("btd_showcase", "0");
+	last = "0";
+
+	while(1)
+	{
+		wait 0.5;
+		value = getDvar("btd_showcase");
+		if(value == last)
+			continue;
+		last = value;
+
+		remove_showcase();
+		if(value != "0" && value != "")
+		{
+			player = first_player();
+			if(isDefined(player))
+				player thread spawn_showcase();
+			else
+				iPrintLn("btd_showcase: no player in game");
+		}
+	}
+}
+
+first_player()
+{
+	players = getentarray("player","classname");
+	for(i=0;i<players.size;i++)
+	{
+		if(players[i].sessionstate == "playing")
+			return players[i];
+	}
+	return undefined;
+}
+
+spawn_showcase()
+{
+	entries = [];
+	entries[0] = entry("Zombie", "zombie");
+	if(isDefined(level.boss_defs))
+	{
+		for(i=0;i<level.boss_defs.size;i++)
+			entries[entries.size] = entry("BOSS " + (i + 1) + ": " + level.boss_defs[i].name, level.boss_defs[i].model);
+	}
+
+	angles = self getPlayerAngles();
+	yaw = angles[1];
+	forward = anglesToForward((0, yaw, 0));
+	right = anglesToRight((0, yaw, 0));
+	spacing = 90;
+	center = self.origin + forward * 220;
+	facing = (0, yaw + 180, 0);
+
+	names = "";
+	for(i=0;i<entries.size;i++)
+	{
+		offset = (i - (entries.size - 1) / 2.0) * spacing;
+		pos = center + right * offset;
+		trace = bulletTrace(pos + (0,0,100), pos + (0,0,-300), false, undefined);
+		if(trace["fraction"] < 1)
+			pos = trace["position"];
+
+		model = spawn("script_model", pos);
+		model setModel(entries[i].model);
+		model.angles = facing;
+		model.showcasename = entries[i].name;
+		model thread k3\_zombie::moveparts("tag_l_arm_", 12);
+		model thread k3\_zombie::moveparts("tag_r_arm_", 12);
+		model thread k3\_zombie::moveparts("tag_l_leg_", 11);
+		model thread k3\_zombie::moveparts("tag_r_leg_", 11);
+		level.showcase[level.showcase.size] = model;
+
+		if(i > 0)
+			names = names + ", ";
+		names = names + entries[i].name;
+	}
+
+	iPrintLnBold("Showcase: " + entries.size + " models");
+	iPrintLn("Left to right: " + names);
+
+	players = getentarray("player","classname");
+	for(i=0;i<players.size;i++)
+		players[i] thread look_label();
+}
+
+entry(name, model)
+{
+	e = spawnStruct();
+	e.name = name;
+	e.model = model;
+	return e;
+}
+
+remove_showcase()
+{
+	level notify("showcase_removed");
+	for(i=0;i<level.showcase.size;i++)
+	{
+		if(!isDefined(level.showcase[i]))
+			continue;
+		level.showcase[i] notify("death");
+		level.showcase[i] delete();
+	}
+	level.showcase = [];
+}
+
+// shows the name of the model the player is looking at
+look_label()
+{
+	self endon("disconnect");
+	level endon("showcase_removed");
+
+	label = newClientHudElem(self);
+	label.alignX = "center";
+	label.alignY = "middle";
+	label.horzAlign = "fullscreen";
+	label.vertAlign = "fullscreen";
+	label.x = 320;
+	label.y = 330;
+	label.fontscale = 1.8;
+	label.alpha = 1;
+	label.sort = 10;
+	label.hideWhenInMenu = true;
+	self thread destroy_label(label);
+
+	shown = "";
+	while(1)
+	{
+		best = undefined;
+		bestdot = 0.97;
+		eye = self getEye();
+		forward = anglesToForward(self getPlayerAngles());
+		for(i=0;i<level.showcase.size;i++)
+		{
+			if(!isDefined(level.showcase[i]))
+				continue;
+			dir = VectorNormalize((level.showcase[i].origin + (0,0,40)) - eye);
+			dot = vectorDot(forward, dir);
+			if(dot > bestdot)
+			{
+				bestdot = dot;
+				best = level.showcase[i];
+			}
+		}
+
+		text = "";
+		if(isDefined(best))
+			text = best.showcasename;
+		if(text != shown)
+		{
+			label setText(text);
+			shown = text;
+		}
+		wait 0.1;
+	}
+}
+
+destroy_label(label)
+{
+	self waittill_any_showcase();
+	label destroy();
+}
+
+waittill_any_showcase()
+{
+	self endon("disconnect");
+	level waittill("showcase_removed");
+}
