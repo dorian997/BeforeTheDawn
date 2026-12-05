@@ -352,6 +352,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Starts and stops BTD game servers on demand.")
     parser.add_argument("--config", help="JSON file with settings (see supervisor.example.json)")
     parser.add_argument("-v", "--verbose", action="store_true")
+    parser.add_argument("--console-port", type=int, help="start the monitoring console on this port "
+                        "(127.0.0.1 only unless console.password is set; see btd_console.py)")
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
@@ -362,7 +364,10 @@ def main(argv=None):
         with open(args.config, "r", encoding="utf-8") as f:
             config = json.load(f)
 
-    Supervisor(config).run()
+    supervisor = Supervisor(config)
+    import btd_console  # monitoring web page, off unless config has "console" or --console-port
+    btd_console.start(supervisor, args.console_port)
+    supervisor.run()
 
 
 if __name__ == "__main__":

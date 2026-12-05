@@ -1,0 +1,66 @@
+"""Run: python3 test_console.py  (fake supervisor + fake CoD4 UDP server, nothing real is started)"""
+import base64, json, os, socket, sys, tempfile, threading, time, urllib.request, urllib.error
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import btd_supervisor as S
+import btd_console as C
+import logging; logging.basicConfig(level=logging.INFO)
+
+# --- parsing a real-looking getstatus reply
+reply = (b'\xff\xff\xff\xffstatusResponse\n\\sv_hostname\\^1BTD ^7Safe zone\\mapname\\mp_btd_safezone\\sv_maxclients\\24\n'
+         b'10 48 "^2Dari^7jari"\n0 999 "Bot 1"\n')
+r = C.parse_status_response(reply)
+assert r["info"]["mapname"] == "mp_btd_safezone" and r["players"][0] == {"score": 10, "ping": 48, "name": "Darijari"}, r
+assert C.parse_status_response(b"garbage") is None
+
+# --- fake CoD4 server answering getstatus on a free UDP port
+udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); udp.bind(("127.0.0.1", 0)); zport = udp.getsockname()[1]
+def serve():
+    while True:
+        data, addr = udp.recvfrom(1024)
+        if data.startswith(b"\xff\xff\xff\xffgetstatus"):
+            udp.sendto(reply, addr)
+threading.Thread(target=serve, daemon=True).start()
+res = C.query_servers([("127.0.0.1", zport), ("127.0.0.1", 9)], timeout=0.5)
+assert ("127.0.0.1", zport) in res and ("127.0.0.1", 9) not in res, res
+
+# --- supervisor with one fake game server (the process is this test itself, so CPU/RAM are real)
+class FakeProc:
+    pid = os.getpid(); returncode = None
+    def poll(self): return None
+d = tempfile.mkdtemp()
+sup = S.Supervisor({"data_dir": d, "public_ip": "1.2.3.4"}, popen=lambda cmd, **kw: FakeProc())
+S.write_kv(os.path.join(d, "requests", "lobby1.txt"), {"active": "1", "map": "mp_btd_test"})
+S.write_kv(os.path.join(d, "requests", "old.txt"), {"active": "0"})
+sup.tick()
+S.write_kv(sup.status_path("g28961"), {"state": "in_match", "players": "3", "slots": "4", "reserved": "1", "wave": "7", "updated": "5"})
+sup.tick()
+
+# refuses a public address without a password
+assert C.Console(sup, {"bind": "0.0.0.0", "port": 0}).start() is False
+
+con = C.Console(sup, {"port": 0, "zones": [{"name": "SZ", "host": "127.0.0.1", "port": zport}], "password": "tajna", "interval": 0.2})
+assert con.start()
+time.sleep(2.5)  # each sample waits up to 0.6 s for UDP replies
+base = "http://127.0.0.1:%d" % con.httpd.server_address[1]
+try:
+    urllib.request.urlopen(base + "/api/status"); assert False, "no auth must fail"
+except urllib.error.HTTPError as e:
+    assert e.code == 401
+req = urllib.request.Request(base + "/api/status", headers={"Authorization": "Basic " + base64.b64encode(b"admin:tajna").decode()})
+snap = json.load(urllib.request.urlopen(req))
+g = snap["games"][0]
+print("game", {k: g[k] for k in ("id", "state", "players", "wave", "reserved", "uptime")}, g["process"])
+assert g["id"] == "g28961" and g["state"] == "in_match" and g["players"] == 3 and g["wave"] == 7
+assert g["process"]["rss"] and g["process"]["rss"] > 0
+z = snap["zones"][0]
+print("zone", z["online"], z["map"], z["players"], z["ping_ms"])
+assert z["online"] and z["map"] == "mp_btd_safezone" and z["players"] == 2 and z["max_players"] == 24
+assert [l["name"] for l in snap["lobbies"]] == ["lobby1"] and snap["lobbies"][0]["server_id"] == "g28961"
+assert snap["summary"] == {"players": 5, "games": 1, "matches": 1, "lobbies": 1, "zones_online": 1, "zones": 1}, snap["summary"]
+h = snap["host"]; print("host", h["cpu"], h["mem_used"], h["mem_total"], h["net_in"], h["disk_free"])
+assert h["mem_total"] and h["cpu"] is not None and len(snap["history"]) >= 2
+page = urllib.request.urlopen(urllib.request.Request(base + "/", headers=req.headers)).read().decode()
+assert "<title>BTD konzola</title>" in page
+# the console must not delete request files (the supervisor does that)
+assert os.path.exists(os.path.join(d, "requests", "old.txt")) is False  # removed by sup.tick, not by the console
+print("OK")

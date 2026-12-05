@@ -32,5 +32,14 @@
   "boot_timeout": 120,
   "heartbeat_timeout": 30,
   "retry_delay": 15,
-  "request_timeout": 120
+  "request_timeout": 120,
+  "console": {
+    "port": 8090,
+    "bind": "127.0.0.1",
+    "user": "admin",
+    "password": "",
+    "zones": [
+      {"name": "Safe zone", "host": "127.0.0.1", "port": 28960}
+    ]
+  }
 }
