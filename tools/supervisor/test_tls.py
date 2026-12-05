@@ -126,6 +126,7 @@ for junk in (b"", b"hello", b"\x30" + b"\x00" * 10, b"x" * 20000):
 import btd_maps
 mm = btd_maps.MapManager({"user_agent": "test"}, tempfile.mkdtemp(), tempfile.mkdtemp(), threaded=False)
 mm_opener_root = p("root.pem")
+run("x509", "-in", "int.pem", "-outform", "DER", "-out", "int.der")   # the real intermediate again
 mm._http_open("http://127.0.0.1:%d/map.zip" % plain_port, timeout=5).close()   # builds the opener
 assert mm.opener is not None and mm.opener.cache_dir == os.path.join(mm.dir, "certs")
 mm.opener.root_ca_file = mm_opener_root
