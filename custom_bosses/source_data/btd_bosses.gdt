@@ -1,0 +1,15 @@
+{
+	"btd_reaper" ( "xmodel.gdf" )
+	{
+		"filename" "btd_bosses\\btd_reaper.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_reaper" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_bosses\\btd_reaper_col.tga"
+		"normalMap" "texture_assets\\btd_bosses\\btd_reaper_nml.tga"
+		"surfaceType" "metal"
+	}
+}

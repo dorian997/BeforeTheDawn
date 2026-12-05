@@ -34,6 +34,7 @@ init()
 	level.boss_dmg_pct = createdvar("btd_boss_dmg", 100, 10, 1000, "int");
 	level.boss_cd_pct = createdvar("btd_boss_cooldown", 100, 25, 400, "int");
 	level.boss_escort = createdvar("btd_boss_escort", 10, 0, 50, "int");
+	level.boss_custom = createdvar("btd_custom_bosses", 1, 0, 1, "int");	// 0 = zombie model for every boss
 
 	// Effects and models that the stock game already loads for airstrikes and artillery.
 	level.boss_fx_explosion = loadfx("explosions/artilleryExp_dirt_brown");
@@ -76,17 +77,28 @@ define_bosses()
 	b.slam_dmg = 45;
 
 	// 2. Reaper: machine gun on one arm, blade on the other. Shoots from range, slashes up close.
-	b = add_boss("Reaper", "zombie", 5000, 6, 45, 80, 1.4);
+	model = "zombie";
+	if(level.boss_custom)
+		model = "btd_reaper";
+	b = add_boss("Reaper", model, 5000, 6, 45, 80, 1.4);
 	add_ability(b, "gun", 4);
 	b.gun_minrange = 250;
 	b.gun_maxrange = 1800;
 	b.gun_shots = 10;
 	b.gun_dmg = 6;
 	b.gun_spread = 0.035;	// about 2 degrees
-	// When the real model is in, e.g.:
-	// add_anim(b, "gun", "tag_gun_", 4);
-	// add_anim(b, "melee", "tag_sword_", 10);
-	// b.gun_tag = "tag_flash";
+	if(level.boss_custom)
+	{
+		// custom_bosses/: legs are 8 poses each, in a loop; the arms play once per attack
+		b.walkparts = [];
+		add_walkpart(b, "tag_leg1_", 8, true);
+		add_walkpart(b, "tag_leg2_", 8, true);
+		add_walkpart(b, "tag_leg3_", 8, true);
+		add_walkpart(b, "tag_leg4_", 8, true);
+		add_anim(b, "gun", "tag_gun_", 3);
+		add_anim(b, "melee", "tag_sword_", 8);
+		b.gun_tag = "tag_flash";
+	}
 
 	// 3. Warlord: shoulder rocket launcher, fires one rocket at every player at once.
 	b = add_boss("Warlord", "zombie", 6500, 5, 40, 75, 1.4);
@@ -135,10 +147,10 @@ add_boss(name, model, health, speed, meleedmg, meleerange, meleecd)
 	// Walk cycle: parts shown one after another, like the normal zombie. For a new model
 	// list its own parts here (prefix, number of frames).
 	b.walkparts = [];
-	add_walkpart(b, "tag_l_arm_", 12);
-	add_walkpart(b, "tag_r_arm_", 12);
-	add_walkpart(b, "tag_l_leg_", 11);
-	add_walkpart(b, "tag_r_leg_", 11);
+	add_walkpart(b, "tag_l_arm_", 12, false);
+	add_walkpart(b, "tag_r_arm_", 12, false);
+	add_walkpart(b, "tag_l_leg_", 11, false);
+	add_walkpart(b, "tag_r_leg_", 11, false);
 
 	level.boss_defs[level.boss_defs.size] = b;
 	return b;
@@ -152,11 +164,13 @@ add_ability(b, type, cooldown)
 	b.abilities[b.abilities.size] = a;
 }
 
-add_walkpart(b, prefix, frames)
+// cycle false: the zombie limb swing (frames go there and back); true: poses go round in a loop
+add_walkpart(b, prefix, frames, cycle)
 {
 	p = spawnStruct();
 	p.prefix = prefix;
 	p.frames = frames;
+	p.cycle = cycle;
 	b.walkparts[b.walkparts.size] = p;
 }
 
@@ -513,7 +527,7 @@ boss_parts()
 
 	def = self.def;
 	for(i=0;i<def.walkparts.size;i++)
-		self thread k3\_zombie::moveparts(def.walkparts[i].prefix, def.walkparts[i].frames);
+		self thread start_walkpart(def.walkparts[i]);
 
 	// attack animations start on frame 1
 	keys = getArrayKeys(def.anims);
@@ -523,6 +537,40 @@ boss_parts()
 		self showPart(a.prefix + 1);
 		for(f=2;f<=a.frames;f++)
 			self hidePart(a.prefix + f);
+	}
+}
+
+start_walkpart(p)
+{
+	if(p.cycle)
+		self thread cycle_parts(p.prefix, p.frames);
+	else
+		self thread k3\_zombie::moveparts(p.prefix, p.frames);
+}
+
+// shows pose 1, 2, 3 .. frames, 1, 2 .. one after another, 0.1 s each
+cycle_parts(tag, frames)
+{
+	self endon("death");
+	wait 0.05;
+
+	for(i=2;i<=frames;i++)
+		self hidePart(tag + i);
+	self showPart(tag + 1);
+
+	shown = 1;
+	while(1)
+	{
+		wait 0.1;
+		if(isDefined(self.animactive) && !self.animactive)
+			continue;
+
+		next = shown + 1;
+		if(next > frames)
+			next = 1;
+		self hidePart(tag + shown);
+		self showPart(tag + next);
+		shown = next;
 	}
 }
 

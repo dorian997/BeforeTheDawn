@@ -49,11 +49,11 @@ first_player()
 spawn_showcase()
 {
 	entries = [];
-	entries[0] = entry("Zombie", "zombie");
+	entries[0] = entry("Zombie", "zombie", undefined);
 	if(isDefined(level.boss_defs))
 	{
 		for(i=0;i<level.boss_defs.size;i++)
-			entries[entries.size] = entry("BOSS " + (i + 1) + ": " + level.boss_defs[i].name, level.boss_defs[i].model);
+			entries[entries.size] = entry("BOSS " + (i + 1) + ": " + level.boss_defs[i].name, level.boss_defs[i].model, level.boss_defs[i]);
 	}
 
 	angles = self getPlayerAngles();
@@ -77,10 +77,19 @@ spawn_showcase()
 		model setModel(entries[i].model);
 		model.angles = facing;
 		model.showcasename = entries[i].name;
-		model thread k3\_zombie::moveparts("tag_l_arm_", 12);
-		model thread k3\_zombie::moveparts("tag_r_arm_", 12);
-		model thread k3\_zombie::moveparts("tag_l_leg_", 11);
-		model thread k3\_zombie::moveparts("tag_r_leg_", 11);
+		if(isDefined(entries[i].def))
+		{
+			// same parts as the real boss, so a custom model walks here too
+			for(w=0;w<entries[i].def.walkparts.size;w++)
+				model thread btd_zombies\_boss::start_walkpart(entries[i].def.walkparts[w]);
+		}
+		else
+		{
+			model thread k3\_zombie::moveparts("tag_l_arm_", 12);
+			model thread k3\_zombie::moveparts("tag_r_arm_", 12);
+			model thread k3\_zombie::moveparts("tag_l_leg_", 11);
+			model thread k3\_zombie::moveparts("tag_r_leg_", 11);
+		}
 		level.showcase[level.showcase.size] = model;
 
 		if(i > 0)
@@ -96,11 +105,12 @@ spawn_showcase()
 		players[i] thread look_label();
 }
 
-entry(name, model)
+entry(name, model, def)
 {
 	e = spawnStruct();
 	e.name = name;
 	e.model = model;
+	e.def = def;
 	return e;
 }
 
