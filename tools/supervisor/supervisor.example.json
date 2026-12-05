@@ -14,7 +14,7 @@
     "{home}",
     "+set",
     "sv_maxclients",
-    "8",
+    "25",
     "+set",
     "net_port",
     "{port}",
@@ -121,7 +121,7 @@
     "retry_failed_after": 3600,
     "sevenzip": "7z"
   },
-  "default_slots": 8,
+  "default_slots": 24,
   "max_slots": 64,
   "spare_clients": 1,
   "resources": {

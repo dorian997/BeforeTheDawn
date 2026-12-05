@@ -140,11 +140,11 @@ assert cmd[cmd.index("btd_match_slots") + 1] == "4"
 # a request without slots (older safe zone) uses default_slots and passes no slot dvars
 t[0] = 4; S.write_kv(os.path.join(rq, "d.txt"), {}); sup.tick()
 print("D", assign("d"))
-assert assign("d")["state"] == "waiting"     # 150 + 8*8 = 214 > 688 - 406 - 182 = 100
+assert assign("d")["state"] == "waiting"     # 150 + 8*24 = 342 > 688 - 406 - 182 = 100
 probe.avail = 2000.0
 t[0] = 5; sup.tick()
 assert assign("d")["state"] == "starting" and "btd_match_slots" not in procs[2].cmd
-assert sup.servers["g28963"].slots == 8
+assert sup.servers["g28963"].slots == 24   # default_slots
 print("supervisor OK")
 
 # ---- command line check reads capacity.txt

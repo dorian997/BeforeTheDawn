@@ -21,7 +21,7 @@
 // Dvars:
 //   btd_match_map          map for new matches when btd_match_maps is empty ("" = supervisor's default)
 //   (match settings and btd_match_maps: see btd_lobby\_match_settings.gsc)
-//   btd_lobby_max_slots    largest lobby (default 4)
+//   btd_lobby_max_slots    largest lobby, also the size of a new lobby (default 24)
 //   btd_match_start_timeout  seconds to wait for a started game server before giving up (default 180)
 //================================================================================================
 
@@ -31,7 +31,7 @@
 main()
 {
 	level.btd_match_map = getdvar("btd_match_map");
-	level.btd_lobby_max_slots = createdvar("btd_lobby_max_slots", 4, 1, 64, "int");
+	level.btd_lobby_max_slots = createdvar("btd_lobby_max_slots", 24, 1, 64, "int");
 	level.btd_match_start_timeout = createdvar("btd_match_start_timeout", 180, 30, 900, "int");
 	level.btd_match_queue_timeout = createdvar("btd_match_queue_timeout", 900, 60, 7200, "int");
 
@@ -281,12 +281,7 @@ leader_action(action)
 	}
 	else if(action == "slots")
 	{
-		slots = lobby.slots + 1;
-		if(slots > level.btd_lobby_max_slots)
-			slots = 1;
-		if(slots < member_count(lobby))
-			slots = member_count(lobby);
-		lobby.slots = slots;
+		lobby.slots = next_slots(lobby.slots, member_count(lobby));
 	}
 	else if(action == "allowjoin")
 	{
@@ -862,14 +857,15 @@ update_ui()
 
 			my_settings = l.settings;
 			my = member_count(l) + "/" + l.slots + " players^7, join during match: " + join + "^7, " + server;
+			names = [];
 			for(i = 0; i < l.members.size; i++)
 			{
-				if(i > 0)
-					members += "^7, ";
-				members += l.members[i].name;
+				if(isDefined(l.members[i]))
+					names[names.size] = l.members[i].name;
 			}
 			for(i = 0; i < l.remote.size; i++)
-				members += "^7, ^5" + l.remote[i].name;
+				names[names.size] = "^5" + l.remote[i].name;
+			members = members_text(names);
 		}
 	}
 	else if(isDefined(self.btd_rlobby))
@@ -911,6 +907,82 @@ update_ui()
 	self set_ui("ui_btd_leader", leader);
 	self set_ui("ui_btd_my", my);
 	self set_ui("ui_btd_members", members);
+}
+
+// "Change slots" steps through 2, 4, 6, 8, 12, 16, 24 (and the max), never below the members.
+next_slots(current, members)
+{
+	steps = [];
+	steps[0] = 2;
+	steps[1] = 4;
+	steps[2] = 6;
+	steps[3] = 8;
+	steps[4] = 12;
+	steps[5] = 16;
+	steps[6] = 24;
+	steps[7] = 32;
+	steps[8] = 64;
+	nxt = 0;
+	for(i = 0; i < steps.size; i++)
+	{
+		if(steps[i] > current && steps[i] <= level.btd_lobby_max_slots)
+		{
+			nxt = steps[i];
+			break;
+		}
+	}
+	if(!nxt && current < level.btd_lobby_max_slots)
+		nxt = level.btd_lobby_max_slots;
+	if(!nxt)
+		nxt = 2;	// wrap around
+	if(nxt < members)
+		nxt = members;
+	if(nxt < 1)
+		nxt = 1;
+	return nxt;
+}
+
+// Member names for the one-line UI text: as many as fit, then "+N more" (24 names don't fit).
+members_text(names)
+{
+	text = "";
+	limit = 90;		// visible characters in the 460 wide line
+	shown = 0;
+	visible = 0;
+	for(i = 0; i < names.size; i++)
+	{
+		n = names[i];
+		len = strip_colors_len(n);
+		if(shown > 0 && visible + len + 2 > limit)
+			break;
+		if(shown > 0)
+		{
+			text += "^7, ";
+			visible += 2;
+		}
+		text += n;
+		visible += len;
+		shown++;
+	}
+	if(shown < names.size)
+		text += "^7  +" + (names.size - shown) + " more";
+	return text;
+}
+
+// Length without ^ color codes.
+strip_colors_len(text)
+{
+	len = 0;
+	for(i = 0; i < text.size; i++)
+	{
+		if(text[i] == "^" && i + 1 < text.size)
+		{
+			i++;
+			continue;
+		}
+		len++;
+	}
+	return len;
 }
 
 // Players in the lobby, on this zone and on other zones.
