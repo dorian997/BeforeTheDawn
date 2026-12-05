@@ -34,7 +34,7 @@ init()
 	level.boss_dmg_pct = createdvar("btd_boss_dmg", 100, 10, 1000, "int");
 	level.boss_cd_pct = createdvar("btd_boss_cooldown", 100, 25, 400, "int");
 	level.boss_escort = createdvar("btd_boss_escort", 10, 0, 50, "int");
-	level.boss_custom = createdvar("btd_custom_bosses", 1, 0, 1, "int");	// 0 = zombie model for every boss
+	level.boss_custom = createdvar("btd_custom_bosses", 0, 0, 1, "int");	// 0 = zombie model for every boss
 
 	// Effects and models that the stock game already loads for airstrikes and artillery.
 	level.boss_fx_explosion = loadfx("explosions/artilleryExp_dirt_brown");
