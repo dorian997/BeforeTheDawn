@@ -2541,4 +2541,38 @@ zomspawns()
 			temp.origin = zomspawnpoint[i];
 			level.zomspawns[level.zomspawns.size] = temp;
 	}
+
+	// Custom maps have no zombie spawn points above: use the map's own spawn points instead,
+	// otherwise spawnzombie() reads level.zomspawns[0] of an empty list.
+	if(!zomspawnpoint.size && !level.zomspawns.size)
+		map_spawn_fallback();
+}
+
+map_spawn_fallback()
+{
+	classes = [];
+	classes[0] = "mp_dm_spawn";		// spread over the whole map
+	classes[1] = "mp_tdm_spawn";
+	classes[2] = "mp_tdm_spawn_axis_start";
+	classes[3] = "mp_tdm_spawn_allies_start";
+	classes[4] = "mp_sd_spawn_attacker";
+	classes[5] = "mp_sd_spawn_defender";
+	classes[6] = "mp_global_intermission";
+
+	for(c = 0; c < classes.size; c++)
+	{
+		ents = getEntArray(classes[c], "classname");
+		for(i = 0; i < ents.size; i++)
+		{
+			temp = spawnStruct();
+			temp.origin = ents[i].origin;
+			level.zomspawns[level.zomspawns.size] = temp;
+		}
+		if(level.zomspawns.size)
+		{
+			logPrint("BTD: no zombie spawn points for " + getDvar("mapname") + ", using " + level.zomspawns.size + " " + classes[c] + " points\n");
+			return;
+		}
+	}
+	logPrint("BTD: no zombie spawn points for " + getDvar("mapname") + " and no map spawn points found\n");
 }
