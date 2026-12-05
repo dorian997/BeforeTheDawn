@@ -12,6 +12,7 @@
 //   btd_currency_per_wave   currency per wave reached (default 10)
 //   btd_match_slots         most players in one match, also for joining a running match (default 24)
 //   btd_reconnect_time      seconds a player who dropped out keeps their slot (default 60)
+//   btd_loadtest_bots       load test only: bots that start the waves (see _loadtest.gsc)
 //
 // The heartbeat (btd_data/servers/<id>.txt) also tells the safe zone how many slots are free:
 //   slots     btd_match_slots
@@ -36,6 +37,8 @@ main()
 	if(level.btd_server_id == "")
 		println("^1BTD game server: btd_server_id is not set, the lobby can't find this server");
 
+	btd_lobby\_loadtest::init();
+
 	thread heartbeat();
 	thread onPlayerConnect();
 	thread onGameEnded();
@@ -55,6 +58,12 @@ playerConnected()
 	self endon("disconnect");
 
 	self.btd_admitted = false;
+	if(self btd_lobby\_loadtest::is_bot())
+	{
+		self.btd_persist = false;
+		self thread btd_lobby\_loadtest::bot_play();
+		return;
+	}
 	self load_player();
 
 	reconnecting = self is_reconnecting();
@@ -239,6 +248,8 @@ heartbeat()
 			if(isDefined(level.players[i].btd_admitted) && level.players[i].btd_admitted)
 				count++;
 		}
+
+		count += btd_lobby\_loadtest::bot_count();
 
 		state = "idle";
 		if(game["state"] == "postgame")
