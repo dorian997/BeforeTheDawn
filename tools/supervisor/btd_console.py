@@ -27,7 +27,8 @@ Where the numbers come from:
   - map, player names and ping: the CoD4 "getstatus" UDP query, for game servers and safe zones
   - CPU / RAM: psutil if it is installed, otherwise /proc on Linux and the Win32 API on Windows
   - network: psutil, or /proc/net/dev on Linux (without psutil, Windows shows no network numbers)
-  - the safe zone process is found by "net_port <port>" in its command line (Linux, or psutil)
+  - the safe zone process is found by "net_port <port>" in its command line (Linux, or psutil),
+    on Windows without psutil by the owner of its UDP port (GetExtendedUdpTable)
 
 Cost per zombie / per player (estimate):
   Each game server reports how many zombies are alive (heartbeat "zombies="). Every sample the
@@ -296,6 +297,46 @@ def system_uptime():
     return None
 
 
+def parse_udp_table(buf):
+    """{local port: pid} from a MIB_UDPTABLE_OWNER_PID buffer (GetExtendedUdpTable, IPv4)."""
+    import struct
+    if len(buf) < 4:
+        return {}
+    count = struct.unpack_from("<I", buf, 0)[0]
+    ports = {}
+    for i in range(count):
+        off = 4 + i * 12
+        if off + 12 > len(buf):
+            break
+        _addr, port, pid = struct.unpack_from("<III", buf, off)
+        port = socket.ntohs(port & 0xFFFF)
+        ports.setdefault(port, pid)
+    return ports
+
+
+def win_udp_ports():
+    """{local UDP port: owning pid} on Windows without psutil, or {} if it can't be read."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        fn = ctypes.windll.iphlpapi.GetExtendedUdpTable
+        fn.argtypes = [ctypes.c_void_p, ctypes.POINTER(wintypes.DWORD), wintypes.BOOL,
+                       wintypes.ULONG, ctypes.c_int, wintypes.ULONG]
+        fn.restype = wintypes.DWORD
+        size = wintypes.DWORD(0)
+        AF_INET, UDP_TABLE_OWNER_PID, ERROR_INSUFFICIENT_BUFFER = 2, 1, 122
+        for _ in range(3):
+            buf = ctypes.create_string_buffer(max(size.value, 4))
+            rc = fn(buf, ctypes.byref(size), False, AF_INET, UDP_TABLE_OWNER_PID, 0)
+            if rc == 0:
+                return parse_udp_table(buf.raw[:size.value])
+            if rc != ERROR_INSUFFICIENT_BUFFER:
+                return {}
+    except Exception:
+        pass
+    return {}
+
+
 def find_pid_by_port(port):
     """PID of a process started with "net_port <port>" on its command line, or None."""
     want = str(port)
@@ -325,6 +366,9 @@ def find_pid_by_port(port):
                 continue
             if matches(args):
                 return int(entry)
+    if IS_WINDOWS:
+        # No command lines without psutil: the process that owns the UDP port is the server.
+        return win_udp_ports().get(int(port))
     return None
 
 
