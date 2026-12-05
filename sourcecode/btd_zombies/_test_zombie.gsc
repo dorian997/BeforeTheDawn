@@ -89,7 +89,7 @@ precache()
 night()
 {
 	wait 0.05;
-	night_sphere = spawn("script_model",level.mapCenter);
+	night_sphere = spawn("script_model",btd_general\_night::map_center());
 	night_sphere setModel("night_sphere");
 	setExpFog(100,600,0,0,0,0);
 }
