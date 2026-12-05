@@ -23,9 +23,23 @@ init()
 		level.pickupson = 1;
 	}
 
+	// the safe zone lobby has no weapon pickups
+	if(tolower(getDvar("btd_server_role")) == "lobby")
+		level.pickupson = 0;
+
 	if(level.pickupson == 0) // pickups off
 	{	
 		deletePickups();
+		return;
+	}
+
+	// BTD: weapon pickups are replaced by ammo boxes on the same spots (btd_pickup_ammo_only 1, default).
+	// The old weapon pickups would let players skip the level-locked shop.
+	level.btd_ammo_only = createdvar("btd_pickup_ammo_only",1,0,1,"int");
+	if(level.btd_ammo_only == 1 && level.oldschool == 0)
+	{
+		precacheModel("com_bomb_objective");
+		thread replacePickupsWithAmmo();
 		return;
 	}
 	
@@ -82,6 +96,71 @@ initPickups()
 
 		thread trackPickup( pickups[i], i ); 
 	}	
+}
+
+// Turns every pickup spot into a reusable ammo box. Perk pickups are removed.
+replacePickupsWithAmmo()
+{
+	pickups = getentarray( "oldschool_pickup", "targetname" );
+	spots = [];
+
+	for ( i = 0; i < pickups.size; i++ )
+	{
+		if ( isdefined( pickups[i].target ) )
+		{
+			t = getent( pickups[i].target, "targetname" );
+			if ( isdefined( t ) )
+				t delete();
+		}
+
+		if ( issubstr( pickups[i].classname, "weapon_" ) )
+			spots[spots.size] = pickups[i].origin;
+
+		pickups[i] delete();
+	}
+
+	for ( i = 0; i < spots.size; i++ )
+	{
+		trace = bulletTrace( spots[i] + (0,0,40), spots[i] + (0,0,-100), false, undefined );
+		pos = trace["position"] + (0,0,2);
+
+		box = spawn( "script_model", pos );
+		box setModel( "com_bomb_objective" );
+		box.angles = maps\mp\_utility::orientToNormal( trace["normal"] );
+
+		trig = spawn( "trigger_radius", pos, 0, 60, 60 );
+		trig thread ammoBoxThink();
+	}
+}
+
+ammoBoxThink()
+{
+	while(1)
+	{
+		self waittill( "trigger", player );
+
+		if ( !isPlayer( player ) || player.sessionstate != "playing" || isDefined( player.btd_ammobox_wait ) )
+			continue;
+
+		player thread ammoBoxCooldown();
+		player playLocalSound( "weap_pickup" );
+
+		weapList = player getWeaponsList();
+		for ( w = 0; w < weapList.size; w++ )
+		{
+			if ( weapList[w] != "none" )
+				player giveMaxAmmo( weapList[w] );
+		}
+		player iPrintLn( "Ammo refilled" );
+	}
+}
+
+ammoBoxCooldown()
+{
+	self endon( "disconnect" );
+	self.btd_ammobox_wait = true;
+	wait 30;
+	self.btd_ammobox_wait = undefined;
 }
 
 deletePickups()
