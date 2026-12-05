@@ -16,13 +16,14 @@ Vodič za pokretanje safe zone, supervisora (game serveri po potrebi) i preuzima
 ```sh
 sudo dpkg --add-architecture i386
 sudo apt update
-sudo apt install -y libc6:i386 libstdc++6:i386 lib32gcc-s1 unzip git python3 p7zip-full clamav nginx ufw
+sudo apt install -y libc6:i386 libstdc++6:i386 lib32gcc-s1 unzip git python3 ca-certificates p7zip-full clamav nginx ufw
 sudo freshclam    # baza za ClamAV (sken preuzetih mapa)
 ```
 
 - CoD4X server je 32-bitni program, pa treba 32-bitne biblioteke. ⚠ Popis gore je uobičajen za CoD4X. Ako se server ne pokrene, `ldd ./cod4x18_dedrun` pokazuje koja biblioteka nedostaje (redak "not found"), a `apt-file search <ime>` kaže iz kojeg je paketa.
 - `p7zip-full` treba za rar i 7z mape s GameBanane, `clamav` za sken, a `nginx` da igrači brzo skidaju mape.
 - Supervisor koristi samo standardni Python 3, bez `pip install`.
+- `ca-certificates` daje root certifikate za HTTPS. files.gamebanana.com ne šalje svoj intermediate certifikat, pa ga supervisor sam skine s adrese u certifikatu, spremi u `btd_data/maps/certs/` i nastavi s punom provjerom (`btd_tls.py`). Ako server nema izlaz na tu adresu, intermediate se može spremiti ručno i upisati u `maps.ca_file`.
 
 ## 3. Korisnik i struktura mapa
 
