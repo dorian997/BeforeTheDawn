@@ -61,6 +61,10 @@ class Opener:
             ctx = ssl.create_default_context(cafile=self.root_ca_file)
         else:
             ctx = ssl.create_default_context()
+        # Only a self-signed root may end the chain. Python 3.13 turns on partial chains, which would
+        # make a fetched intermediate a trust anchor of its own.
+        if hasattr(ssl, "VERIFY_X509_PARTIAL_CHAIN"):
+            ctx.verify_flags &= ~ssl.VERIFY_X509_PARTIAL_CHAIN
         if self.ca_file and os.path.exists(self.ca_file):
             ctx.load_verify_locations(cafile=self.ca_file)
         for pem in self.cached() + getattr(self, "extra", []):
