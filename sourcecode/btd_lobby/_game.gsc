@@ -1,7 +1,7 @@
 //================================================================================================
 // File Name  : _game.gsc
 // File Info  : Game (match) server. Lets in only players with a valid ticket from the safe zone,
-//              applies their upgrades, publishes its state for the lobby every 5 s, and at the end
+//              applies their upgrades and the weapons they bought in the safe zone, publishes its state for the lobby every 5 s, and at the end
 //              of the match saves earned currency and sends everyone back to the safe zone.
 //
 // Dvars:
@@ -109,6 +109,7 @@ playerConnected()
 	self btd_lobby\_progress::create_level_hud();
 	self thread apply_cash_bonus();
 	self thread apply_armor();
+	self thread btd_menus\buy_menu\_shop::saved_loadout_loop();	// weapons bought in the safe zone
 }
 
 admitted_count()

@@ -161,6 +161,7 @@ playerConnected()
 	self btd_lobby\_progress::create_level_hud();
 	self update_upgrade_dvars();
 	self thread onMenuResponse();
+	self thread btd_menus\buy_menu\_shop::saved_loadout_loop();	// weapons bought earlier
 
 	if(!self.btd_persist)
 		self iPrintLnBold("^1No valid GUID: you can look around, but upgrades and matches need one.");
@@ -202,7 +203,7 @@ create_hud()
 }
 
 //================================================================================================
-// Trader (weapons to try at the range; money is per visit, as on normal servers)
+// Trader (money is per visit; the weapons bought here are saved and given in matches, see _shop.gsc)
 //================================================================================================
 
 setup_trader()

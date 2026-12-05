@@ -2196,10 +2196,10 @@ beginClassChoice( forceNewChoice )
 		return;
 	}
 
-	// menu_changeclass_team is the one where you choose one of the n classes to play as.
-	// menu_class_team is where you can choose to change your team, class, controls, or leave game.
-	
-	self openMenu( game[ "menu_changeclass_" + team ] );
+	// BTD: no class select screen either. The default class is picked automatically (the weapons
+	// come from the shop and the saved safe zone loadout anyway). A class can still be changed
+	// from the in-game menu.
+	self [[level.class]]( "assault_mp,0" );
 	
 
 	//	self openMenu( game[ "menu_changeclass_" + team ] );
@@ -4222,10 +4222,17 @@ Callback_PlayerConnect()
 		{
 			[[level.autoassign]]();
 		}
+		else if ( getsubstr( self.name, 0, 3 ) == "bot" && self getGuid() == "" )
+		{
+			// Test clients (load test, PeZBOT) pick their own team and class.
+			self setclientdvar( "g_scriptMainMenu", game["menu_team"] );
+		}
 		else
 		{
-			self setclientdvar( "g_scriptMainMenu", game["menu_team"] );
-			self openMenu( game["menu_team"] );
+			// BTD: no team select screen. Everyone joins the survivors (allies, like "auto assign"
+			// in the old menu) and beginClassChoice picks the default class, so the player spawns
+			// right away.
+			self [[level.allies]]();
 		}
 		
 		if ( self.pers["team"] == "spectator" )

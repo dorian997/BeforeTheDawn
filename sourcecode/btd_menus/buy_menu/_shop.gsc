@@ -5,6 +5,8 @@
 //              from _weapon_table.gsc. Pistols go in the pistol slot, everything else replaces the
 //              main weapon. On lobby and game servers a weapon needs the player's level; on a normal
 //              server every weapon is unlocked.
+//              Weapons bought in the safe zone are saved in the player's file (ld_main, ld_pistol)
+//              and given again at every spawn, in the safe zone and in matches.
 //================================================================================================
 
 init()
@@ -187,6 +189,7 @@ buy_slot(slot)
 	self switchToWeapon(w.weapon);
 	self playLocalSound("kaching");
 	self iPrintLn("Bought ^3" + w.name + " ^7for $" + w.price);
+	self save_loadout(w);
 
 	self setClientDvar("ui_btd_shop_info", "Level " + self btd_lobby\_progress::get_level() + "    Money $" + self.money);
 }
@@ -208,4 +211,97 @@ is_slot_weapon(weapon, category)
 		return false;	// grenades, knife and anything not sold here stay
 
 	return ((owned.category == "pistol") == (category == "pistol"));
+}
+
+//================================================================================================
+// Saved loadout: what the player bought in the safe zone, kept in btd_data/players/<guid>.txt
+//================================================================================================
+
+// Called after a purchase. Only the safe zone saves; match servers keep the saved loadout as it is.
+save_loadout(w)
+{
+	if(!btd_lobby\_common::is_lobby() || !isDefined(self.btd_persist) || !self.btd_persist)
+		return;
+
+	key = "ld_main";
+	if(w.category == "pistol")
+		key = "ld_pistol";
+
+	old = self btd_lobby\_common::get_str(key);
+	self btd_lobby\_common::set_value(key, w.weapon);
+	if(!self btd_lobby\_common::save_player())
+	{
+		self btd_lobby\_common::set_value(key, old);
+		self iPrintLn("^1Saving your loadout failed.");
+		return;
+	}
+	self iPrintLn("^2Saved: ^7you start your matches with the ^3" + w.name);
+}
+
+find_weapon(weapon)
+{
+	if(!isDefined(weapon) || weapon == "")
+		return undefined;
+	for(i = 0; i < level.btd_weapons.size; i++)
+	{
+		if(level.btd_weapons[i].weapon == weapon)
+			return level.btd_weapons[i];
+	}
+	return undefined;
+}
+
+// Lobby and game servers thread this when the player connects.
+saved_loadout_loop()
+{
+	self endon("disconnect");
+
+	while(1)
+	{
+		self waittill("spawned_player");
+		waittillframeend;	// after _class.gsc gave the class loadout
+		self give_saved_loadout();
+	}
+}
+
+give_saved_loadout()
+{
+	if(!isDefined(self.btd_data) || !isAlive(self))
+		return;
+
+	lvl = self btd_lobby\_progress::get_level();
+	pistol = find_weapon(self btd_lobby\_common::get_str("ld_pistol"));
+	main = find_weapon(self btd_lobby\_common::get_str("ld_main"));
+	if(isDefined(level.pistolonly) && level.pistolonly == 1)
+		main = undefined;
+
+	if(isDefined(pistol) && lvl >= pistol.unlock)
+		self give_owned(pistol);
+	if(isDefined(main) && lvl >= main.unlock)
+	{
+		self give_owned(main);
+		self switchToWeapon(main.weapon);
+	}
+	else if(isDefined(pistol) && lvl >= pistol.unlock)
+	{
+		self switchToWeapon(pistol.weapon);
+	}
+}
+
+give_owned(w)
+{
+	if(self hasWeapon(w.weapon))
+	{
+		self giveMaxAmmo(w.weapon);
+		return;
+	}
+
+	weapons = self getWeaponsList();
+	for(i = 0; i < weapons.size; i++)
+	{
+		if(is_slot_weapon(weapons[i], w.category))
+			self takeWeapon(weapons[i]);
+	}
+
+	self giveWeapon(w.weapon);
+	self giveMaxAmmo(w.weapon);
 }
