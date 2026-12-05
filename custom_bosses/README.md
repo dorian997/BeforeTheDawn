@@ -9,7 +9,7 @@ Reaper je Meshy FBX s kosturom (koljena, ramena) i glatkim težinama. Animacije 
 kosturne animacije na modelima koje skripta stvara, pa model sadrži svaku pozu kao zasebnu kost
 (`tag_walk_1` do `_12`, `tag_gun_1` do `_4`, `tag_sword_1` do `_10`), a skripta ih prikazuje jednu po jednu s
 `showPart`/`hidePart`, isto kao zombi. `tag_flash` je vrh cijevi strojnice. Model je u CoD4 jedinicama
-(oko 145 visok, igrač ima 72), stopala na z=0.
+(oko 288 visok, 4 puta igrač koji ima 72), stopala na z=0.
 
 **Limit:** converter dopušta najviše 32 površine po modelu (svaka kost s geometrijom je jedna). Model ih ima
 27: tijelo + 12 + 4 + 10 poza. Zato su sve četiri noge u jednoj pozi hoda.

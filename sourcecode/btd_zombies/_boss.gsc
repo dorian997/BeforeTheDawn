@@ -81,6 +81,13 @@ define_bosses()
 	if(level.boss_custom)
 		model = "btd_reaper";
 	b = add_boss("Reaper", model, 5000, 6, 45, 80, 1.4);
+	if(level.boss_custom)
+	{
+		b.meleerange = 180;	// 4 times the size of a player
+		b.speed = 8;
+		b.width = 400;		// room it takes in the model viewer
+		b.eyeheight = 230;
+	}
 	add_ability(b, "gun", 4);
 	b.gun_minrange = 250;
 	b.gun_maxrange = 1800;
@@ -679,6 +686,8 @@ playing_players()
 
 eye_pos()
 {
+	if(isDefined(self.def.eyeheight))
+		return self.origin + (0,0,self.def.eyeheight);
 	return self.origin + (0,0,60);
 }
 

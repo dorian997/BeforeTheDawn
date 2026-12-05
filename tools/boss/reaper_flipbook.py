@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image
 
 SRC, POSES, OUT = sys.argv[-3], sys.argv[-2], sys.argv[-1]
-SCALE = 90.0                      # model units -> CoD4 units (the model is 1.6 tall, so about 144 units, twice a player)
+SCALE = 180.0                     # model units -> CoD4 units: the model is 1.6 tall, so 288 units, 4 times a player (72)
 d = np.load(f'{POSES}/reaper_poses.npz', allow_pickle=True)
 uv = d['uv'].copy(); tpart = d['tpart']
 uv[:, :, 1] = 1.0 - uv[:, :, 1]          # same V flip as tools/weapons/meshy_to_xmodel.py

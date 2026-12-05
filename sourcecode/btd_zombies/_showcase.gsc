@@ -60,14 +60,28 @@ spawn_showcase()
 	yaw = angles[1];
 	forward = anglesToForward((0, yaw, 0));
 	right = anglesToRight((0, yaw, 0));
-	spacing = 90;
-	center = self.origin + forward * 220;
+	// room per model, big bosses need more
+	widths = [];
+	total = 0;
+	maxwidth = 90;
+	for(i=0;i<entries.size;i++)
+	{
+		widths[i] = 90;
+		if(isDefined(entries[i].def) && isDefined(entries[i].def.width))
+			widths[i] = entries[i].def.width;
+		if(widths[i] > maxwidth)
+			maxwidth = widths[i];
+		total += widths[i];
+	}
+	center = self.origin + forward * (220 + (maxwidth - 90));
 	facing = (0, yaw + 180, 0);
+	used = 0;
 
 	names = "";
 	for(i=0;i<entries.size;i++)
 	{
-		offset = (i - (entries.size - 1) / 2.0) * spacing;
+		offset = used + widths[i] / 2.0 - total / 2.0;
+		used += widths[i];
 		pos = center + right * offset;
 		trace = bulletTrace(pos + (0,0,100), pos + (0,0,-300), false, undefined);
 		if(trace["fraction"] < 1)
