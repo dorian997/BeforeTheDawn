@@ -51,6 +51,8 @@ stringtable,waypoints/PeZBOT_WP_6.csv
 material,hud_lowhealth_warning
 material,waypoint_ammo_box
 material,waypoint_trader
+material,btd_mapthumb_00
+material,btd_mapthumb_01
 material,zombie_skin
 xmodel,com_bomb_objective
 xmodel,zombie

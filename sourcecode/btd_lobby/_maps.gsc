@@ -20,6 +20,15 @@ init_maps()
 	level.btd_gb_status = [];	// gb id -> struct: state, map, message
 	level.btd_gb_rows = 10;		// rows in btd_maps.menu
 
+	// Map pictures (TEST, 2 slots): materials btd_mapthumb_00/01 are in mod.ff, their pictures come
+	// from zz_btd_thumbs.iwd written by the supervisor. thumbs.txt says which map has which slot;
+	// it is read once, because the iwd is also only loaded at map start.
+	precacheShader("btd_mapthumb_00");
+	precacheShader("btd_mapthumb_01");
+	level.btd_gb_thumbs = read_kv_file(level.btd_data_dir + "/maps/thumbs.txt");
+	if(!isDefined(level.btd_gb_thumbs))
+		level.btd_gb_thumbs = [];
+
 	thread read_catalog();
 	thread read_status();
 }
@@ -138,7 +147,10 @@ onMapsMenuResponse(response)
 	{
 		index = self.btd_gb_page * level.btd_gb_rows + int(getSubStr(response, 3));
 		if(index < level.btd_gb.size)
+		{
+			self.btd_gb_sel = level.btd_gb[index].id;
 			self pick(level.btd_gb[index]);
+		}
 	}
 	self update_ui();
 }
@@ -283,4 +295,10 @@ update_ui()
 			current = "Lobby map: ^3" + btd_lobby\_match_settings::map_name(level.btd_maps[btd_lobby\_match_settings::map_value(lobby.settings)]);
 	}
 	self btd_lobby\_lobbies::set_ui("ui_btd_gb_cur", current);
+
+	// Picture of the last clicked map, if it has one ("" hides the picture).
+	img = "";
+	if(isDefined(self.btd_gb_sel) && isDefined(level.btd_gb_thumbs["gb" + self.btd_gb_sel]))
+		img = level.btd_gb_thumbs["gb" + self.btd_gb_sel];
+	self btd_lobby\_lobbies::set_ui("ui_btd_gb_img", img);
 }
