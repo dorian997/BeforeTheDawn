@@ -189,7 +189,10 @@ class Supervisor:
         self.requests_dir = os.path.join(self.cfg["data_dir"], "requests")
         self.assign_dir = os.path.join(self.cfg["data_dir"], "assign")
         self.servers_dir = os.path.join(self.cfg["data_dir"], "servers")
-        for d in (self.requests_dir, self.assign_dir, self.servers_dir):
+        self.zones_dir = os.path.join(self.cfg["data_dir"], "zones")
+        self.last_zones = None
+        for d in (self.requests_dir, self.assign_dir, self.servers_dir, self.zones_dir,
+                  os.path.join(self.zones_dir, "members")):
             os.makedirs(d, exist_ok=True)
 
         self.maps = None
@@ -443,12 +446,36 @@ class Supervisor:
                 self.stop_server(server, "idle for %ds" % self.cfg["idle_timeout"])
 
         self.write_running()
+        self.write_zones()
 
         if self.maps:
             try:
                 self.maps.tick()
             except OSError as e:
                 self.log.error("map downloads: %s", e)
+
+    def write_zones(self):
+        """Lists the safe zones that wrote their lobby file in the last minute, for the other zones
+        (GSC can't list folders): zones/index.txt  zones=z28960,z28950. Removes files of zones
+        that have been gone for a day."""
+        now = time.time()
+        zones = []
+        for entry in os.listdir(self.zones_dir):
+            if not (entry.startswith("z") and entry.endswith(".txt")) or entry == "index.txt":
+                continue
+            path = os.path.join(self.zones_dir, entry)
+            try:
+                age = now - os.path.getmtime(path)
+            except OSError:
+                continue
+            if age > 86400:
+                remove_file(path)
+            elif age <= 60:
+                zones.append(entry[:-4])
+        value = ",".join(sorted(zones))
+        if value != self.last_zones:
+            write_kv(os.path.join(self.zones_dir, "index.txt"), {"zones": value})
+            self.last_zones = value
 
     def write_running(self):
         running = ",".join(sorted(self.servers))
