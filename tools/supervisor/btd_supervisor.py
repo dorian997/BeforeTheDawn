@@ -55,6 +55,7 @@ import argparse
 import json
 import logging
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -68,10 +69,16 @@ DEFAULTS = {
     "data_dir": "./mods/btd/btd_data",
     # Working directory and command used to start one CoD4X server.
     "server_dir": ".",
-    "server_exe": "./cod4x18_dedrun",
-    # Extra arguments for every game server. {port}, {server_id} and {map} are filled in.
+    # Relative to server_dir. Linux: cod4x18_dedrun (32-bit), Windows: cod4x18_dedrun.exe
+    "server_exe": "cod4x18_dedrun.exe" if os.name == "nt" else "cod4x18_dedrun",
+    # Extra arguments for every game server. {port}, {server_id}, {map} and {home} (server_dir as
+    # an absolute path) are filled in. fs_basepath/fs_homepath are set so that every server and
+    # this supervisor use the same <home>/mods/btd/btd_data folder on Linux and Windows.
     "server_args": [
         "+set", "dedicated", "2",
+        "+set", "fs_basepath", "{home}",
+        "+set", "fs_homepath", "{home}",
+        "+set", "sv_maxclients", "8",
         "+set", "net_port", "{port}",
         "+set", "fs_game", "mods/btd",
         "+set", "btd_server_role", "game",
@@ -318,7 +325,8 @@ class Supervisor:
         return game_map, settings
 
     def build_command(self, port, server_id, game_map, settings):
-        args = [a.format(port=port, server_id=server_id, map=game_map) for a in self.cfg["server_args"]]
+        home = os.path.abspath(self.cfg["server_dir"])
+        args = [a.format(port=port, server_id=server_id, map=game_map, home=home) for a in self.cfg["server_args"]]
         # Settings go right before +map, after +exec server.cfg, so the config can't override them.
         extra = []
         for dvar, value in settings:
@@ -328,7 +336,15 @@ class Supervisor:
             args = args[:i] + extra + args[i:]
         else:
             args += extra
-        return [self.cfg["server_exe"]] + args
+        return [self.server_exe()] + args
+
+    def server_exe(self):
+        """Absolute path of the server binary. Popen resolves a relative program path against
+        the supervisor's own folder on Windows but against cwd on Linux, so never pass one."""
+        exe = self.cfg["server_exe"]
+        if os.path.isabs(exe):
+            return exe
+        return os.path.abspath(os.path.join(self.cfg["server_dir"], exe))
 
     def start_server(self, request_name, request):
         port = self.free_port()
@@ -556,6 +572,18 @@ class Supervisor:
         self.write_running()
 
     def run(self):
+        # systemd (and kill) stop the supervisor with SIGTERM: shut the game servers down cleanly.
+        def on_term(signum, frame):
+            raise KeyboardInterrupt
+        try:
+            signal.signal(signal.SIGTERM, on_term)
+        except (ValueError, AttributeError):
+            pass
+        exe = self.server_exe()
+        if not os.path.isfile(exe):
+            self.log.error("server binary not found: %s (check server_dir / server_exe)", exe)
+        elif os.name != "nt" and not os.access(exe, os.X_OK):
+            self.log.error("server binary is not executable: run  chmod +x %s", exe)
         self.log.info("watching %s (max %d servers, ports %d-%d)", self.cfg["data_dir"],
                       self.cfg["max_servers"], self.cfg["port_first"], self.cfg["port_last"])
         try:
