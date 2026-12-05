@@ -117,6 +117,8 @@ deletemarkeronmorezoms()
 
 spawnzombie(health)
 {
+	if(!level.zomspawns.size)
+		return undefined;	// no spawn points at all (see _survival_spawns.gsc), callers skip it
 	num = level.currentspawnnum;
 	level.currentspawnnum++;
 	if(level.currentspawnnum >= level.zomspawns.size)

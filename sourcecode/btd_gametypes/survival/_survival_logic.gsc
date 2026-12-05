@@ -192,6 +192,8 @@ startsurvival()
 				{		
 					wait time; 
 					ent = k3\_zombie::spawnzombie();
+					if(!isDefined(ent))
+						continue;
 					if(level.wavetospawn > 0)
 					{
 						level.wavetospawn = level.wavetospawn - 1;
