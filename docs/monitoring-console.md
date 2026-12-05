@@ -49,4 +49,28 @@ Treba samo Python 3 (standardna biblioteka). Ako je instaliran `psutil` (`pip in
 se za mjerenje; bez njega se na Linuxu čita `/proc`, a na Windowsu WinAPI (CPU i RAM rade, mreža se na
 Windowsu bez `psutil` ne prikazuje).
 
+## Trošak po zombiju i igraču
+
+Svaki game server u heartbeatu javlja koliko je zombija živo (`zombies=`). Konzola svake 2 sekunde
+spremi CPU i RAM tog procesa uz broj zombija i igrača, pa metodom najmanjih kvadrata procijeni:
+
+    CPU = prazan server + po_zombiju × zombiji + po_igraču × igrači
+
+CPU je u % jedne jezgre, jer CoD4 server igru vrti na jednoj jezgri. Iz toga se računa i koliko
+zombija jedan server nosi uz `cost_players` igrača (default 4) prije nego dođe do `cost_cpu_target`
+% jezgre (default 70). Rezultat je na stranici i u `btd_data/cost.txt` (svakih 30 s), da ga safe
+zone može koristiti za odluku smije li otvoriti novi meč:
+
+    ready=1               1 kad ima dovoljno raznolikih uzoraka (cost_min_samples, default 60)
+    cpu_base=2.400        % jezgre za prazan server
+    cpu_per_zombie=0.051  % jezgre po živom zombiju
+    cpu_per_player=1.620  % jezgre po igraču
+    mem_per_zombie_kb=81.0
+    max_zombies=1194
+    samples=154  r2=0.760  cores=4  updated=<unix vrijeme>
+
+Procjena je dobra tek kad se broj zombija dovoljno mijenja (prazan server, pa val s puno zombija).
+Za brzu kalibraciju odigraj jedan meč kroz nekoliko valova. RAM po zombiju je grub broj, jer server
+memoriju većinom zauzme unaprijed.
+
 Testovi: `python3 tools/supervisor/test_console.py`

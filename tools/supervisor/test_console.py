@@ -32,7 +32,7 @@ sup = S.Supervisor({"data_dir": d, "public_ip": "1.2.3.4"}, popen=lambda cmd, **
 S.write_kv(os.path.join(d, "requests", "lobby1.txt"), {"active": "1", "map": "mp_btd_test"})
 S.write_kv(os.path.join(d, "requests", "old.txt"), {"active": "0"})
 sup.tick()
-S.write_kv(sup.status_path("g28961"), {"state": "in_match", "players": "3", "slots": "4", "reserved": "1", "wave": "7", "updated": "5"})
+S.write_kv(sup.status_path("g28961"), {"state": "in_match", "players": "3", "slots": "4", "reserved": "1", "wave": "7", "zombies": "0", "updated": "5"})
 sup.tick()
 
 # refuses a public address without a password
@@ -63,4 +63,27 @@ page = urllib.request.urlopen(urllib.request.Request(base + "/", headers=req.hea
 assert "<title>BTD konzola</title>" in page
 # the console must not delete request files (the supervisor does that)
 assert os.path.exists(os.path.join(d, "requests", "old.txt")) is False  # removed by sup.tick, not by the console
+
+# --- cost per zombie: synthetic data cpu = 3 + 0.05*z + 1.5*p, rss = 200MB + 30KB*z
+import random
+random.seed(1)
+rows = []
+for i in range(200):
+    z = random.randint(0, 120); p = random.randint(1, 4)
+    rows.append((3 + 0.05 * z + 1.5 * p + random.gauss(0, 0.3), 200e6 + 30 * 1024 * z, z, p))
+est = C.estimate_cost(rows, {"cost_min_samples": 60, "cost_cpu_target": 70, "cost_players": 4})
+print("cost", {k: est[k] for k in ("cpu_base", "cpu_per_zombie", "cpu_per_player", "mem_per_zombie_kb", "max_zombies", "r2", "ready")})
+assert abs(est["cpu_per_zombie"] - 0.05) < 0.005 and abs(est["cpu_per_player"] - 1.5) < 0.2 and est["ready"]
+assert abs(est["mem_per_zombie_kb"] - 30) < 1 and 1150 < est["max_zombies"] < 1250
+# players never change -> falls back to zombies only
+est2 = C.estimate_cost([(r[0], r[1], r[2], 2) for r in rows], {})
+assert est2["cpu_per_zombie"] is not None and est2["cpu_per_player"] is None
+# zombies never change -> no estimate
+assert C.estimate_cost([(5, 1, 10, 1)] * 100, {})["cpu_per_zombie"] is None
+# the live console reports zombies from the heartbeat and writes cost.txt once it has an estimate
+assert snap["games"][0]["zombies"] == 0 and "cost" in snap
+con.cost_samples.extend(rows); con.last_cost_write = 0; con.collect()
+cost_file = S.read_kv(os.path.join(d, "cost.txt"))
+print("cost.txt", cost_file)
+assert cost_file["ready"] == "1" and float(cost_file["cpu_per_zombie"]) > 0
 print("OK")

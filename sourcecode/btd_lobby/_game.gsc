@@ -18,6 +18,7 @@
 //   reserved  tickets on their way here (btd_data/reserve/<id>.txt, written by the safe zone)
 //             plus players who dropped out and may reconnect
 //   wave      current wave
+//   zombies   zombies alive right now (the monitoring console uses it to estimate the cost per zombie)
 //================================================================================================
 
 #include btd_general\_dvardef;
@@ -255,6 +256,10 @@ heartbeat()
 		data["slots"] = "" + level.btd_match_slots;
 		data["reserved"] = "" + reserved_count();
 		data["wave"] = "" + wave;
+		zombies = 0;
+		if(isDefined(level.zombies))
+			zombies = level.zombies.size;
+		data["zombies"] = "" + zombies;
 		data["updated"] = "" + getRealTime();
 		write_kv_file(server_path(level.btd_server_id), data);
 

@@ -29,6 +29,21 @@ Where the numbers come from:
   - network: psutil, or /proc/net/dev on Linux (without psutil, Windows shows no network numbers)
   - the safe zone process is found by "net_port <port>" in its command line (Linux, or psutil)
 
+Cost per zombie / per player (estimate):
+  Each game server reports how many zombies are alive (heartbeat "zombies="). Every sample the
+  console stores (CPU of that server process, zombies, players) and fits
+      cpu = base + per_zombie * zombies + per_player * players
+  by least squares over all game servers on this host (same build, same machine). CPU is in % of
+  ONE core, because a CoD4 server runs its game frame on one core. RAM is fitted the same way.
+  The result is written to btd_data/cost.txt so the safe zone can use it for admission control:
+      cpu_base, cpu_per_zombie, cpu_per_player   % of one core
+      mem_per_zombie_kb, mem_per_player_kb       resident memory
+      max_zombies                                zombies one server can carry with cost_players
+                                                 players before it reaches cost_cpu_target % of a core
+      samples, r2, ready (1 when there are enough varied samples to trust it), cores, updated
+  Settings (console section): "cost_min_samples": 60, "cost_cpu_target": 70, "cost_players": 4,
+  "cost_samples": 5000 (oldest dropped first).
+
 Endpoints:  /            the page
             /api/status  the same data as JSON
 Only the Python standard library is required.
@@ -67,6 +82,10 @@ CONSOLE_DEFAULTS = {
     "interval": 2.0,
     "history": 300,     # samples kept for the graphs (300 x 2 s = 10 minutes)
     "log_lines": 100,
+    "cost_samples": 5000,
+    "cost_min_samples": 60,
+    "cost_cpu_target": 70.0,
+    "cost_players": 4,
 }
 
 LOCAL_BINDS = ("127.0.0.1", "localhost", "::1")
@@ -401,6 +420,89 @@ def query_servers(addresses, timeout=0.6):
     return results
 
 
+# =============================================================================== cost estimate
+
+def solve(a, b):
+    """Solves a small linear system a x = b (Gaussian elimination). Returns None if singular."""
+    n = len(b)
+    m = [list(row) + [b[i]] for i, row in enumerate(a)]
+    for col in range(n):
+        pivot = max(range(col, n), key=lambda r: abs(m[r][col]))
+        scale = max(abs(m[r][col]) for r in range(n)) or 1.0
+        if abs(m[pivot][col]) < 1e-9 * scale or abs(m[pivot][col]) < 1e-12:
+            return None
+        m[col], m[pivot] = m[pivot], m[col]
+        for r in range(n):
+            if r != col:
+                f = m[r][col] / m[col][col]
+                for c in range(col, n + 1):
+                    m[r][c] -= f * m[col][c]
+    return [m[i][n] / m[i][i] for i in range(n)]
+
+
+def fit_linear(rows, y_index, x_indexes):
+    """Least squares y = c0 + sum(ci * xi). Returns (coefficients, r2) or None if the data can't
+    separate the terms (for example the player count never changed)."""
+    cols = [lambda r: 1.0] + [(lambda i: (lambda r: float(r[i])))(i) for i in x_indexes]
+    k = len(cols)
+    xtx = [[0.0] * k for _ in range(k)]
+    xty = [0.0] * k
+    ys = []
+    for r in rows:
+        x = [c(r) for c in cols]
+        y = float(r[y_index])
+        ys.append(y)
+        for i in range(k):
+            xty[i] += x[i] * y
+            for j in range(k):
+                xtx[i][j] += x[i] * x[j]
+    coef = solve(xtx, xty)
+    if coef is None:
+        return None
+    mean = sum(ys) / len(ys)
+    ss_tot = sum((y - mean) ** 2 for y in ys)
+    ss_res = sum((float(r[y_index]) - sum(c(r) * w for c, w in zip(cols, coef))) ** 2 for r in rows)
+    r2 = 1.0 - ss_res / ss_tot if ss_tot > 0 else 0.0
+    return coef, r2
+
+
+def estimate_cost(samples, cfg):
+    """samples: (cpu % of one core, rss bytes, zombies, players). Returns a dict for the page and cost.txt."""
+    rows = list(samples)
+    out = {"samples": len(rows), "ready": False, "cpu_base": None, "cpu_per_zombie": None,
+           "cpu_per_player": None, "mem_per_zombie_kb": None, "mem_per_player_kb": None,
+           "r2": None, "max_zombies": None, "zombies_seen": None, "note": ""}
+    if len(rows) < 3:
+        out["note"] = "premalo uzoraka"
+        return out
+    zs = [r[2] for r in rows]
+    out["zombies_seen"] = "%d-%d" % (min(zs), max(zs))
+    if max(zs) - min(zs) < 5:
+        out["note"] = "broj zombija se još nije dovoljno mijenjao (treba raspon od barem 5)"
+        return out
+    cpu = fit_linear(rows, 0, [2, 3]) or fit_linear(rows, 0, [2])
+    if cpu is None:
+        out["note"] = "podaci još ne razdvajaju zombije od ostalog"
+        return out
+    coef, r2 = cpu
+    out["cpu_base"], out["cpu_per_zombie"] = coef[0], coef[1]
+    out["cpu_per_player"] = coef[2] if len(coef) > 2 else None
+    out["r2"] = r2
+    mem = fit_linear(rows, 1, [2, 3]) or fit_linear(rows, 1, [2])
+    if mem is not None:
+        out["mem_per_zombie_kb"] = mem[0][1] / 1024.0
+        if len(mem[0]) > 2:
+            out["mem_per_player_kb"] = mem[0][2] / 1024.0
+    players = float(cfg.get("cost_players", 4))
+    room = float(cfg.get("cost_cpu_target", 70)) - coef[0] - (out["cpu_per_player"] or 0.0) * players
+    if coef[1] > 0.001:
+        out["max_zombies"] = max(0, int(room / coef[1]))
+    out["ready"] = len(rows) >= int(cfg.get("cost_min_samples", 60)) and coef[1] > 0
+    if not out["ready"]:
+        out["note"] = "procjena još nije pouzdana (premalo uzoraka ili negativan trošak)"
+    return out
+
+
 # =============================================================================== collector
 
 class Console:
@@ -417,6 +519,8 @@ class Console:
         self.last_net = None    # (in, out, wall time)
         self.last_sys_cpu = None
         self.zone_pids = {}     # port -> pid, rechecked when the process is gone
+        self.cost_samples = collections.deque(maxlen=int(cfg["cost_samples"]))
+        self.last_cost_write = 0.0
         self.log_handler = RingLogHandler(int(cfg["log_lines"]))
         self.httpd = None
 
@@ -508,16 +612,21 @@ class Console:
                 state = "starting"
             else:
                 state = status.get("state", "unknown")
+            proc_info = self._process(key, pid, now)
+            zombies = to_int(status.get("zombies"), None) if "zombies" in status else None
+            if zombies is not None and proc_info["cpu"] is not None and state in ("in_match", "idle"):
+                self.cost_samples.append((proc_info["cpu"] * self.cpu.cores, proc_info["rss"] or 0,
+                                          zombies, to_int(status.get("players"))))
             games.append({
-                "id": s.server_id, "port": s.port,
+                "id": s.server_id, "port": s.port, "zombies": zombies,
                 "address": "%s:%d" % (sup_cfg["public_ip"], s.port),
                 "request": s.request, "state": state,
                 "players": to_int(status.get("players")), "slots": to_int(status.get("slots")),
                 "reserved": to_int(status.get("reserved")), "wave": to_int(status.get("wave")),
                 "uptime": max(0.0, mono - s.started),
-                "heartbeat_ago": (mono - hb) if hb is not None else None,
+                "heartbeat_ago": max(0.0, mono - hb) if hb is not None else None,
                 "idle_for": max(0.0, mono - s.last_busy),
-                "process": self._process(key, pid, now),
+                "process": proc_info,
                 "map": q["info"].get("mapname") if q else None,
                 "ping_ms": q["ms"] if q else None,
                 "player_list": q["players"] if q else [],
@@ -556,10 +665,17 @@ class Console:
         lobbies = self._lobbies(games)
         matches = [g for g in games if g["state"] == "in_match"]
 
+        cost = estimate_cost(self.cost_samples, self.cfg)
+        cost["cores"] = self.cpu.cores
+        cost["cpu_target"] = float(self.cfg["cost_cpu_target"])
+        cost["players_assumed"] = int(self.cfg["cost_players"])
+        if cost["cpu_per_zombie"] is not None and now - self.last_cost_write >= 30:
+            self.write_cost(cost, now)
+
         players_total = sum(g["players"] for g in games) + sum(z["players"] or 0 for z in zones)
         snap = {
             "time": now, "host": host, "supervisor": sup, "zones": zones, "games": games,
-            "lobbies": lobbies,
+            "lobbies": lobbies, "cost": cost,
             "summary": {"players": players_total, "games": len(games), "matches": len(matches),
                         "lobbies": len(lobbies),
                         "zones_online": sum(1 for z in zones if z["online"]), "zones": len(zones)},
@@ -573,6 +689,26 @@ class Console:
             snap["history"] = list(self.history)
             self.snapshot = snap
         return snap
+
+    def write_cost(self, cost, now):
+        from btd_supervisor import write_kv
+        def num(v, fmt="%.3f"):
+            return "" if v is None else fmt % v
+        data = {"ready": "1" if cost["ready"] else "0",
+                "cpu_base": num(cost["cpu_base"]), "cpu_per_zombie": num(cost["cpu_per_zombie"]),
+                "cpu_per_player": num(cost["cpu_per_player"]),
+                "mem_per_zombie_kb": num(cost["mem_per_zombie_kb"], "%.1f"),
+                "mem_per_player_kb": num(cost["mem_per_player_kb"], "%.1f"),
+                "max_zombies": "" if cost["max_zombies"] is None else str(cost["max_zombies"]),
+                "cost_cpu_target": num(cost["cpu_target"], "%.0f"),
+                "cost_players": str(cost["players_assumed"]),
+                "samples": str(cost["samples"]), "r2": num(cost["r2"]), "cores": str(cost["cores"]),
+                "updated": str(int(now))}
+        try:
+            write_kv(os.path.join(self.sup.cfg["data_dir"], "cost.txt"), data)
+            self.last_cost_write = now
+        except OSError as e:
+            log.warning("console: could not write cost.txt: %s", e)
 
     def collect_loop(self):
         while True:
@@ -740,6 +876,7 @@ pre.log{margin:0;max-height:260px;overflow:auto;font:12px/1.5 ui-monospace,Conso
   </section>
   <section class="card"><h2>Safe zone</h2><div id="zones"></div></section>
   <section class="card"><h2>Game serveri</h2><div id="games"></div></section>
+  <section class="card"><h2>Trošak po zombiju i igraču (procjena)</h2><div id="cost"></div></section>
   <section class="card"><h2>Lobiji (čekaju server ili početak meča)</h2><div id="lobbies"></div></section>
   <section class="card"><h2>Supervisor</h2><div id="sup"></div></section>
   <section class="card"><h2>Log supervisora</h2><pre class="log" id="log"></pre></section>
@@ -827,10 +964,10 @@ function render(d){
     "Nijedna safe zona nije upisana u console.zones.");
 
   $("games").innerHTML = table(
-    [["Server"],["Status"],["Adresa"],["Mapa"],["Val",1],["Igrači",1],["Uptime",1],["Heartbeat",1],["CPU",1],["RAM",1]],
+    [["Server"],["Status"],["Adresa"],["Mapa"],["Val",1],["Zombiji",1],["Igrači",1],["Uptime",1],["Heartbeat",1],["CPU",1],["RAM",1]],
     d.games.map(g=>{ const [c,r]=proc(g.process); return [
       esc(g.id)+(g.request?'<div class="players">lobi '+esc(g.request)+'</div>':"")+plist(g.player_list),
-      status(g.state), esc(g.address), or(g.map), g.wave||dash,
+      status(g.state), esc(g.address), or(g.map), g.wave||dash, g.zombies==null?dash:g.zombies,
       g.players+" / "+(g.slots||"?")+(g.reserved?' <span class="muted">(+'+g.reserved+' rez.)</span>':""),
       or(dur(g.uptime)), g.heartbeat_ago==null?dash:dur(g.heartbeat_ago)+" prije", c, r]; }),
     "Nema pokrenutih game servera. Supervisor ih pokreće kad netko otvori lobi.");
@@ -841,6 +978,17 @@ function render(d){
       or(l.map), l.server_id?esc(l.server_id)+' <span class="muted">'+esc(l.address||"")+'</span>':dash,
       l.updated_ago==null?dash:dur(l.updated_ago)+" prije"]),
     "Nema otvorenih lobija.");
+
+  const c=d.cost, f=(v,n)=>v==null?dash:v.toFixed(n);
+  $("cost").innerHTML = table(
+    [["Po zombiju (CPU)",1],["Po igraču (CPU)",1],["Prazan server (CPU)",1],["Po zombiju (RAM)",1],["Max zombija*",1],["Uzorci",1],["R²",1],["Stanje"]],
+    [[f(c.cpu_per_zombie,3)+" %", f(c.cpu_per_player,2)+" %", f(c.cpu_base,1)+" %",
+      c.mem_per_zombie_kb==null?dash:f(c.mem_per_zombie_kb,0)+" KB", c.max_zombies==null?dash:c.max_zombies,
+      c.samples+(c.zombies_seen?' <span class="muted">(zombiji '+esc(c.zombies_seen)+')</span>':""), f(c.r2,2),
+      c.ready?'<span class="status good">pouzdano</span>':'<span class="status warning">'+esc(c.note||"skupljam podatke")+'</span>']], "") +
+    '<div class="players" style="margin-top:6px">CPU je u % jedne jezgre (CoD4 server vrti igru na jednoj jezgri). '+
+    '*Max zombija = koliko ih jedan server nosi uz '+c.players_assumed+' igrača do '+c.cpu_target+' % jezgre. '+
+    'Procjena se računa iz uzoraka svih game servera; pouzdanija je što se broj zombija više mijenjao. Zapisuje se u btd_data/cost.txt.</div>';
 
   const sp=d.supervisor, [sc,sr]=proc(sp.process);
   $("sup").innerHTML = table(
