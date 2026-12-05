@@ -71,7 +71,72 @@
 			text			"^4[^73^4] ^7- Vision Settings"
 			decoration
 		}
-		execKey "3" { close admin; open visionsettings }	
+		execKey "3" { close admin; open visionsettings }
+
+		itemDef
+		{
+			name			"window"
+			visible			1
+			rect			16 68 0 0
+			origin			ORIGIN_QUICKMESSAGEWINDOW
+			forecolor		1 1 1 1
+			textfont		UI_FONT_NORMAL
+			textstyle		ITEM_TEXTSTYLE_SHADOWED
+			textscale		TEXTSIZE_SMALL
+			textaligny		8
+			text			"^4[^74^4] ^7- God Mode On/Off"
+			decoration
+		}
+		execKey "4" {scriptMenuResponse "4"; close admin;}
+
+		itemDef
+		{
+			name			"window"
+			visible			1
+			rect			16 84 0 0
+			origin			ORIGIN_QUICKMESSAGEWINDOW
+			forecolor		1 1 1 1
+			textfont		UI_FONT_NORMAL
+			textstyle		ITEM_TEXTSTYLE_SHADOWED
+			textscale		TEXTSIZE_SMALL
+			textaligny		8
+			text			"^4[^75^4] ^7- +$10000"
+			decoration
+		}
+		execKey "5" {scriptMenuResponse "5"; close admin;}
+
+		itemDef
+		{
+			name			"window"
+			visible			1
+			rect			16 100 0 0
+			origin			ORIGIN_QUICKMESSAGEWINDOW
+			forecolor		1 1 1 1
+			textfont		UI_FONT_NORMAL
+			textstyle		ITEM_TEXTSTYLE_SHADOWED
+			textscale		TEXTSIZE_SMALL
+			textaligny		8
+			text			"^4[^76^4] ^7- Heal + Max Ammo"
+			decoration
+		}
+		execKey "6" {scriptMenuResponse "6"; close admin;}
+
+		itemDef
+		{
+			name			"window"
+			visible			1
+			rect			16 116 0 0
+			origin			ORIGIN_QUICKMESSAGEWINDOW
+			forecolor		1 1 1 1
+			textfont		UI_FONT_NORMAL
+			textstyle		ITEM_TEXTSTYLE_SHADOWED
+			textscale		TEXTSIZE_SMALL
+			textaligny		8
+			text			"^4[^77^4] ^7- Kill All Zombies"
+			decoration
+		}
+		execKey "7" {scriptMenuResponse "7"; close admin;}
+	
 	
 		itemDef
 		{

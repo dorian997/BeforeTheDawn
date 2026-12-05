@@ -62,7 +62,60 @@ onMenuResponse()
 					{						
 						self iprintlnbold("You can not use the ^4Blue ^7admin functions!");
 					}		
-				break;			
+				break;
+
+				// god mode on/off (this admin only)
+				case "4":
+					if(self.isadmin)
+					{
+						if(isDefined(self.btd_god) && self.btd_god)
+						{
+							self.btd_god = false;
+							self iprintlnbold("God mode ^1OFF");
+						}
+						else
+						{
+							self.btd_god = true;
+							self iprintlnbold("God mode ^2ON");
+						}
+					}
+					else
+						self iprintlnbold("You can not use the ^4Blue ^7admin functions!");
+				break;
+
+				// +$10000
+				case "5":
+					if(self.isadmin && isDefined(self.money))
+					{
+						self.money += 10000;
+						self iprintlnbold("+$10000, money is now $" + self.money);
+					}
+				break;
+
+				// full health and max ammo for every weapon
+				case "6":
+					if(self.isadmin && self.sessionstate == "playing")
+					{
+						self.health = self.maxhealth;
+						weapons = self getWeaponsList();
+						for(i = 0; i < weapons.size; i++)
+							self giveMaxAmmo(weapons[i]);
+						self iprintlnbold("Health and ammo restored");
+					}
+				break;
+
+				// kill every zombie (skips the rest of the wave)
+				case "7":
+					if(self.isadmin && isDefined(level.zombies))
+					{
+						for(i = 0; i < level.zombies.size; i++)
+						{
+							if(isDefined(level.zombies[i]))
+								level.zombies[i] dodamage(1000000, self.origin, self, self, "none");
+						}
+						self iprintlnbold("Zombies killed");
+					}
+				break;
 			}
 		}
 	}
