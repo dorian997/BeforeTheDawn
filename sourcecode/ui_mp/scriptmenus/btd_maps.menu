@@ -1,0 +1,132 @@
+// Custom maps from GameBanana (Call of Duty 4 maps category). Text comes from client dvars set by
+// btd_lobby\_maps.gsc:
+//   ui_btd_gb0..9    map rows (name, author, install state)
+//   ui_btd_gb_page   "Page 1/5"          ui_btd_gb_msg   result of the last click
+//   ui_btd_gb_cur    the lobby's map
+// Buttons send script menu responses: open, close, map0..map9, prev, next.
+#include "ui/menudef.h"
+
+#define BTD_GB_ROW( py, dvarname, response ) \
+		itemDef \
+		{ \
+			type ITEM_TYPE_BUTTON \
+			style WINDOW_STYLE_FILLED \
+			rect 10 py 500 20 0 0 \
+			backcolor 0.2 0.2 0.2 0.5 \
+			forecolor 1 1 1 1 \
+			textscale TEXTSIZE_SMALL \
+			textalign ITEM_ALIGN_LEFT \
+			textalignx 6 \
+			textaligny 15 \
+			textfont UI_FONT_NORMAL \
+			exp text( dvarString( dvarname ) ); \
+			visible when( dvarString( dvarname ) != "" ); \
+			action { scriptMenuResponse response; } \
+		}
+
+#define BTD_GB_TEXT( py, textexp, pcolor ) \
+		itemDef \
+		{ \
+			style WINDOW_STYLE_EMPTY \
+			textscale TEXTSIZE_SMALL \
+			rect 10 py 500 20 0 0 \
+			textalign ITEM_ALIGN_LEFT \
+			textaligny 15 \
+			textfont UI_FONT_NORMAL \
+			forecolor pcolor \
+			exp text( textexp ); \
+			visible 1 \
+			decoration \
+		}
+
+#define BTD_GB_BUTTON( px, pw, ptext, paction ) \
+		itemDef \
+		{ \
+			type ITEM_TYPE_BUTTON \
+			style WINDOW_STYLE_FILLED \
+			rect px 372 pw 20 0 0 \
+			backcolor 0.35 0.25 0.1 0.8 \
+			forecolor 1 1 1 1 \
+			textscale TEXTSIZE_SMALL \
+			textalign ITEM_ALIGN_CENTER \
+			textaligny 15 \
+			textfont UI_FONT_NORMAL \
+			text ptext \
+			visible 1 \
+			action { paction } \
+		}
+
+{
+	menuDef
+	{
+		name "btd_maps"
+		visible 0
+		fullscreen 0
+		rect 60 30 520 400 0 0
+		focusColor COLOR_FOCUSED
+		style WINDOW_STYLE_FILLED
+		border 1
+		popup
+		onOpen
+		{
+			scriptMenuResponse "open";
+		}
+		onClose
+		{
+			scriptMenuResponse "close";
+		}
+		onEsc
+		{
+			close self;
+		}
+
+		itemDef
+		{
+			name window
+			rect 0 0 520 400 0 0
+			style WINDOW_STYLE_FILLED
+			border 1
+			bordercolor .1 .1 .1 .1
+			backcolor 0 0 0 .75
+			visible 1
+			decoration
+		}
+
+		itemDef
+		{
+			name title
+			text "Maps from GameBanana"
+			style WINDOW_STYLE_EMPTY
+			textscale TEXTSIZE_DEFAULT
+			rect 10 4 400 24 0 0
+			textalign ITEM_ALIGN_LEFT
+			textaligny 20
+			textfont UI_FONT_NORMAL
+			forecolor 1 0.8 0.4 1
+			visible 1
+			decoration
+		}
+
+		BTD_GB_TEXT( 30, dvarString( "ui_btd_gb_cur" ), 1 1 1 1 )
+		BTD_GB_TEXT( 48, "Click a map to use it. New maps are downloaded and checked first.", 0.7 0.7 0.7 1 )
+
+		BTD_GB_ROW( 72, "ui_btd_gb0", "map0" )
+		BTD_GB_ROW( 94, "ui_btd_gb1", "map1" )
+		BTD_GB_ROW( 116, "ui_btd_gb2", "map2" )
+		BTD_GB_ROW( 138, "ui_btd_gb3", "map3" )
+		BTD_GB_ROW( 160, "ui_btd_gb4", "map4" )
+		BTD_GB_ROW( 182, "ui_btd_gb5", "map5" )
+		BTD_GB_ROW( 204, "ui_btd_gb6", "map6" )
+		BTD_GB_ROW( 226, "ui_btd_gb7", "map7" )
+		BTD_GB_ROW( 248, "ui_btd_gb8", "map8" )
+		BTD_GB_ROW( 270, "ui_btd_gb9", "map9" )
+
+		BTD_GB_TEXT( 298, dvarString( "ui_btd_gb_page" ), 1 1 1 1 )
+		BTD_GB_TEXT( 320, dvarString( "ui_btd_gb_msg" ), 1 1 1 1 )
+		BTD_GB_TEXT( 342, "Players who don't have the map download it when they join the match.", 0.7 0.7 0.7 1 )
+
+		BTD_GB_BUTTON( 10, 80, "< Prev", scriptMenuResponse "prev"; )
+		BTD_GB_BUTTON( 100, 80, "Next >", scriptMenuResponse "next"; )
+		BTD_GB_BUTTON( 330, 180, "Back to settings", close self; open btd_match_settings; )
+	}
+}

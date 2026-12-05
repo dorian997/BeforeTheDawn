@@ -72,12 +72,13 @@ init()
 	add_map_name("mp_cargoship", "Wet Work");
 	add_map_name("mp_crash_snow", "Winter Crash");
 
-	level.btd_maps = strTok(getdvar("btd_match_maps"), " ");
-	if(!level.btd_maps.size)
-		level.btd_maps = level.btd_stock_maps;
+	level.btd_base_maps = strTok(getdvar("btd_match_maps"), " ");
+	if(!level.btd_base_maps.size)
+		level.btd_base_maps = level.btd_stock_maps;
 	extra = strTok(getdvar("btd_match_maps_extra"), " ");
 	for(m = 0; m < extra.size; m++)
-		level.btd_maps[level.btd_maps.size] = extra[m];
+		level.btd_base_maps[level.btd_base_maps.size] = extra[m];
+	level.btd_maps = level.btd_base_maps;
 
 	pairs = strTok(getdvar("btd_match_map_names"), ",");
 	for(m = 0; m < pairs.size; m++)
@@ -87,14 +88,82 @@ init()
 			level.btd_map_names[trim(kv[0])] = trim(kv[1]);
 	}
 
+	refresh_installed_maps();
+	thread watch_installed_maps();
+
 	i = setting_index("map");
-	level.btd_ms[i].max = level.btd_maps.size - 1;
 	level.btd_ms[i].def = 0;
 	for(m = 0; m < level.btd_maps.size; m++)
 	{
 		if(level.btd_maps[m] == "mp_crash")
 			level.btd_ms[i].def = m;
 	}
+}
+
+// Maps installed from GameBanana by the supervisor (btd_data/maps/installed.txt) come after the
+// configured ones. New installs are appended, so the index a lobby has picked stays the same.
+refresh_installed_maps()
+{
+	maps = level.btd_base_maps;
+	data = btd_lobby\_common::read_kv_file(level.btd_data_dir + "/maps/installed.txt");
+	if(isDefined(data))
+	{
+		count = btd_lobby\_common::to_int(data["count"]);
+		for(i = 0; i < count; i++)
+		{
+			map = data["map" + i];
+			if(!isDefined(map) || map == "" || map_index_in(maps, map) >= 0)
+				continue;
+			maps[maps.size] = map;
+			if(isDefined(data["name" + i]) && data["name" + i] != "")
+				level.btd_map_names[map] = data["name" + i];
+		}
+	}
+	level.btd_maps = maps;
+	level.btd_ms[setting_index("map")].max = level.btd_maps.size - 1;
+}
+
+watch_installed_maps()
+{
+	while(1)
+	{
+		wait 10;
+		refresh_installed_maps();
+	}
+}
+
+map_index_in(maps, map)
+{
+	for(i = 0; i < maps.size; i++)
+	{
+		if(maps[i] == map)
+			return i;
+	}
+	return -1;
+}
+
+map_index(map)
+{
+	return map_index_in(level.btd_maps, map);
+}
+
+// Picks a map by file name in a lobby's settings. Returns false if the map is not in the list.
+set_map(values, map)
+{
+	i = map_index(map);
+	if(i < 0)
+		return values;
+	values[setting_index("map")] = i;
+	return values;
+}
+
+// The lobby's map index, kept inside the list in case a map went away.
+map_value(values)
+{
+	v = get_value(values, "map");
+	if(v >= level.btd_maps.size)
+		v = 0;
+	return v;
 }
 
 add_map_name(map, name)
@@ -260,7 +329,7 @@ value_text(values, index)
 	{
 		if(!level.btd_maps.size)
 			return "";
-		return map_name(level.btd_maps[v]);
+		return map_name(level.btd_maps[map_value(values)]);
 	}
 	if(s.type == "bool")
 	{
@@ -295,7 +364,7 @@ summary(values)
 {
 	text = level.btd_diff[get_value(values, "difficulty")].name + ", " + get_value(values, "waves") + " waves";
 	if(level.btd_maps.size)
-		text = map_name(level.btd_maps[get_value(values, "map")]) + ", " + text;
+		text = map_name(level.btd_maps[map_value(values)]) + ", " + text;
 	return text;
 }
 
@@ -309,7 +378,7 @@ add_to_request(data, values)
 			data["set_" + s.dvar] = "" + values[i];
 	}
 	if(level.btd_maps.size)
-		data["map"] = level.btd_maps[get_value(values, "map")];
+		data["map"] = level.btd_maps[map_value(values)];
 	data["set_btd_reward_pct"] = "" + reward_pct(values);
 	return data;
 }

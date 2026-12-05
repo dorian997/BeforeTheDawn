@@ -42,6 +42,7 @@ main()
 	precacheMenu(game["menu_btd_match_wait"]);
 
 	btd_lobby\_match_settings::init();
+	btd_lobby\_maps::init_maps();
 
 	level.btd_lobbies = [];
 	level.btd_next_lobby = 1;
@@ -355,6 +356,7 @@ lobby_manager()
 				continue;
 			}
 
+			btd_lobby\_maps::check_pending(lobby);
 			if(!lobby.starting)
 				continue;
 
@@ -684,6 +686,11 @@ onSettingsMenuResponse(response)
 	{
 		self change_setting(response);
 	}
+	else if(response == "browse")
+	{
+		self btd_lobby\_maps::open_browser();
+		return;
+	}
 	self update_ui();
 }
 
@@ -697,6 +704,8 @@ ui_refresh()
 		{
 			if(isDefined(players[i]) && (isDefined(players[i].btd_lb_open) || isDefined(players[i].btd_set_open) || isDefined(players[i].btd_wait_open)))
 				players[i] update_ui();
+			if(isDefined(players[i]) && isDefined(players[i].btd_gb_open))
+				players[i] btd_lobby\_maps::update_ui();
 		}
 	}
 }
