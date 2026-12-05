@@ -1,0 +1,89 @@
+// "Waiting for the match server" screen, opened for every lobby member when the leader presses
+// Start match. Text comes from client dvars set by btd_lobby\_lobbies.gsc:
+//   ui_btd_wait        server status        ui_btd_wait_time   elapsed time and time left
+//   ui_btd_my          lobby status line    ui_btd_members     member names
+//   ui_btd_leader      "1" for the leader (only the leader can cancel)
+// Buttons send script menu responses: cancel, leave. Esc only hides the screen, the player is
+// still sent to the match when the server is up.
+#include "ui/menudef.h"
+
+#define BTD_WAIT_TEXT( py, pscale, textexp, pcolor ) \
+		itemDef \
+		{ \
+			style WINDOW_STYLE_EMPTY \
+			textscale pscale \
+			rect 10 py 380 22 0 0 \
+			textalign ITEM_ALIGN_CENTER \
+			textalignx 0 \
+			textaligny 16 \
+			textfont UI_FONT_NORMAL \
+			forecolor pcolor \
+			exp text( textexp ); \
+			visible 1 \
+			decoration \
+		}
+
+#define BTD_WAIT_BUTTON( px, ptext, visexp, response ) \
+		itemDef \
+		{ \
+			type ITEM_TYPE_BUTTON \
+			style WINDOW_STYLE_FILLED \
+			rect px 150 140 22 0 0 \
+			backcolor 0.35 0.25 0.1 0.8 \
+			forecolor 1 1 1 1 \
+			textscale TEXTSIZE_SMALL \
+			textalign ITEM_ALIGN_CENTER \
+			textalignx 0 \
+			textaligny 16 \
+			textfont UI_FONT_NORMAL \
+			text ptext \
+			visible when( visexp ); \
+			action { scriptMenuResponse response; } \
+		}
+
+{
+	menuDef
+	{
+		name "btd_match_wait"
+		visible 0
+		fullscreen 0
+		rect 120 140 400 190 0 0
+		focusColor COLOR_FOCUSED
+		style WINDOW_STYLE_FILLED
+		border 1
+		popup
+		onOpen
+		{
+			scriptMenuResponse "open";
+		}
+		onClose
+		{
+			scriptMenuResponse "close";
+		}
+		onEsc
+		{
+			close self;
+		}
+
+		itemDef
+		{
+			name window
+			rect 0 0 400 190 0 0
+			style WINDOW_STYLE_FILLED
+			border 1
+			bordercolor .1 .1 .1 .1
+			backcolor 0 0 0 .8
+			visible 1
+			decoration
+		}
+
+		BTD_WAIT_TEXT( 8, TEXTSIZE_DEFAULT, "Starting the match server", 1 0.8 0.4 1 )
+		BTD_WAIT_TEXT( 42, TEXTSIZE_SMALL, dvarString( "ui_btd_wait" ), 1 1 1 1 )
+		BTD_WAIT_TEXT( 64, TEXTSIZE_SMALL, dvarString( "ui_btd_wait_time" ), 0.7 0.7 0.7 1 )
+		BTD_WAIT_TEXT( 92, TEXTSIZE_SMALL, dvarString( "ui_btd_members" ), 1 1 1 1 )
+		BTD_WAIT_TEXT( 114, TEXTSIZE_SMALL, "Everyone joins together as soon as the server is up.", 0.7 0.7 0.7 1 )
+
+		BTD_WAIT_BUTTON( 50, "Cancel start", dvarString( "ui_btd_leader" ) == "1", "cancel" )
+		BTD_WAIT_BUTTON( 210, "Leave lobby", 1, "leave" )
+	}
+}

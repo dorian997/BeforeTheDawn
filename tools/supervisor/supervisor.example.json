@@ -32,5 +32,68 @@
   "boot_timeout": 120,
   "heartbeat_timeout": 30,
   "retry_delay": 15,
-  "request_timeout": 120
+  "request_timeout": 120,
+  "allowed_settings": {
+    "btd_zombiewaves": [
+      5,
+      50
+    ],
+    "btd_maxzombies": [
+      20,
+      50
+    ],
+    "btd_zombiehealth": [
+      100,
+      2000
+    ],
+    "btd_zomdmg": [
+      1,
+      50
+    ],
+    "btd_zomspeed": [
+      1,
+      10
+    ],
+    "btd_grace_time": [
+      10,
+      300
+    ],
+    "btd_night": [
+      0,
+      1
+    ],
+    "btd_ammo_drops": [
+      0,
+      1
+    ],
+    "btd_trader": [
+      0,
+      1
+    ],
+    "scr_hardcore": [
+      0,
+      1
+    ],
+    "scr_pistolonly": [
+      0,
+      1
+    ],
+    "btd_reward_pct": [
+      50,
+      200
+    ],
+    "btd_boss_interval": [
+      0,
+      50
+    ],
+    "btd_boss_health": [
+      10,
+      1000
+    ],
+    "btd_boss_dmg": [
+      10,
+      1000
+    ]
+  },
+  "allowed_maps": []
 }

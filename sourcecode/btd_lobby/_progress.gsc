@@ -9,7 +9,8 @@
 // With the defaults (100, 25) level 100 needs 131,175 XP, about 6,500 zombie kills.
 //
 // Dvars: btd_max_level (100), btd_xp_base (100), btd_xp_step (25), btd_xp_kill (20),
-//        btd_xp_assist (10), btd_money_value (money per zombie kill, 20)
+//        btd_xp_assist (10), btd_money_value (money per zombie kill, 20),
+//        btd_reward_pct (XP and currency in percent, 50 to 200, set per match by the lobby)
 //================================================================================================
 
 #include btd_general\_dvardef;
@@ -23,6 +24,8 @@ setup()
 	level.btd_xp_kill = createdvar("btd_xp_kill", 20, 0, 100000, "int");
 	level.btd_xp_assist = createdvar("btd_xp_assist", 10, 0, 100000, "int");
 	level.btd_money_per_kill = createdvar("btd_money_value", 20, 0, 100000, "int");
+	// Reward in percent from the match difficulty, set by the supervisor on game servers.
+	level.btd_reward_pct = createdvar("btd_reward_pct", 100, 50, 200, "int");
 
 	precacheString(&"Level: ");
 }
@@ -100,10 +103,16 @@ on_zombie_kill()
 {
 	if(isDefined(self.money))
 		self.money += level.btd_money_per_kill;
-	self add_xp(level.btd_xp_kill);
+	self add_xp(scaled(level.btd_xp_kill));
+}
+
+// Applies the match difficulty reward (btd_reward_pct) to an amount of XP or currency.
+scaled(amount)
+{
+	return int(amount * level.btd_reward_pct / 100);
 }
 
 on_zombie_assist()
 {
-	self add_xp(level.btd_xp_assist);
+	self add_xp(scaled(level.btd_xp_assist));
 }

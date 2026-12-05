@@ -3,10 +3,11 @@
 // File Info  : Safe zone: player lobbies and joining running matches.
 //
 //   - Players open the lobby browser at a gate (btd_queue entity / btd_lobby_gates dvar).
-//   - "Create lobby" makes the player the leader and asks the supervisor for a game server right
-//     away, so the server is loading while the group fills up.
-//   - The leader starts the match (or it starts by itself when the lobby is full). Every member
-//     gets a ticket and is sent to the server.
+//   - "Create lobby" makes the player the leader. No game server runs yet; the leader picks the
+//     match settings while the group fills up.
+//   - "Start match" locks the settings and asks the supervisor for a game server started with
+//     them. Every member sees a "waiting for the server" screen; once the server is up, every
+//     member gets a ticket and is sent there together. The leader can cancel while it starts.
 //   - "Running matches" lists matches that allow joining and have a free slot that is not
 //     reserved. A player who joins plays from the next wave.
 //
@@ -18,8 +19,10 @@
 //   reserve/<id>.txt       written here: <player key>=<ticket expiry>, read by the game server
 //
 // Dvars:
-//   btd_match_map          map for new matches ("" = the supervisor's default_map)
+//   btd_match_map          map for new matches when btd_match_maps is empty ("" = supervisor's default)
+//   (match settings and btd_match_maps: see btd_lobby\_match_settings.gsc)
 //   btd_lobby_max_slots    largest lobby (default 4)
+//   btd_match_start_timeout  seconds to wait for a started game server before giving up (default 180)
 //================================================================================================
 
 #include btd_general\_dvardef;
@@ -29,9 +32,16 @@ main()
 {
 	level.btd_match_map = getdvar("btd_match_map");
 	level.btd_lobby_max_slots = createdvar("btd_lobby_max_slots", 4, 1, 16, "int");
+	level.btd_match_start_timeout = createdvar("btd_match_start_timeout", 180, 30, 900, "int");
 
 	game["menu_btd_lobbies"] = "btd_lobbies";
 	precacheMenu(game["menu_btd_lobbies"]);
+	game["menu_btd_match_settings"] = "btd_match_settings";
+	precacheMenu(game["menu_btd_match_settings"]);
+	game["menu_btd_match_wait"] = "btd_match_wait";
+	precacheMenu(game["menu_btd_match_wait"]);
+
+	btd_lobby\_match_settings::init();
 
 	level.btd_lobbies = [];
 	level.btd_next_lobby = 1;
@@ -60,9 +70,16 @@ find_lobby(id)
 	return undefined;
 }
 
+// A new name for every start: unique across safe zones (port), safe zone restarts (real time)
+// and earlier starts of the same lobby, so a cancelled start never hands out its old server.
 request_name(lobby)
 {
-	return "lobby" + lobby.id;
+	return lobby.request;
+}
+
+new_request_name(lobby)
+{
+	return "z" + getdvar("net_port") + "_" + getRealTime() + "_" + lobby.id;
 }
 
 create_lobby()
@@ -83,18 +100,20 @@ create_lobby()
 	lobby.members[0] = self;
 	lobby.slots = level.btd_lobby_max_slots;
 	lobby.allow_join = true;
-	lobby.start_requested = false;
-	lobby.server_state = "starting";
+	lobby.starting = false;		// true from "Start match" until the members are sent
+	lobby.start_time = 0;
+	lobby.server_state = "";
 	lobby.server_id = "";
 	lobby.address = "";
+	lobby.settings = btd_lobby\_match_settings::new_settings();
 	lobby.created = getTime();
-	lobby.request_written = getTime();
+	lobby.request_written = 0;
+	lobby.request = "";
 	level.btd_lobbies[level.btd_lobbies.size] = lobby;
 
 	self.btd_lobby = lobby.id;
-	write_request(lobby, true);
 
-	self iPrintLnBold("^2Lobby created. ^7Your match server is starting.");
+	self iPrintLnBold("^2Lobby created. ^7Pick the match settings, then press Start match.");
 	logPrint("BTD lobby: " + self.name + " created lobby " + lobby.id + "\n");
 }
 
@@ -122,6 +141,8 @@ join_lobby(lobby)
 	lobby.members[lobby.members.size] = self;
 	self.btd_lobby = lobby.id;
 	lobby notify_members("^3" + self.name + " ^7joined the lobby (" + lobby.members.size + "/" + lobby.slots + ")");
+	if(lobby.starting)
+		self open_wait_screen();
 }
 
 leave_lobby(announce)
@@ -155,7 +176,8 @@ leave_lobby(announce)
 // Removes the lobby. The game server is only released if nobody was sent there.
 close_lobby(lobby)
 {
-	write_request(lobby, false);
+	if(lobby.starting)
+		write_request(lobby, false);
 	out = [];
 	for(i = 0; i < level.btd_lobbies.size; i++)
 	{
@@ -197,9 +219,12 @@ write_request(lobby, active)
 	data = [];
 	data["active"] = "0";
 	if(active)
+	{
 		data["active"] = "1";
-	if(level.btd_match_map != "")
-		data["map"] = level.btd_match_map;
+		if(level.btd_match_map != "")
+			data["map"] = level.btd_match_map;
+		data = btd_lobby\_match_settings::add_to_request(data, lobby.settings);
+	}
 	data["created"] = "" + getRealTime();
 	write_kv_file(level.btd_data_dir + "/requests/" + request_name(lobby) + ".txt", data);
 }
@@ -220,9 +245,14 @@ leader_action(action)
 
 	if(action == "start")
 	{
-		lobby.start_requested = true;
-		if(lobby.server_state != "ready")
-			lobby notify_members("Match starts as soon as the server is ready...");
+		if(lobby.starting)
+			return;
+		start_server(lobby);
+	}
+	else if(action == "cancel")
+	{
+		if(lobby.starting)
+			cancel_start(lobby, "^3The leader cancelled the start.");
 	}
 	else if(action == "slots")
 	{
@@ -236,6 +266,75 @@ leader_action(action)
 	else if(action == "allowjoin")
 	{
 		lobby.allow_join = !lobby.allow_join;
+	}
+}
+
+// "dec3" / "inc3" from the settings menu: change setting 3. Only the leader, only before start.
+change_setting(response)
+{
+	if(!isDefined(self.btd_lobby))
+		return;
+	lobby = find_lobby(self.btd_lobby);
+	if(!isDefined(lobby))
+		return;
+	if(lobby.leader != self)
+	{
+		self iPrintLnBold("^1Only the lobby leader can change the settings.");
+		return;
+	}
+	if(lobby.starting)
+	{
+		self iPrintLnBold("^1The settings are locked while the server starts. Cancel to change them.");
+		return;
+	}
+
+	dir = 1;
+	if(getSubStr(response, 0, 3) == "dec")
+		dir = -1;
+	index = int(getSubStr(response, 3));
+
+	lobby.settings = btd_lobby\_match_settings::change(lobby.settings, index, dir);
+}
+
+// "Start match": the settings are locked and written into the request, the supervisor starts a
+// game server with them. Members wait on the wait screen until it is up.
+start_server(lobby)
+{
+	lobby.starting = true;
+	lobby.start_time = getTime();
+	lobby.request = new_request_name(lobby);
+	lobby.server_state = "starting";
+	lobby.server_id = "";
+	lobby.address = "";
+	write_request(lobby, true);
+	lobby.request_written = getTime();
+
+	logPrint("BTD lobby: lobby " + lobby.id + " asks for a server: " + btd_lobby\_match_settings::summary(lobby.settings) + "\n");
+	lobby notify_members("^2Starting the match server...");
+	for(i = 0; i < lobby.members.size; i++)
+	{
+		if(isDefined(lobby.members[i]))
+			lobby.members[i] open_wait_screen();
+	}
+}
+
+// Back to the lobby: the request is released (the supervisor stops the empty server).
+cancel_start(lobby, message)
+{
+	write_request(lobby, false);
+	lobby.starting = false;
+	lobby.server_state = "";
+	lobby.server_id = "";
+	lobby.address = "";
+	lobby notify_members(message);
+	for(i = 0; i < lobby.members.size; i++)
+	{
+		p = lobby.members[i];
+		if(isDefined(p) && isDefined(p.btd_wait_open))
+		{
+			p.btd_wait_open = undefined;
+			p closeMenu();
+		}
 	}
 }
 
@@ -253,6 +352,16 @@ lobby_manager()
 			if(!lobby.members.size)
 			{
 				close_lobby(lobby);
+				continue;
+			}
+
+			if(!lobby.starting)
+				continue;
+
+			if(getTime() - lobby.start_time > level.btd_match_start_timeout * 1000)
+			{
+				logPrint("BTD lobby: lobby " + lobby.id + " gave up waiting for a server (" + lobby.server_state + ")\n");
+				cancel_start(lobby, "^1The match server did not start in time. Press Start match to try again.");
 				continue;
 			}
 
@@ -278,18 +387,13 @@ lobby_manager()
 
 			if(old_state != lobby.server_state)
 			{
-				if(lobby.server_state == "ready")
-					lobby notify_members("^2Your match server is ready.");
-				else if(lobby.server_state == "full")
+				if(lobby.server_state == "full")
 					lobby notify_members("^3All match servers are busy, waiting for a free one...");
 				else if(lobby.server_state == "failed")
 					lobby notify_members("^1The match server failed to start, trying again...");
 			}
 
-			if(lobby.server_state != "ready" || !server_is_idle(lobby.server_id))
-				continue;
-
-			if(lobby.start_requested || lobby.members.size >= lobby.slots)
+			if(lobby.server_state == "ready" && server_is_idle(lobby.server_id))
 				launch(lobby);
 		}
 	}
@@ -323,7 +427,10 @@ launch(lobby)
 
 	// Nobody is in the lobby any more; the server now lives as long as it has players.
 	for(i = 0; i < members.size; i++)
+	{
 		members[i].btd_lobby = undefined;
+		members[i].btd_wait_open = undefined;
+	}
 	close_lobby(lobby);
 
 	for(i = 0; i < members.size; i++)
@@ -505,8 +612,14 @@ onLobbyMenuResponse(response)
 		self create_lobby();
 	else if(response == "leave")
 		self leave_lobby(true);
-	else if(response == "start" || response == "slots" || response == "allowjoin")
+	else if(response == "start" || response == "cancel" || response == "slots" || response == "allowjoin")
 		self leader_action(response);
+	else if(response == "settings")
+	{
+		self update_ui();
+		self openMenu(game["menu_btd_match_settings"]);
+		return;
+	}
 	else if(response == "next")
 		self.btd_lb_page++;
 	else if(response == "prev" && self.btd_lb_page > 0)
@@ -526,6 +639,54 @@ onLobbyMenuResponse(response)
 	self update_ui();
 }
 
+open_wait_screen()
+{
+	self.btd_wait_open = true;
+	self update_ui();
+	self openMenu(game["menu_btd_match_wait"]);
+}
+
+// Wait screen buttons: "cancel" (leader), "leave". Esc only hides the screen; the lobby
+// browser shows the same status and the player is still sent when the server is up.
+onWaitMenuResponse(response)
+{
+	if(response == "open")
+		self.btd_wait_open = true;
+	else if(response == "close")
+	{
+		self.btd_wait_open = undefined;
+		return;
+	}
+	else if(response == "cancel")
+		self leader_action("cancel");
+	else if(response == "leave")
+	{
+		self.btd_wait_open = undefined;
+		self leave_lobby(true);
+		self closeMenu();
+		return;
+	}
+	self update_ui();
+}
+
+onSettingsMenuResponse(response)
+{
+	if(response == "open")
+	{
+		self.btd_set_open = true;
+	}
+	else if(response == "close")
+	{
+		self.btd_set_open = undefined;
+		return;
+	}
+	else if(getSubStr(response, 0, 3) == "dec" || getSubStr(response, 0, 3) == "inc")
+	{
+		self change_setting(response);
+	}
+	self update_ui();
+}
+
 ui_refresh()
 {
 	while(1)
@@ -534,7 +695,7 @@ ui_refresh()
 		players = level.players;
 		for(i = 0; i < players.size; i++)
 		{
-			if(isDefined(players[i]) && isDefined(players[i].btd_lb_open))
+			if(isDefined(players[i]) && (isDefined(players[i].btd_lb_open) || isDefined(players[i].btd_set_open) || isDefined(players[i].btd_wait_open)))
 				players[i] update_ui();
 		}
 	}
@@ -569,9 +730,11 @@ update_ui()
 		if(index < level.btd_lobbies.size)
 		{
 			l = level.btd_lobbies[index];
-			text = "Lobby of " + l.leader.name + "^7   " + l.members.size + "/" + l.slots;
+			text = "Lobby of " + l.leader.name + "^7   " + l.members.size + "/" + l.slots + "   " + btd_lobby\_match_settings::summary(l.settings);
 			if(!l.allow_join)
 				text += "   (closed after start)";
+			if(l.starting)
+				text += "   ^3(starting)";
 			if(isDefined(self.btd_lobby) && self.btd_lobby == l.id)
 				text = "^2> ^7" + text;
 		}
@@ -595,6 +758,10 @@ update_ui()
 	}
 
 	in_lobby = "0";
+	locked = "0";
+	wait_text = "";
+	wait_time = "";
+	my_lobby = undefined;
 	leader = "0";
 	my = "";
 	members = "";
@@ -603,17 +770,22 @@ update_ui()
 		l = find_lobby(self.btd_lobby);
 		if(isDefined(l))
 		{
+			my_lobby = l;
 			in_lobby = "1";
 			if(l.leader == self)
 				leader = "1";
+			if(l.starting)
+			{
+				locked = "1";
+				wait_text = wait_status(l);
+				secs = int((getTime() - l.start_time) / 1000);
+				left = level.btd_match_start_timeout - secs;
+				if(left < 0)
+					left = 0;
+				wait_time = "Waiting " + format_time(secs) + "   (gives up in " + format_time(left) + ")";
+			}
 
-			server = "server starting...";
-			if(l.server_state == "ready")
-				server = "^2server ready";
-			else if(l.server_state == "full")
-				server = "^3waiting for a free server";
-			else if(l.server_state == "failed")
-				server = "^1server failed, retrying";
+			server = wait_status(l);
 
 			join = "off";
 			if(l.allow_join)
@@ -628,10 +800,48 @@ update_ui()
 			}
 		}
 	}
+	// Match settings of the player's lobby (the settings menu shows them, the leader changes them).
+	for(i = 0; i < level.btd_ms.size; i++)
+	{
+		text = "";
+		if(isDefined(my_lobby))
+			text = btd_lobby\_match_settings::row_text(my_lobby.settings, i);
+		self set_ui("ui_btd_set" + i, text);
+	}
+	reward = "";
+	if(isDefined(my_lobby))
+		reward = btd_lobby\_match_settings::reward_text(my_lobby.settings);
+	self set_ui("ui_btd_reward", reward);
+
+	self set_ui("ui_btd_locked", locked);
+	self set_ui("ui_btd_wait", wait_text);
+	self set_ui("ui_btd_wait_time", wait_time);
 	self set_ui("ui_btd_inlobby", in_lobby);
 	self set_ui("ui_btd_leader", leader);
 	self set_ui("ui_btd_my", my);
 	self set_ui("ui_btd_members", members);
+}
+
+wait_status(lobby)
+{
+	if(!lobby.starting)
+		return "waiting for the leader to start";
+	if(lobby.server_state == "ready")
+		return "^2server is up, joining...";
+	if(lobby.server_state == "full")
+		return "^3all match servers are busy, waiting for a free one";
+	if(lobby.server_state == "failed")
+		return "^1server failed to start, trying again";
+	return "server is starting...";
+}
+
+format_time(secs)
+{
+	m = int(secs / 60);
+	r = secs - m * 60;
+	if(r < 10)
+		return m + ":0" + r;
+	return m + ":" + r;
 }
 
 remove_player(list, player)
