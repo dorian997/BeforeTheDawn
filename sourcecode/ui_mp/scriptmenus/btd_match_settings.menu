@@ -57,7 +57,7 @@
 		name "btd_match_settings"
 		visible 0
 		fullscreen 0
-		rect 110 30 420 400 0 0
+		rect 110 18 420 444 0 0
 		focusColor COLOR_FOCUSED
 		style WINDOW_STYLE_FILLED
 		border 1
@@ -78,7 +78,7 @@
 		itemDef
 		{
 			name window
-			rect 0 0 420 400 0 0
+			rect 0 0 420 444 0 0
 			style WINDOW_STYLE_FILLED
 			border 1
 			bordercolor .1 .1 .1 .1
@@ -102,25 +102,29 @@
 			decoration
 		}
 
-		BTD_SETTING( 40, "ui_btd_set0", "dec0", "inc0" )
-		BTD_SETTING( 62, "ui_btd_set1", "dec1", "inc1" )
-		BTD_SETTING( 84, "ui_btd_set2", "dec2", "inc2" )
-		BTD_SETTING( 106, "ui_btd_set3", "dec3", "inc3" )
-		BTD_SETTING( 128, "ui_btd_set4", "dec4", "inc4" )
-		BTD_SETTING( 150, "ui_btd_set5", "dec5", "inc5" )
-		BTD_SETTING( 172, "ui_btd_set6", "dec6", "inc6" )
-		BTD_SETTING( 194, "ui_btd_set7", "dec7", "inc7" )
-		BTD_SETTING( 216, "ui_btd_set8", "dec8", "inc8" )
-		BTD_SETTING( 238, "ui_btd_set9", "dec9", "inc9" )
-		BTD_SETTING( 260, "ui_btd_set10", "dec10", "inc10" )
-		BTD_SETTING( 282, "ui_btd_set11", "dec11", "inc11" )
-		BTD_SETTING( 304, "ui_btd_set12", "dec12", "inc12" )
+
+		BTD_SETTING( 36, "ui_btd_set0", "dec0", "inc0" )
+		BTD_SETTING( 57, "ui_btd_set1", "dec1", "inc1" )
+		BTD_SETTING( 78, "ui_btd_set2", "dec2", "inc2" )
+		BTD_SETTING( 99, "ui_btd_set3", "dec3", "inc3" )
+		BTD_SETTING( 120, "ui_btd_set4", "dec4", "inc4" )
+		BTD_SETTING( 141, "ui_btd_set5", "dec5", "inc5" )
+		BTD_SETTING( 162, "ui_btd_set6", "dec6", "inc6" )
+		BTD_SETTING( 183, "ui_btd_set7", "dec7", "inc7" )
+		BTD_SETTING( 204, "ui_btd_set8", "dec8", "inc8" )
+		BTD_SETTING( 225, "ui_btd_set9", "dec9", "inc9" )
+		BTD_SETTING( 246, "ui_btd_set10", "dec10", "inc10" )
+		BTD_SETTING( 267, "ui_btd_set11", "dec11", "inc11" )
+		BTD_SETTING( 288, "ui_btd_set12", "dec12", "inc12" )
+		BTD_SETTING( 309, "ui_btd_set13", "dec13", "inc13" )
+		BTD_SETTING( 330, "ui_btd_set14", "dec14", "inc14" )
+		BTD_SETTING( 351, "ui_btd_set15", "dec15", "inc15" )
 
 		itemDef
 		{
 			style WINDOW_STYLE_EMPTY
 			textscale TEXTSIZE_SMALL
-			rect 10 330 400 20 0 0
+			rect 10 376 400 20 0 0
 			textalign ITEM_ALIGN_LEFT
 			textaligny 15
 			textfont UI_FONT_NORMAL
@@ -134,7 +138,7 @@
 		{
 			style WINDOW_STYLE_EMPTY
 			textscale TEXTSIZE_SMALL
-			rect 10 350 400 20 0 0
+			rect 10 396 400 20 0 0
 			textalign ITEM_ALIGN_LEFT
 			textaligny 15
 			textfont UI_FONT_NORMAL
@@ -165,7 +169,7 @@
 		{
 			type ITEM_TYPE_BUTTON
 			style WINDOW_STYLE_FILLED
-			rect 310 370 100 20 0 0
+			rect 310 416 100 20 0 0
 			backcolor 0.35 0.25 0.1 0.8
 			forecolor 1 1 1 1
 			textscale TEXTSIZE_SMALL

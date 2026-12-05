@@ -102,6 +102,9 @@ DEFAULTS = {
         "scr_hardcore": [0, 1],
         "scr_pistolonly": [0, 1],
         "btd_reward_pct": [50, 200],
+        "btd_boss_interval": [0, 50],   # boss wave after this many waves, 0 = off
+        "btd_boss_health": [10, 1000],  # boss health in percent
+        "btd_boss_dmg": [10, 1000],     # boss damage in percent
     },
     # Maps the safe zone may ask for; empty = any map name made of letters, digits and _.
     "allowed_maps": [],
