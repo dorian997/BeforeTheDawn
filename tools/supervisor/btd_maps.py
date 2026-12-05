@@ -34,6 +34,8 @@ player picks it.
 """
 
 import hashlib
+import html
+import html.parser
 import json
 import logging
 import os
@@ -48,6 +50,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 
+import btd_thumbs
 import btd_tls
 
 MAP_DEFAULTS = {
@@ -69,6 +72,11 @@ MAP_DEFAULTS = {
     "test_timeout": 120,
     "retry_failed_after": 3600,     # a failed map can be requested again after this many seconds
     "sevenzip": "7z",               # needed for .rar and .7z archives (apt install p7zip-full / 7-zip)
+    "thumbs": True,                 # preview pictures for the map browser (test: 2 slots)
+    "thumbs_iwd": "",               # "" = <server_dir>/mods/btd/zz_btd_thumbs.iwd
+    "thumbs_refresh": 86400,        # rebuild the pictures at most once a day
+    "info_refresh": 86400,          # map details (description, size) are fetched again after this
+    "info_desc_chars": 150,         # description is cut to this many characters (fits the preview box)
 }
 
 STOCK_MAPS = {
@@ -99,6 +107,43 @@ def clean_text(text, limit=40):
     text = "".join(c for c in str(text or "") if 32 <= ord(c) < 127 and c not in "=^\\|\"")
     text = " ".join(text.split())
     return text[:limit]
+
+
+class _TextOnly(html.parser.HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts = []
+
+    def handle_data(self, data):
+        self.parts.append(data)
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("br", "p", "div", "li"):
+            self.parts.append(" ")
+
+
+def html_to_text(text):
+    p = _TextOnly()
+    try:
+        p.feed(str(text or ""))
+        p.close()
+    except Exception:
+        return ""
+    return " ".join(html.unescape("".join(p.parts)).split())
+
+
+def short_text(text, limit):
+    """Plain text for the preview box: no HTML, no menu/dvar control characters, at most limit
+    characters, cut at a word with "..." when it is longer."""
+    text = re.sub(r"\^[0-9]", "", html_to_text(text))      # CoD color codes
+    text = "".join(c for c in text if 32 <= ord(c) < 127 and c not in "=^\\|\";%")
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    cut = text[:limit - 3]
+    if " " in cut[limit // 2:]:
+        cut = cut[:cut.rindex(" ")]
+    return cut.rstrip(" ,.;:-") + "..."
 
 
 def sha256_file(path):
@@ -143,9 +188,16 @@ class MapManager:
         self.dir = os.path.join(data_dir, "maps")
         self.requests_dir = os.path.join(self.dir, "requests")
         self.incoming_dir = os.path.join(self.dir, "incoming")
-        for d in (self.dir, self.requests_dir, self.incoming_dir):
+        # Preview: the safe zone asks for details of a clicked map in info_requests/gb<id>.txt,
+        # the answer goes to info/gb<id>.txt (name, author, desc, size_mb, downloads, date).
+        self.info_requests_dir = os.path.join(self.dir, "info_requests")
+        self.info_dir = os.path.join(self.dir, "info")
+        self.info_queue = queue.Queue()
+        self.info_worker = None
+        for d in (self.dir, self.requests_dir, self.incoming_dir, self.info_requests_dir, self.info_dir):
             os.makedirs(d, exist_ok=True)
         self.usermaps = self.cfg["usermaps_dir"] or os.path.join(server_dir, "usermaps")
+        self.thumbs_iwd = self.cfg["thumbs_iwd"] or os.path.join(server_dir, "mods", "btd", "zz_btd_thumbs.iwd")
 
         self.lock = threading.Lock()
         self.status = {}            # gb id (str) -> (state, map, message, clock time)
@@ -178,6 +230,7 @@ class MapManager:
 
     def refresh_catalog(self):
         entries = []
+        previews = {}
         page = 1
         while len(entries) < self.cfg["catalog_max"]:
             data = self.api_get("Mod/Index", {
@@ -190,6 +243,7 @@ class MapManager:
                     continue
                 author = (r.get("_aSubmitter") or {}).get("_sName", "")
                 entries.append((gb_id, clean_text(r.get("_sName"), 40), clean_text(author, 24)))
+                previews[gb_id] = btd_thumbs.preview_url(r)
             meta = data.get("_aMetadata") or {}
             if not records or meta.get("_bIsComplete"):
                 break
@@ -206,6 +260,111 @@ class MapManager:
             out["author%d" % i] = author
         write_kv(os.path.join(self.dir, "catalog.txt"), out)
         self.log.info("GameBanana list: %d maps", len(entries))
+        if self.cfg["thumbs"]:
+            try:
+                self.refresh_thumbs([e[0] for e in entries], previews)
+            except Exception as e:
+                self.log.warning("could not build map pictures: %s", e)
+
+    def refresh_thumbs(self, ids, previews):
+        """Fills the picture slots with the first maps of the list that have a preview.
+        Writes maps/thumbs.txt (gb<id>=<material>), which the safe zone reads at map start,
+        when it also loads the new iwd."""
+        path = os.path.join(self.dir, "thumbs.txt")
+        try:
+            age = self.clock() - os.path.getmtime(self.thumbs_iwd)
+            if os.path.exists(path) and age < self.cfg["thumbs_refresh"]:
+                return
+        except OSError:
+            pass
+        pictures, mapping = {}, {}
+        for gb_id in ids:
+            if len(pictures) == len(btd_thumbs.SLOTS):
+                break
+            url = previews.get(gb_id, "")
+            if not url:
+                continue
+            try:
+                check_url(url)
+                with self.http_open(url, timeout=30) as resp:
+                    check_url(getattr(resp, "geturl", lambda: url)())
+                    data = resp.read(2 * 1024 * 1024 + 1)
+                if len(data) > 2 * 1024 * 1024:
+                    continue
+                slot = btd_thumbs.SLOTS[len(pictures)]
+                rgba = btd_thumbs.picture_to_rgba(data)
+                if rgba is None:    # no Pillow: test pattern, so the mechanism can still be checked
+                    rgba = btd_thumbs.test_pattern(len(pictures))
+                pictures[slot] = rgba
+                mapping["gb" + gb_id] = slot
+            except Exception as e:
+                self.log.info("no picture for GameBanana %s: %s", gb_id, e)
+        if not pictures:
+            return
+        os.makedirs(os.path.dirname(self.thumbs_iwd), exist_ok=True)
+        btd_thumbs.build_iwd(self.thumbs_iwd, pictures)
+        write_kv(path, mapping)
+        self.log.info("map pictures: %d written to %s (players get them after the safe zone's next map start)",
+                      len(pictures), self.thumbs_iwd)
+
+    # ---------------------------------------------------------------- map details (preview)
+
+    def info_path(self, gb_id):
+        return os.path.join(self.info_dir, "gb%s.txt" % gb_id)
+
+    def fetch_info(self, gb_id):
+        """Details of one map for the preview box. Nothing is downloaded but the API answer."""
+        try:
+            data = self.api_get("Mod/" + gb_id, {
+                "_csvProperties": "_sName,_aSubmitter,_sDescription,_sText,_aFiles,_nDownloadCount,_tsDateAdded"})
+        except Exception as e:
+            self.log.info("no details for GameBanana %s: %s", gb_id, e)
+            write_kv(self.info_path(gb_id), {"error": "could not load the details", "updated": str(int(self.clock()))})
+            return
+        limit = int(self.cfg["info_desc_chars"])
+        desc = short_text(data.get("_sDescription"), limit) or short_text(data.get("_sText"), limit)
+        files = [f for f in (data.get("_aFiles") or []) if isinstance(f, dict)]
+        size = max([to_int(f.get("_nFilesize")) for f in files] or [0])
+        out = {
+            "name": clean_text(data.get("_sName"), 40) or ("Map " + gb_id),
+            "author": clean_text((data.get("_aSubmitter") or {}).get("_sName"), 24),
+            "desc": desc,
+            "size_mb": "%.1f" % (size / 1048576.0) if size else "",
+            "downloads": str(to_int(data.get("_nDownloadCount"))),
+            "date": time.strftime("%Y-%m-%d", time.gmtime(to_int(data.get("_tsDateAdded")))) if data.get("_tsDateAdded") else "",
+            "updated": str(int(self.clock())),
+        }
+        write_kv(self.info_path(gb_id), out)
+
+    def _info_worker(self):
+        while True:
+            try:
+                gb_id = self.info_queue.get(timeout=5)
+            except queue.Empty:
+                return
+            self.fetch_info(gb_id)
+
+    def tick_info(self):
+        for entry in os.listdir(self.info_requests_dir):
+            if not (entry.startswith("gb") and entry.endswith(".txt")):
+                continue
+            gb_id = entry[2:-4]
+            remove_quiet(os.path.join(self.info_requests_dir, entry))
+            if not gb_id.isdigit():
+                continue
+            try:
+                if self.clock() - os.path.getmtime(self.info_path(gb_id)) < self.cfg["info_refresh"]:
+                    continue    # fresh enough
+            except OSError:
+                pass
+            self.info_queue.put(gb_id)
+        if self.threaded:
+            if not self.info_queue.empty() and (self.info_worker is None or not self.info_worker.is_alive()):
+                self.info_worker = threading.Thread(target=self._info_worker, daemon=True)
+                self.info_worker.start()
+        else:
+            while not self.info_queue.empty():
+                self.fetch_info(self.info_queue.get())
 
     def _catalog_thread(self):
         try:
@@ -278,6 +437,8 @@ class MapManager:
                 threading.Thread(target=self._catalog_thread, daemon=True).start()
             else:
                 self._catalog_thread()
+
+        self.tick_info()
 
         for entry in os.listdir(self.requests_dir):
             if not (entry.startswith("gb") and entry.endswith(".txt")):

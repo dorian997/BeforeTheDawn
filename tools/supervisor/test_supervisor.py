@@ -98,3 +98,13 @@ sz.write_zones()
 assert S.read_kv(os.path.join(zd, "index.txt"))["zones"] == "z28950,z28960"
 assert not os.path.exists(os.path.join(zd, "z28952.txt")) and os.path.exists(os.path.join(zd, "z28951.txt"))
 print("zones OK")
+
+# ---- binary path: relative to server_dir, absolute on every OS
+sx = S.Supervisor({"data_dir": tempfile.mkdtemp(), "server_dir": "/srv/cod4", "server_exe": "cod4x18_dedrun",
+                   "maps": {"enabled": False}})
+assert sx.server_exe() == os.path.abspath("/srv/cod4/cod4x18_dedrun"), sx.server_exe()
+sx.cfg["server_exe"] = "/opt/x/cod4x18_dedrun"
+assert sx.server_exe() == "/opt/x/cod4x18_dedrun"
+cmd = sx.build_command(28961, "g28961", "mp_crash", [])
+assert cmd[cmd.index("fs_homepath") + 1] == os.path.abspath("/srv/cod4")
+print("paths OK")

@@ -3479,7 +3479,7 @@ waitAndSpawnClient( timeAlreadyPassed )
 
 //		self waitForTimeOrNotify( timeUntilSpawn, "force_spawn" );
 
-		if((level.zombies.size || level.buggedzom) && !self.firstspawn)
+		if((level.zombies.size || level.buggedzom || (isDefined(level.bosses) && level.bosses.size)) && !self.firstspawn)
 			level waittill("wave_end");
 		self.firstspawn = false;
 //	}
