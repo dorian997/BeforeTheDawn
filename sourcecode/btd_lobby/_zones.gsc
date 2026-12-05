@@ -81,6 +81,7 @@ join_list(list)
 
 publish_loop()
 {
+	wait 1;		// level.players is not set yet in the first frame
 	while(1)
 	{
 		publish_zone();
