@@ -37,6 +37,8 @@ DIRS = {k: np.array(v) / np.linalg.norm(v) for k, v in FEET.items()}
 r = np.linalg.norm(cen[:, :2], axis=1)
 tpart = np.array(['body'] * len(cen), dtype=object)
 for i, p in enumerate(cen):
+    if p[0] > 0.38 and p[1] > 0.03 and -0.2 < p[2] < 0.5:      # the blade (it lies over leg 4 in the front view)
+        tpart[i] = 'sword'; continue
     best = None
     for k, dv in DIRS.items():
         along = p[:2] @ dv; perp = abs(p[0]*dv[1] - p[1]*dv[0])
@@ -50,15 +52,40 @@ vparts = [dict() for _ in V]
 for t, pn in zip(TRI, tpart):
     for vi in t: vparts[vi][pn] = vparts[vi].get(pn, 0) + 1
 vpart = np.array([max(d, key=d.get) for d in vparts], dtype=object)
+# Every part gets its own copy of the vertices on its edge, so a triangle never follows another part's bone.
+pair, V2, vpart2 = {}, [], []
+TRI2 = np.zeros_like(TRI)
+for ti, (t, pn) in enumerate(zip(TRI, tpart)):
+    for c, vi in enumerate(t):
+        k = (int(vi), pn)
+        if k not in pair: pair[k] = len(V2); V2.append(V[vi]); vpart2.append(pn)
+        TRI2[ti, c] = pair[k]
+old = ob
+V, TRI, vpart = np.array(V2), TRI2, np.array(vpart2, dtype=object)
+nm = bpy.data.meshes.new('reaper'); nm.from_pydata([tuple(v) for v in V], [], [tuple(t) for t in TRI]); nm.update()
+nm.uv_layers.new(name='UVMap')
+for ti, t in enumerate(nm.polygons):
+    for c, li in enumerate(t.loop_indices): nm.uv_layers.active.data[li].uv = UV[ti, c]
+for pl in nm.polygons: pl.use_smooth = True
+mat = bpy.data.materials.new('reaper_skin'); mat.use_nodes = True
+png = [f for f in glob.glob(f'{SRC}/*.png') + glob.glob(f'{SRC}/*/*.png') if f.endswith('_tri.png')]
+if png:
+    tex = mat.node_tree.nodes.new('ShaderNodeTexImage'); tex.image = bpy.data.images.load(png[0])
+    mat.node_tree.links.new(tex.outputs['Color'], mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
+nm.materials.append(mat)
+ob = bpy.data.objects.new('reaper', nm); bpy.context.scene.collection.objects.link(ob)
+bpy.data.objects.remove(old); me = nm
+me.calc_loop_triangles()
+assert len(me.loop_triangles) == len(TRI)
+print('after splitting parts:', len(V), 'vertices')
 
 # ---- joints: hip where the leg leaves the body, knee at the highest point of the leg, foot at the tip
 J = {}
 for name, f in FEET.items():
-    lv = V[vpart == name]; dv = DIRS[name]
-    knee = lv[lv[:, 2].argmax()]
-    foot = lv[lv[:, 2].argmin()]
-    root = lv[(lv[:, :2] @ dv) < 0.36].mean(0)
-    hip = np.array([dv[0] * 0.30, dv[1] * 0.30, root[2] + 0.02])
+    lv = V[vpart == name]; dv = DIRS[name]; al = lv[:, :2] @ dv; fa = np.array(FEET[name]) @ dv
+    foot = lv[lv[:, 2].argmin()]                                       # tip of the leg
+    knee = lv[np.abs(al - 0.72 * fa) < 0.05].mean(0)                   # the bend, where the leg turns down
+    hip = lv[(al > 0.30) & (al < 0.40)].mean(0)                        # where the leg leaves the body
     J[name] = (Vector(hip), Vector(knee), Vector(foot))
     print(name, 'hip', np.round(hip, 2), 'knee', np.round(knee, 2), 'foot', np.round(foot, 2))
 
@@ -111,6 +138,7 @@ REST = {b.name: (b.head_local.copy(), b.tail_local.copy(), b.matrix_local.to_3x3
 def put(name, head, rotation):
     # place pose bone `name` with its head at `head` (armature space) rotated by `rotation` (3x3) from rest
     m = (rotation @ REST[name][2]).to_4x4(); m.translation = head; pb[name].matrix = m
+    bpy.context.view_layer.update()      # the next bone is placed relative to this one
 def reach(name, target):
     hip, knee, foot = J[name]; L1, L2 = (knee - hip).length, (foot - knee).length
     d = target - hip; dist = min(max(d.length, abs(L1 - L2) + 1e-4), L1 + L2 - 1e-4); u = d.normalized()
@@ -137,7 +165,8 @@ def pose(walk=None, gun=0.0, sword=(40, 0), breathe=0.0):
         put(f'{name}_up', hip, R1); put(f'{name}_low', knee, R2)
     kick = (0.0, 0.16, 0.07)[0] if not gun else 0.0
     R = rot((1, 0, 0), -0.16 * gun); put('gun', GUN_SHOULDER + Vector((0, 0.13 * gun, 0.0)), R)
-    put('sword', SWORD_SHOULDER, rot((0, 0, 1), math.radians(sword[1])) @ rot((0, 1, 0), math.radians(sword[0])))
+    # raise lifts the blade (about y), sweep turns it back (+) or forward (-) (about z)
+    put('sword', SWORD_SHOULDER, rot((0, 0, 1), math.radians(-sword[1])) @ rot((0, 1, 0), math.radians(-sword[0])))
     bpy.context.view_layer.update()
 def key(frame):
     for p in pb: p.keyframe_insert('location', frame=frame); p.keyframe_insert('rotation_quaternion', frame=frame)
@@ -172,6 +201,9 @@ for name in J:
     out['rest_' + name] = None
 rest = pose_tris(sword=(40, 0))
 out['body'] = rest[tpart == 'body']
+for name in J:
+    m = tpart == name
+    print('rest check', name, 'z min', round(rest[m][:, :, 2].min(), 3), 'original', round(V[TRI][m][:, :, 2].min(), 3), 'max move', round(np.abs(rest[m] - V[TRI][m]).max(), 3))
 for f in range(WALK_N):
     t = pose_tris(walk=f / WALK_N, sword=(40, 0))
     for name in J: out[f'{name}_{f+1}'] = t[tpart == name]
@@ -184,5 +216,6 @@ for name in list(out):
 os.makedirs(OUT, exist_ok=True)
 np.savez(f'{OUT}/reaper_poses.npz', **out)
 ob.parent = rig
+bpy.ops.outliner.orphans_purge(do_recursive=True)
 bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/reaper.blend')
 print('saved', OUT)

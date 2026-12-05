@@ -89,14 +89,11 @@ define_bosses()
 	b.gun_spread = 0.035;	// about 2 degrees
 	if(level.boss_custom)
 	{
-		// custom_bosses/: legs are 8 poses each, in a loop; the arms play once per attack
+		// custom_bosses/: the walk is 12 poses of all four legs together, in a loop; the arms play once per attack
 		b.walkparts = [];
-		add_walkpart(b, "tag_leg1_", 8, true);
-		add_walkpart(b, "tag_leg2_", 8, true);
-		add_walkpart(b, "tag_leg3_", 8, true);
-		add_walkpart(b, "tag_leg4_", 8, true);
-		add_anim(b, "gun", "tag_gun_", 3);
-		add_anim(b, "melee", "tag_sword_", 8);
+		add_walkpart(b, "tag_walk_", 12, true);
+		add_anim(b, "gun", "tag_gun_", 4);
+		add_anim(b, "melee", "tag_sword_", 10);
 		b.gun_tag = "tag_flash";
 	}
 
@@ -548,7 +545,7 @@ start_walkpart(p)
 		self thread k3\_zombie::moveparts(p.prefix, p.frames);
 }
 
-// shows pose 1, 2, 3 .. frames, 1, 2 .. one after another, 0.1 s each
+// shows pose 1, 2, 3 .. frames, 1, 2 .. one after another, 0.08 s each
 cycle_parts(tag, frames)
 {
 	self endon("death");

@@ -2,27 +2,35 @@
 
 | Boss | Model | Poze | Napadi |
 |---|---|---|---|
-| Reaper (mehanički pauk) | `btd_reaper` | hod 4 noge × 8 poza, strojnica 3, mač 8 | rafal iz daljine, zamah mačem izbliza |
+| Reaper (mehanički pauk) | `btd_reaper` | hod 12 (sve 4 noge zajedno), strojnica 4, mač 10 | rafal iz daljine, zamah mačem izbliza |
 
-Model je Meshy FBX razrezan na tijelo, 4 noge, ruku sa strojnicom i ruku s mačem. Svaka poza svakog dijela je
-zasebna kost (`tag_leg1_1` do `tag_leg1_8`, `tag_gun_1` do `_3`, `tag_sword_1` do `_8`), a skripta ih
-prikazuje jednu po jednu s `showPart`/`hidePart`, isto kao zombi. `tag_flash` je vrh cijevi strojnice
-(odavde ide bljesak i metak). Model je u CoD4 jedinicama (oko 145 visok, igrač ima 72), stopala na z=0.
+Reaper je Meshy FBX s kosturom (koljena, ramena) i glatkim težinama. Animacije su napravljene u Blenderu
+(`reaper.blend`, akcije `walk`, `shoot`, `slash`, `idle`), a za igru se iz njih peku poze. CoD4 ne može puštati
+kosturne animacije na modelima koje skripta stvara, pa model sadrži svaku pozu kao zasebnu kost
+(`tag_walk_1` do `_12`, `tag_gun_1` do `_4`, `tag_sword_1` do `_10`), a skripta ih prikazuje jednu po jednu s
+`showPart`/`hidePart`, isto kao zombi. `tag_flash` je vrh cijevi strojnice. Model je u CoD4 jedinicama
+(oko 145 visok, igrač ima 72), stopala na z=0.
 
-Poze generira `tools/boss/reaper_flipbook.py` (samo numpy i pillow, ne treba Blender):
+**Limit:** converter dopušta najviše 32 površine po modelu (svaka kost s geometrijom je jedna). Model ih ima
+27: tijelo + 12 + 4 + 10 poza. Zato su sve četiri noge u jednoj pozi hoda.
 
-    python3 tools/boss/reaper_flipbook.py <Meshy folder s .fbx i .png> custom_bosses
+## Kako se generira
 
-Brojevi hoda, trzaja i zamaha su na vrhu skripte. Pregled s animacijama je u web pregledu modela.
+    pip install bpy numpy pillow
+    python3 tools/boss/reaper_rig.py <Meshy folder s .fbx i .png> <radni folder>      # kostur, težine, akcije, poze
+    python3 tools/boss/reaper_flipbook.py <Meshy folder> <radni folder> custom_bosses  # xmodel_export, teksture
+
+Spojevi zglobova, hod, zamah i broj poza su na vrhu `reaper_rig.py`. Za ručno dotjerivanje otvori
+`reaper.blend` u Blenderu (File > External Data > Find Missing Files ako ne nađe teksturu), ali ručne izmjene
+treba ponoviti u skripti ili ispeći poze iz svog .blenda.
 
 ## Build (isto kao custom_weapons)
 
 1. Kopiraj sadržaj ovog foldera u korijen CoD4 instalacije (uz `custom_weapons`).
-2. `bin\asset_manager.exe`, otvori `source_data\btd_bosses.gdt`, Convert za `btd_reaper` i `mtl_btd_reaper`
-   (ili `bin\converter.exe` za cijeli GDT).
-3. Mod Builder: build `mod.ff` s ovim `mod.csv` (red `xmodel,btd_reaper`) i iwd kao i inače.
-4. `btd_custom_bosses` je po defaultu 1 (`btd_settings.cfg`). Na serveru sa starim `mod.ff` bez modela
-   stavi 0: Reaper tada koristi običan zombi model i server se ne sruši na precacheu.
+2. `bin\asset_manager.exe`, otvori `source_data\btd_bosses.gdt`, Convert za `btd_reaper` i `mtl_btd_reaper`.
+3. Dodaj red `xmodel,btd_reaper` u `mod.csv` i izgradi `mod.ff` i iwd kao i inače.
+4. Tek tada u `btd_settings.cfg` stavi `btd_custom_bosses "1"`. Po defaultu je 0 (Reaper je zombi model),
+   jer server sa `mod.ff` bez modela pada na precacheu.
 
 ## Provjera u igri
 
@@ -30,8 +38,7 @@ Brojevi hoda, trzaja i zamaha su na vrhu skripte. Pregled s animacijama je u web
 
 ## Ograničenja
 
-- Nije testirano u CoD4: ovdje nema igre ni Mod Toolsa. Ako je tekstura naopako, u skripti promijeni
-  `uv[:, :, 1] = 1.0 - ...` (red s komentarom o V flipu). Ako je model zrcaljen, javi.
-- Hod je ciklus od 8 poza po nozi, trup se ne njiše. Tijelo, noge i ruke su krute, pa se u zglobovima
-  (rame, kuk) pri većem pomaku vidi razmak.
-- Model ima oko 21.500 trokuta u datoteci, ali na ekranu je samo jedna poza svakog dijela (oko 2.200).
+- Nije testirano u CoD4. Ako je tekstura naopako, ukloni redak `uv[:, :, 1] = 1.0 - ...` u `reaper_flipbook.py`
+  (V flip je isti kao kod oružja); javi ako je model zrcaljen.
+- Dijelovi (tijelo, noge, ruke) su zasebne površine, pa se pri većem pomaku može vidjeti uski razmak u kuku i
+  ramenu. Trup se ne njiše.
