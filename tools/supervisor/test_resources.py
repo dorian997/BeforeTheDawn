@@ -163,14 +163,19 @@ S.write_kv(os.path.join(d3, "cost.txt"), {"ready": "0", "cpu_base": "1", "cpu_pe
 mon.sample({}, force=True)
 assert mon.model()["source"] == "config"           # ready=0 -> fallback
 S.write_kv(os.path.join(d3, "cost.txt"), {"ready": "1", "cpu_base": "4", "cpu_per_player": "0.5", "cpu_per_zombie": "0.8",
-                                          "mem_per_player_kb": "2048", "mem_per_zombie_kb": "512",
+                                          "mem_per_player_kb": "2048", "mem_per_zombie_kb": "512", "r2": "0.06",
+                                          "updated": str(int(_time.time()))})
+mon.sample({}, force=True)
+assert mon.model()["source"] == "config"           # ready=1 from an old console but R² 0.06 -> not used
+S.write_kv(os.path.join(d3, "cost.txt"), {"ready": "1", "cpu_base": "4", "cpu_per_player": "0.5", "cpu_per_zombie": "0.8",
+                                          "mem_per_player_kb": "2048", "mem_per_zombie_kb": "512", "r2": "0.9",
                                           "updated": str(int(_time.time()))})
 mon.sample({}, force=True)
 m = mon.model(); print("console model", m["source"], mon.estimate(4, zombies=50))
 assert m["source"] == "console"
 assert mon.estimate(4, zombies=50) == (150 + 2 * 4 + 0.5 * 50, 4 + 0.5 * 4 + 0.8 * 50)
 S.write_kv(os.path.join(d3, "cost.txt"), {"ready": "1", "cpu_base": "4", "cpu_per_player": "0.5", "cpu_per_zombie": "0.8",
-                                          "updated": str(int(_time.time()) - 1000)})
+                                          "r2": "0.9", "updated": str(int(_time.time()) - 1000)})
 mon.sample({}, force=True)
 assert mon.model()["source"] == "config"           # too old -> fallback
 print("cost model OK")

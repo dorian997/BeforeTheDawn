@@ -78,6 +78,11 @@ assert abs(est["mem_per_zombie_kb"] - 30) < 1 and 1150 < est["max_zombies"] < 12
 # players never change -> falls back to zombies only
 est2 = C.estimate_cost([(r[0], r[1], r[2], 2) for r in rows], {})
 assert est2["cpu_per_zombie"] is not None and est2["cpu_per_player"] is None
+# like the screenshot: 1 player, zombies 0-12, noisy CPU -> low R², not ready, no max_zombies
+noisy = [(random.uniform(2, 8), 150e6, random.randint(0, 12), 1) for _ in range(115)]
+est3 = C.estimate_cost(noisy, {})
+print("noisy", est3["r2"], est3["ready"], est3["note"])
+assert not est3["ready"] and est3["max_zombies"] is None and est3["cpu_per_player"] is None
 # zombies never change -> no estimate
 assert C.estimate_cost([(5, 1, 10, 1)] * 100, {})["cpu_per_zombie"] is None
 # the live console reports zombies from the heartbeat and writes cost.txt once it has an estimate

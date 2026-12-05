@@ -40,7 +40,8 @@ Cost per zombie / per player (estimate):
       mem_per_zombie_kb, mem_per_player_kb       resident memory
       max_zombies                                zombies one server can carry with cost_players
                                                  players before it reaches cost_cpu_target % of a core
-      samples, r2, ready (1 when there are enough varied samples to trust it), cores, updated
+      samples, r2, ready (1 only with enough varied samples, R² >= cost_min_r2 and no negative
+      cost), cores, updated
   Settings (console section): "cost_min_samples": 60, "cost_cpu_target": 70, "cost_players": 4,
   "cost_samples": 5000 (oldest dropped first).
 
@@ -84,6 +85,8 @@ CONSOLE_DEFAULTS = {
     "log_lines": 100,
     "cost_samples": 5000,
     "cost_min_samples": 60,
+    "cost_min_r2": 0.5,         # the fit must explain at least half of the CPU changes
+    "cost_min_zombie_range": 20,    # zombie counts must have varied this much
     "cost_cpu_target": 70.0,
     "cost_players": 4,
 }
@@ -480,7 +483,12 @@ def estimate_cost(samples, cfg):
     if max(zs) - min(zs) < 5:
         out["note"] = "broj zombija se još nije dovoljno mijenjao (treba raspon od barem 5)"
         return out
-    cpu = fit_linear(rows, 0, [2, 3]) or fit_linear(rows, 0, [2])
+    # Players only become a column once their number has varied; with always the same count the
+    # fit can't tell them from the base and gives nonsense (even negative) per-player costs.
+    ps = [r[3] for r in rows]
+    cols = [2, 3] if max(ps) - min(ps) >= 2 else [2]
+    out["players_seen"] = "%d-%d" % (min(ps), max(ps))
+    cpu = fit_linear(rows, 0, cols) or fit_linear(rows, 0, [2])
     if cpu is None:
         out["note"] = "podaci još ne razdvajaju zombije od ostalog"
         return out
@@ -488,7 +496,7 @@ def estimate_cost(samples, cfg):
     out["cpu_base"], out["cpu_per_zombie"] = coef[0], coef[1]
     out["cpu_per_player"] = coef[2] if len(coef) > 2 else None
     out["r2"] = r2
-    mem = fit_linear(rows, 1, [2, 3]) or fit_linear(rows, 1, [2])
+    mem = fit_linear(rows, 1, cols) or fit_linear(rows, 1, [2])
     if mem is not None:
         out["mem_per_zombie_kb"] = mem[0][1] / 1024.0
         if len(mem[0]) > 2:
@@ -497,9 +505,22 @@ def estimate_cost(samples, cfg):
     room = float(cfg.get("cost_cpu_target", 70)) - coef[0] - (out["cpu_per_player"] or 0.0) * players
     if coef[1] > 0.001:
         out["max_zombies"] = max(0, int(room / coef[1]))
-    out["ready"] = len(rows) >= int(cfg.get("cost_min_samples", 60)) and coef[1] > 0
+    min_r2 = float(cfg.get("cost_min_r2", 0.5))
+    problems = []
+    if len(rows) < int(cfg.get("cost_min_samples", 60)):
+        problems.append("premalo uzoraka")
+    if coef[1] <= 0 or (out["cpu_per_player"] is not None and out["cpu_per_player"] < 0):
+        problems.append("negativan trošak")
+    if r2 < min_r2:
+        problems.append("R² %.2f, treba barem %.2f" % (r2, min_r2))
+    zrange = int(cfg.get("cost_min_zombie_range", 20))
+    if max(zs) - min(zs) < zrange:
+        problems.append("zombiji %s, treba raspon od barem %d" % (out["zombies_seen"], zrange))
+    out["ready"] = not problems
     if not out["ready"]:
-        out["note"] = "procjena još nije pouzdana (premalo uzoraka ili negativan trošak)"
+        out["max_zombies"] = None   # an extrapolation from an unreliable fit means nothing
+    if problems:
+        out["note"] = "još nije pouzdano: " + ", ".join(problems)
     return out
 
 
