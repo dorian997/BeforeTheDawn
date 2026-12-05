@@ -70,7 +70,10 @@ MonitorPlayerMovement()
 
 			if(isDefined(player.bIsBot) && player.bIsBot)
 			{
-				if(player.fVelSquared <= 4 && !player IsStunned())
+				// BTD boss: standing still while attacking is not being stuck
+				if(isDefined(player.isboss) && (player.bossbusy || (isDefined(player.bestTarget) && Distance(player.bestTarget.origin, player.origin) < player.meleerange * 1.5)))
+					player.buggyBotCounter = 0;
+				else if(player.fVelSquared <= 4 && !player IsStunned())
 				{
 					player.buggyBotCounter++;
 				}
@@ -86,7 +89,12 @@ MonitorPlayerMovement()
 					player.timesreset = player.timesreset + 1;
 				}
 				
-				if(player.timesreset >= 5)
+				if(player.timesreset >= 5 && isDefined(player.isboss))
+				{
+					// BTD boss: put back on a spawn instead of killing it
+					player btd_zombies\_boss::teleport_boss();
+				}
+				else if(player.timesreset >= 5)
 				{
 					level notify("bugged_zom",player.health);
 					player notify("damage", player.maxhealth, undefined, (0,1,0), player.origin, "MOD_SUICIDE", "", "", "", 1);
@@ -988,6 +996,14 @@ TryPlayGame()
   }
 
 
+    // BTD boss: a special attack is running, it moves the boss itself
+    if(isDefined(self.bossbusy) && self.bossbusy)
+      return;
+
+    meleeRange = 50;
+    if(isDefined(self.meleerange))
+      meleeRange = self.meleerange;
+
     if(isDefined(self.bestTarget))
     {
       //use position of nearest waypoint so not as to go wandering off
@@ -997,7 +1013,7 @@ TryPlayGame()
        
           targetRange = DistanceSquared(self.bestTarget.origin, self.origin);
           //if(targetRange < (150*150) && self CanSeeTarget())
-          if(targetRange < (50*50) && self CanSeeTarget())
+          if(targetRange < (meleeRange*meleeRange) && self CanSeeTarget())
           {
             self thread BotMelee();
           }
@@ -1293,6 +1309,15 @@ BotMelee()
 		return;
 	}
 
+	// BTD boss: one hit every self.meleecd seconds instead of every frame
+	if(isDefined(self.meleecd))
+	{
+		if(gettime() < self.nextmelee)
+			return;
+		self.nextmelee = gettime() + int(self.meleecd * 1000);
+		self notify("boss_melee");
+	}
+
 	//clear static waypoint usage so we dont get stuck  
 	self.currentStaticWp = -1;
 
@@ -1326,7 +1351,11 @@ BotMelee()
 
 			//kill target
 
-			self.bestTarget thread [[level.callbackPlayerDamage]](self,self.bestTarget,level.zomdmg,0,"MOD_MELEE","",self.bestTarget.origin,VectorNormalize(self.bestTarget.origin - self.origin),"none",0);
+			meleeDamage = level.zomdmg;
+			if(isDefined(self.meleedmg))
+				meleeDamage = self.meleedmg;
+
+			self.bestTarget thread [[level.callbackPlayerDamage]](self,self.bestTarget,meleeDamage,0,"MOD_MELEE","",self.bestTarget.origin,VectorNormalize(self.bestTarget.origin - self.origin),"none",0);
 			if(!self.attacksoundplaying)
 			self thread k3\_zombie::attacksound();
 
@@ -1461,6 +1490,11 @@ BotMoveThread()
 	
 	level.MoveSpeed = level.zomspeed;
 	//level.MoveSpeed = 8;
+
+	// BTD boss: own speed
+	speed = level.zomspeed;
+	if(isDefined(self.movespeed))
+		speed = self.movespeed;
 	
 	self endon("BotMovementComplete");
 	self endon("disconnect");
@@ -1474,16 +1508,21 @@ BotMoveThread()
       self notify( "BotMovementComplete" );
     }
   
+    if(isDefined(self.bossbusy) && self.bossbusy)
+    {
+      self notify( "BotMovementComplete" );
+    }
+
     moveTarget = (self.vMoveTarget[0], self.vMoveTarget[1], self.origin[2]);
     distance = DistanceSquared(moveTarget, self.origin);
-    if(distance <= (level.MoveSpeed*level.MoveSpeed))
+    if(distance <= (speed*speed))
     {
       self.origin = moveTarget;
       self notify( "BotMovementComplete" );
     }
     else
     {
-      self.origin = (self.origin + (VectorNormalize(moveTarget-self.origin) * level.MoveSpeed));
+      self.origin = (self.origin + (VectorNormalize(moveTarget-self.origin) * speed));
       self PushOutOfPlayers();
     }
     wait 0.005;
