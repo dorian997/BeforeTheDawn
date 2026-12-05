@@ -184,7 +184,8 @@ class Supervisor:
         self.servers_dir = os.path.join(self.cfg["data_dir"], "servers")
         self.zones_dir = os.path.join(self.cfg["data_dir"], "zones")
         self.last_zones = None
-        for d in (self.requests_dir, self.assign_dir, self.servers_dir, self.zones_dir):
+        for d in (self.requests_dir, self.assign_dir, self.servers_dir, self.zones_dir,
+                  os.path.join(self.zones_dir, "members")):
             os.makedirs(d, exist_ok=True)
 
         self.maps = None

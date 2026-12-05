@@ -100,6 +100,7 @@ create_lobby()
 	lobby.leader = self;
 	lobby.members = [];
 	lobby.members[0] = self;
+	lobby.remote = [];		// members on other safe zones, kept by btd_lobby\_zones.gsc
 	lobby.slots = level.btd_lobby_max_slots;
 	lobby.allow_join = true;
 	lobby.starting = false;		// true from "Start match" until the members are sent
@@ -133,7 +134,7 @@ join_lobby(lobby)
 	}
 	if(isDefined(self.btd_lobby) && self.btd_lobby == lobby.id)
 		return;
-	if(lobby.members.size >= lobby.slots)
+	if(member_count(lobby) >= lobby.slots)
 	{
 		self iPrintLnBold("^1That lobby is full.");
 		return;
@@ -142,13 +143,21 @@ join_lobby(lobby)
 	self leave_lobby(false);
 	lobby.members[lobby.members.size] = self;
 	self.btd_lobby = lobby.id;
-	lobby notify_members("^3" + self.name + " ^7joined the lobby (" + lobby.members.size + "/" + lobby.slots + ")");
+	lobby notify_members("^3" + self.name + " ^7joined the lobby (" + member_count(lobby) + "/" + lobby.slots + ")");
 	if(lobby.starting)
 		self open_wait_screen();
 }
 
 leave_lobby(announce)
 {
+	if(isDefined(self.btd_rlobby))
+	{
+		// In a lobby on another zone: just stop being listed there.
+		self.btd_rlobby = undefined;
+		if(announce)
+			self iPrintLnBold("You left the lobby.");
+		return;
+	}
 	if(!isDefined(self.btd_lobby))
 		return;
 
@@ -261,8 +270,8 @@ leader_action(action)
 		slots = lobby.slots + 1;
 		if(slots > level.btd_lobby_max_slots)
 			slots = 1;
-		if(slots < lobby.members.size)
-			slots = lobby.members.size;
+		if(slots < member_count(lobby))
+			slots = member_count(lobby);
 		lobby.slots = slots;
 	}
 	else if(action == "allowjoin")
@@ -427,6 +436,9 @@ launch(lobby)
 	server_id = lobby.server_id;
 	address = lobby.address;
 	logPrint("BTD lobby: lobby " + lobby.id + " starts on " + server_id + " with " + members.size + " players\n");
+
+	// Members on other zones: reserve their slots; their zones send them (btd_lobby\_zones.gsc).
+	btd_lobby\_zones::record_launch(lobby, server_id, address);
 
 	// Nobody is in the lobby any more; the server now lives as long as it has players.
 	for(i = 0; i < members.size; i++)
@@ -744,7 +756,7 @@ update_ui()
 		if(index < level.btd_lobbies.size)
 		{
 			l = level.btd_lobbies[index];
-			text = "Lobby of " + l.leader.name + "^7   " + l.members.size + "/" + l.slots + "   " + btd_lobby\_match_settings::summary(l.settings);
+			text = "Lobby of " + l.leader.name + "^7   " + member_count(l) + "/" + l.slots + "   " + btd_lobby\_match_settings::summary(l.settings);
 			if(!l.allow_join)
 				text += "   (closed after start)";
 			if(l.starting)
@@ -753,7 +765,7 @@ update_ui()
 				text = "^2> ^7" + text;
 		}
 		else if(index < total)
-			text = btd_lobby\_zones::row_text(level.btd_remote_lobbies[index - level.btd_lobbies.size]);
+			text = self btd_lobby\_zones::row_text(level.btd_remote_lobbies[index - level.btd_lobbies.size]);
 		self set_ui("ui_btd_lb" + row, text);
 	}
 	self set_ui("ui_btd_lb_page", "Page " + (self.btd_lb_page + 1) + "/" + pages);
@@ -778,6 +790,7 @@ update_ui()
 	wait_text = "";
 	wait_time = "";
 	my_lobby = undefined;
+	my_settings = undefined;
 	leader = "0";
 	my = "";
 	members = "";
@@ -807,26 +820,48 @@ update_ui()
 			if(l.allow_join)
 				join = "on";
 
-			my = l.members.size + "/" + l.slots + " players^7, join during match: " + join + "^7, " + server;
+			my_settings = l.settings;
+			my = member_count(l) + "/" + l.slots + " players^7, join during match: " + join + "^7, " + server;
 			for(i = 0; i < l.members.size; i++)
 			{
 				if(i > 0)
 					members += "^7, ";
 				members += l.members[i].name;
 			}
+			for(i = 0; i < l.remote.size; i++)
+				members += "^7, ^5" + l.remote[i].name;
 		}
+	}
+	else if(isDefined(self.btd_rlobby))
+	{
+		// In a lobby on another safe zone: show what that zone publishes (read only).
+		in_lobby = "1";
+		v = self btd_lobby\_zones::remote_view();
+		if(isDefined(v))
+		{
+			my = v.my;
+			members = v.members;
+			my_settings = v.settings;
+			if(v.starting)
+			{
+				locked = "1";
+				wait_text = v.status;
+			}
+		}
+		else
+			my = "^5[" + self.btd_rlobby.zone_name + "]^7 joining...";
 	}
 	// Match settings of the player's lobby (the settings menu shows them, the leader changes them).
 	for(i = 0; i < level.btd_ms.size; i++)
 	{
 		text = "";
-		if(isDefined(my_lobby))
-			text = btd_lobby\_match_settings::row_text(my_lobby.settings, i);
+		if(isDefined(my_settings))
+			text = btd_lobby\_match_settings::row_text(my_settings, i);
 		self set_ui("ui_btd_set" + i, text);
 	}
 	reward = "";
-	if(isDefined(my_lobby))
-		reward = btd_lobby\_match_settings::reward_text(my_lobby.settings);
+	if(isDefined(my_settings))
+		reward = btd_lobby\_match_settings::reward_text(my_settings);
 	self set_ui("ui_btd_reward", reward);
 
 	self set_ui("ui_btd_locked", locked);
@@ -836,6 +871,12 @@ update_ui()
 	self set_ui("ui_btd_leader", leader);
 	self set_ui("ui_btd_my", my);
 	self set_ui("ui_btd_members", members);
+}
+
+// Players in the lobby, on this zone and on other zones.
+member_count(lobby)
+{
+	return lobby.members.size + lobby.remote.size;
 }
 
 wait_status(lobby)
