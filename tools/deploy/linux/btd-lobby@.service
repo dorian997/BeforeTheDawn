@@ -1,0 +1,27 @@
+# Safe zone (lobby) channel. Channel 1 listens on 28960; more channels use 28950, 28951, ...
+# (set in /etc/btd/lobby-<n>.env). Install: see docs/ubuntu-hosting.md
+#   sudo systemctl enable --now btd-lobby@1
+[Unit]
+Description=Before The Dawn safe zone %i
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cod4
+Group=cod4
+WorkingDirectory=/home/cod4/server
+EnvironmentFile=/etc/btd/lobby-%i.env
+ExecStart=/home/cod4/server/start_lobby.sh
+Restart=on-failure
+RestartSec=5
+# CoD4X reads commands from stdin; without a terminal it must not stop on EOF.
+StandardInput=null
+StandardOutput=journal
+StandardError=journal
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

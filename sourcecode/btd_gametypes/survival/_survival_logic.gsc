@@ -237,7 +237,13 @@ startsurvival()
 			}		
 
 			wait 2;
-			iPrintlnBold("^1Zombie ^2attack wave ^1" + (w + 1) + " ^2has been defeated!");			
+			iPrintlnBold("^1Zombie ^2attack wave ^1" + (w + 1) + " ^2has been defeated!");
+			// boss wave after every btd_boss_interval normal waves
+			if(btd_zombies\_boss::is_boss_wave_after(w + 1))
+			{
+				wait 3;
+				btd_zombies\_boss::run_boss_wave(w + 1);
+			}
 		}	
 	}
 		

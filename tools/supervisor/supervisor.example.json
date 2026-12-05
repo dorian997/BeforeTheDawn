@@ -1,11 +1,20 @@
 {
   "data_dir": "/home/cod4/server/mods/btd/btd_data",
   "server_dir": "/home/cod4/server",
-  "server_exe": "/home/cod4/server/cod4x18_dedrun",
+  "server_exe": "cod4x18_dedrun",
   "server_args": [
     "+set",
     "dedicated",
     "2",
+    "+set",
+    "fs_basepath",
+    "{home}",
+    "+set",
+    "fs_homepath",
+    "{home}",
+    "+set",
+    "sv_maxclients",
+    "8",
     "+set",
     "net_port",
     "{port}",
@@ -33,6 +42,85 @@
   "heartbeat_timeout": 30,
   "retry_delay": 15,
   "request_timeout": 120,
+  "allowed_settings": {
+    "btd_zombiewaves": [
+      5,
+      50
+    ],
+    "btd_maxzombies": [
+      20,
+      50
+    ],
+    "btd_zombiehealth": [
+      100,
+      2000
+    ],
+    "btd_zomdmg": [
+      1,
+      50
+    ],
+    "btd_zomspeed": [
+      1,
+      10
+    ],
+    "btd_grace_time": [
+      10,
+      300
+    ],
+    "btd_night": [
+      0,
+      1
+    ],
+    "btd_ammo_drops": [
+      0,
+      1
+    ],
+    "btd_trader": [
+      0,
+      1
+    ],
+    "scr_hardcore": [
+      0,
+      1
+    ],
+    "scr_pistolonly": [
+      0,
+      1
+    ],
+    "btd_reward_pct": [
+      50,
+      200
+    ],
+    "btd_boss_interval": [
+      0,
+      50
+    ],
+    "btd_boss_health": [
+      10,
+      1000
+    ],
+    "btd_boss_dmg": [
+      10,
+      1000
+    ]
+  },
+  "allowed_maps": [],
+  "maps": {
+    "enabled": true,
+    "category": 5692,
+    "catalog_refresh": 3600,
+    "usermaps_dir": "/home/cod4/server/usermaps",
+    "max_download_mb": 300,
+    "max_unpacked_mb": 1024,
+    "max_files": 200,
+    "max_ratio": 100,
+    "clamav": "auto",
+    "test_load": true,
+    "test_port": 28999,
+    "test_timeout": 120,
+    "retry_failed_after": 3600,
+    "sevenzip": "7z"
+  },
   "console": {
     "port": 8090,
     "bind": "127.0.0.1",

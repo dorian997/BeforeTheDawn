@@ -293,6 +293,7 @@ onGameEnded()
 			waves_played = 0;
 
 		earned = kills * level.btd_currency_per_kill + waves_played * level.btd_currency_per_wave;
+		earned = btd_lobby\_progress::scaled(earned);	// match difficulty
 		p set_value("currency", p get_int("currency") + earned);
 		if(p save_player())
 			p iPrintLnBold("^2+" + earned + " currency ^7(" + kills + " kills, " + waves_played + " waves)");

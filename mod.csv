@@ -21,6 +21,9 @@ menufile,ui_mp/scriptmenus/buy_menu/smg.menu
 menufile,ui_mp/scriptmenus/btd_redirect.menu
 menufile,ui_mp/scriptmenus/btd_upgrade.menu
 menufile,ui_mp/scriptmenus/btd_lobbies.menu
+menufile,ui_mp/scriptmenus/btd_match_settings.menu
+menufile,ui_mp/scriptmenus/btd_match_wait.menu
+menufile,ui_mp/scriptmenus/btd_maps.menu
 menufile,ui_mp/scriptmenus/btd_shop.menu
 menufile,ui_mp/scriptmenus/btd_shop_items.menu
 rawfile,maps/mp/gametypes/_modwarfare.gsc2
@@ -48,6 +51,8 @@ stringtable,waypoints/PeZBOT_WP_6.csv
 material,hud_lowhealth_warning
 material,waypoint_ammo_box
 material,waypoint_trader
+material,btd_mapthumb_00
+material,btd_mapthumb_01
 material,zombie_skin
 xmodel,com_bomb_objective
 xmodel,zombie

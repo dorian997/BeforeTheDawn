@@ -177,6 +177,12 @@ onMenuResponse()
 			self buy_upgrade(response);
 		else if(menu == game["menu_btd_lobbies"])
 			self btd_lobby\_lobbies::onLobbyMenuResponse(response);
+		else if(menu == game["menu_btd_match_settings"])
+			self btd_lobby\_lobbies::onSettingsMenuResponse(response);
+		else if(menu == game["menu_btd_maps"])
+			self btd_lobby\_maps::onMapsMenuResponse(response);
+		else if(menu == game["menu_btd_match_wait"])
+			self btd_lobby\_lobbies::onWaitMenuResponse(response);
 	}
 }
 

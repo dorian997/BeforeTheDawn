@@ -17,7 +17,7 @@ def popen(cmd, **kw):
     p=FakeProc(cmd, **kw); procs.append(p); return p
 
 d=tempfile.mkdtemp()
-sup=S.Supervisor({"data_dir":d,"public_ip":"1.2.3.4","max_servers":1,"idle_timeout":60,"boot_timeout":120}, popen=popen, clock=clock)
+sup=S.Supervisor({"data_dir":d,"public_ip":"1.2.3.4","max_servers":1,"idle_timeout":60,"boot_timeout":120,"maps":{"enabled":False}}, popen=popen, clock=clock)
 rq=os.path.join(d,"requests"); asg=os.path.join(d,"assign"); srv=os.path.join(d,"servers")
 def assign(n): return S.read_kv(os.path.join(asg,n+".txt"))
 
@@ -61,3 +61,36 @@ print("OK")
 import time as _t
 p=os.path.join(rq,"lobbyOld.txt"); S.write_kv(p,{"active":"1"}); os.utime(p,(_t.time()-500,_t.time()-500))
 t[0]=400; sup.tick(); assert not os.path.exists(p); print("stale OK")
+
+# ---- match settings
+t=[1000.0]; procs.clear()
+d2=tempfile.mkdtemp()
+sup=S.Supervisor({"data_dir":d2,"public_ip":"1.2.3.4","max_servers":3,"maps":{"enabled":False}}, popen=popen, clock=clock)
+rq=os.path.join(d2,"requests"); asg=os.path.join(d2,"assign"); srv=os.path.join(d2,"servers")
+S.write_kv(os.path.join(rq,"lobby9.txt"),{"active":"1","map":"mp_crash","set_btd_zombiewaves":"20","set_btd_zomspeed":"99","set_rcon_password":"x","set_btd_night":"0"})
+sup.tick(); cmd=procs[-1].cmd; print("cmd", cmd)
+assert "btd_zombiewaves" in cmd and cmd[cmd.index("btd_zombiewaves")+1]=="20"
+assert "rcon_password" not in cmd and "99" not in cmd
+assert cmd.index("btd_zombiewaves") > cmd.index("+exec") and cmd.index("btd_zombiewaves") < cmd.index("+map")
+S.write_kv(os.path.join(srv,"g28961.txt"),{"state":"idle","players":"0","updated":"1"})
+t[0]+=1; sup.tick(); assert assign("lobby9")["state"]=="ready"
+# a rewritten request (every 30 s) never restarts the server
+S.write_kv(os.path.join(rq,"lobby9.txt"),{"active":"1","map":"mp_crash","set_btd_zombiewaves":"30"})
+S.write_kv(os.path.join(srv,"g28961.txt"),{"state":"idle","players":"0","updated":"2"})
+for _ in range(5):
+    t[0]+=2; sup.tick()
+assert len(procs)==1 and procs[0].rc is None and assign("lobby9")["state"]=="ready"
+# bad map name is replaced by default
+S.write_kv(os.path.join(rq,"lobby10.txt"),{"active":"1","map":"mp_x; quit"})
+t[0]+=1; sup.tick(); print(procs[-1].cmd[-1]); assert procs[-1].cmd[-1]=="mp_crash"
+print("settings OK")
+
+# ---- binary path: relative to server_dir, absolute on every OS
+sx = S.Supervisor({"data_dir": tempfile.mkdtemp(), "server_dir": "/srv/cod4", "server_exe": "cod4x18_dedrun",
+                   "maps": {"enabled": False}})
+assert sx.server_exe() == os.path.abspath("/srv/cod4/cod4x18_dedrun"), sx.server_exe()
+sx.cfg["server_exe"] = "/opt/x/cod4x18_dedrun"
+assert sx.server_exe() == "/opt/x/cod4x18_dedrun"
+cmd = sx.build_command(28961, "g28961", "mp_crash", [])
+assert cmd[cmd.index("fs_homepath") + 1] == os.path.abspath("/srv/cod4")
+print("paths OK")

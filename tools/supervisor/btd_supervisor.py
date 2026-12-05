@@ -12,6 +12,8 @@ so the two talk through files in the shared btd_data folder:
                               supervisor then deletes the file. GSC writes active=0 instead of
                               deleting, so it does not depend on FS_Remove.
       created=<getRealTime>   informational
+      set_<dvar>=<int>        match settings; only dvars in allowed_settings, within their
+                              range, are passed to the game server as +set <dvar> <value>
       The safe zone rewrites an active request every 30 s. A request whose file has not
       changed for request_timeout seconds (safe zone crashed or restarted) is deleted.
 
@@ -30,7 +32,8 @@ so the two talk through files in the shared btd_data folder:
       updated=<getRealTime>
 
 Lifecycle of one game server:
-  1. A request appears -> start a server on the first free port, write assign
+  1. A request appears (the lobby leader pressed Start match; the match settings are
+     locked from then on) -> start a server on the first free port, write assign
      with state=starting.
   2. The first heartbeat arrives -> assign state=ready (the safe zone can now
      send players there).
@@ -47,9 +50,12 @@ import argparse
 import json
 import logging
 import os
+import signal
 import subprocess
 import sys
 import time
+
+import btd_maps
 
 DEFAULTS = {
     # Folder that holds requests/, assign/ and servers/. Must be the same folder the
@@ -57,10 +63,16 @@ DEFAULTS = {
     "data_dir": "./mods/btd/btd_data",
     # Working directory and command used to start one CoD4X server.
     "server_dir": ".",
-    "server_exe": "./cod4x18_dedrun",
-    # Extra arguments for every game server. {port}, {server_id} and {map} are filled in.
+    # Relative to server_dir. Linux: cod4x18_dedrun (32-bit), Windows: cod4x18_dedrun.exe
+    "server_exe": "cod4x18_dedrun.exe" if os.name == "nt" else "cod4x18_dedrun",
+    # Extra arguments for every game server. {port}, {server_id}, {map} and {home} (server_dir as
+    # an absolute path) are filled in. fs_basepath/fs_homepath are set so that every server and
+    # this supervisor use the same <home>/mods/btd/btd_data folder on Linux and Windows.
     "server_args": [
         "+set", "dedicated", "2",
+        "+set", "fs_basepath", "{home}",
+        "+set", "fs_homepath", "{home}",
+        "+set", "sv_maxclients", "8",
         "+set", "net_port", "{port}",
         "+set", "fs_game", "mods/btd",
         "+set", "btd_server_role", "game",
@@ -83,8 +95,31 @@ DEFAULTS = {
     "poll_interval": 1.0,
     # A request file not rewritten for this long is stale and deleted.
     "request_timeout": 120,
+    # Match settings the safe zone may set: dvar -> [min, max] (whole numbers only).
+    "allowed_settings": {
+        "btd_zombiewaves": [5, 50],
+        "btd_maxzombies": [20, 50],
+        "btd_zombiehealth": [100, 2000],
+        "btd_zomdmg": [1, 50],
+        "btd_zomspeed": [1, 10],
+        "btd_grace_time": [10, 300],
+        "btd_night": [0, 1],
+        "btd_ammo_drops": [0, 1],
+        "btd_trader": [0, 1],
+        "scr_hardcore": [0, 1],
+        "scr_pistolonly": [0, 1],
+        "btd_reward_pct": [50, 200],
+        "btd_boss_interval": [0, 50],   # boss wave after this many waves, 0 = off
+        "btd_boss_health": [10, 1000],  # boss health in percent
+        "btd_boss_dmg": [10, 1000],     # boss damage in percent
+    },
+    # Maps the safe zone may ask for; empty = any map name made of letters, digits and _.
+    "allowed_maps": [],
     # Seconds to wait before starting a new server for a request whose server failed.
     "retry_delay": 15,
+    # Custom maps from GameBanana (map browser in the safe zone), see btd_maps.py for all keys.
+    # {"enabled": false} turns it off.
+    "maps": {},
 }
 
 
@@ -141,7 +176,7 @@ class GameServer:
 
 
 class Supervisor:
-    def __init__(self, config, popen=subprocess.Popen, clock=time.monotonic):
+    def __init__(self, config, popen=subprocess.Popen, clock=time.monotonic, map_threads=True):
         self.cfg = dict(DEFAULTS)
         self.cfg.update(config)
         self.popen = popen
@@ -156,6 +191,12 @@ class Supervisor:
         self.servers_dir = os.path.join(self.cfg["data_dir"], "servers")
         for d in (self.requests_dir, self.assign_dir, self.servers_dir):
             os.makedirs(d, exist_ok=True)
+
+        self.maps = None
+        if self.cfg["maps"].get("enabled", True):
+            self.maps = btd_maps.MapManager(self.cfg["maps"], self.cfg["data_dir"], self.cfg["server_dir"],
+                                            log=logging.getLogger("btd_maps"), test_loader=self.test_load_map,
+                                            threaded=map_threads)
 
     # ---------------------------------------------------------------- files
 
@@ -207,15 +248,65 @@ class Supervisor:
                 return port
         return None
 
+    def match_settings(self, request):
+        """Validated (map, [(dvar, value), ...]) from a request; anything not allowed is dropped."""
+        request = request or {}
+        game_map = request.get("map", "")
+        allowed_maps = self.cfg["allowed_maps"]
+        valid_name = game_map != "" and all(c.isalnum() or c == "_" for c in game_map)
+        installed = self.maps.installed_maps() if self.maps else []
+        if not valid_name or (allowed_maps and game_map not in allowed_maps and game_map not in installed):
+            if game_map:
+                self.log.warning("ignoring map %r", game_map)
+            game_map = self.cfg["default_map"]
+
+        settings = []
+        allowed = self.cfg["allowed_settings"]
+        for key in sorted(request):
+            if not key.startswith("set_"):
+                continue
+            dvar = key[4:]
+            if dvar not in allowed:
+                self.log.warning("ignoring setting %s (not in allowed_settings)", dvar)
+                continue
+            value = to_int(request[key], None)
+            low, high = allowed[dvar]
+            if value is None or value < low or value > high:
+                self.log.warning("ignoring setting %s=%r (allowed %d..%d)", dvar, request[key], low, high)
+                continue
+            settings.append((dvar, value))
+        return game_map, settings
+
+    def build_command(self, port, server_id, game_map, settings):
+        home = os.path.abspath(self.cfg["server_dir"])
+        args = [a.format(port=port, server_id=server_id, map=game_map, home=home) for a in self.cfg["server_args"]]
+        # Settings go right before +map, after +exec server.cfg, so the config can't override them.
+        extra = []
+        for dvar, value in settings:
+            extra += ["+set", dvar, str(value)]
+        if "+map" in args:
+            i = args.index("+map")
+            args = args[:i] + extra + args[i:]
+        else:
+            args += extra
+        return [self.server_exe()] + args
+
+    def server_exe(self):
+        """Absolute path of the server binary. Popen resolves a relative program path against
+        the supervisor's own folder on Windows but against cwd on Linux, so never pass one."""
+        exe = self.cfg["server_exe"]
+        if os.path.isabs(exe):
+            return exe
+        return os.path.abspath(os.path.join(self.cfg["server_dir"], exe))
+
     def start_server(self, request_name, request):
         port = self.free_port()
         if port is None or len(self.servers) >= self.cfg["max_servers"]:
             return None
 
         server_id = "g%d" % port
-        game_map = (request or {}).get("map") or self.cfg["default_map"]
-        args = [a.format(port=port, server_id=server_id, map=game_map) for a in self.cfg["server_args"]]
-        cmd = [self.cfg["server_exe"]] + args
+        game_map, settings = self.match_settings(request)
+        cmd = self.build_command(port, server_id, game_map, settings)
 
         # A status file left by an earlier crash must not look like a fresh heartbeat.
         remove_file(self.status_path(server_id))
@@ -235,6 +326,38 @@ class Supervisor:
         server.last_busy = self.clock()
         self.servers[server_id] = server
         return server
+
+    def test_load_map(self, map_name):
+        """Starts a throw-away game server with a newly installed map and waits for its first
+        heartbeat. Runs in the map download thread. Returns (ok, message)."""
+        port = self.cfg["maps"].get("test_port", btd_maps.MAP_DEFAULTS["test_port"])
+        timeout = self.cfg["maps"].get("test_timeout", btd_maps.MAP_DEFAULTS["test_timeout"])
+        cmd = self.build_command(port, "maptest", map_name, [])
+        status = self.status_path("maptest")
+        remove_file(status)
+        self.log.info("test loading %s on port %d", map_name, port)
+        try:
+            process = self.popen(cmd, cwd=self.cfg["server_dir"], stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError as e:
+            return False, "could not start the test server"
+        try:
+            deadline = time.monotonic() + timeout
+            while time.monotonic() < deadline:
+                if process.poll() is not None:
+                    return False, "server stopped"
+                if os.path.exists(status):
+                    return True, ""
+                time.sleep(1)
+            return False, "no heartbeat in %ds" % timeout
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+            remove_file(status)
 
     def stop_server(self, server, why):
         self.log.info("stopping %s (%s)", server.server_id, why)
@@ -321,6 +444,12 @@ class Supervisor:
 
         self.write_running()
 
+        if self.maps:
+            try:
+                self.maps.tick()
+            except OSError as e:
+                self.log.error("map downloads: %s", e)
+
     def write_running(self):
         running = ",".join(sorted(self.servers))
         if running != self.last_running:
@@ -333,6 +462,18 @@ class Supervisor:
         self.write_running()
 
     def run(self):
+        # systemd (and kill) stop the supervisor with SIGTERM: shut the game servers down cleanly.
+        def on_term(signum, frame):
+            raise KeyboardInterrupt
+        try:
+            signal.signal(signal.SIGTERM, on_term)
+        except (ValueError, AttributeError):
+            pass
+        exe = self.server_exe()
+        if not os.path.isfile(exe):
+            self.log.error("server binary not found: %s (check server_dir / server_exe)", exe)
+        elif os.name != "nt" and not os.access(exe, os.X_OK):
+            self.log.error("server binary is not executable: run  chmod +x %s", exe)
         self.log.info("watching %s (max %d servers, ports %d-%d)", self.cfg["data_dir"],
                       self.cfg["max_servers"], self.cfg["port_first"], self.cfg["port_last"])
         try:
