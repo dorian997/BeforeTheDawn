@@ -23,6 +23,10 @@ init()
 		level.pickupson = 1;
 	}
 
+	// the safe zone lobby has no weapon pickups
+	if(tolower(getDvar("btd_server_role")) == "lobby")
+		level.pickupson = 0;
+
 	if(level.pickupson == 0) // pickups off
 	{	
 		deletePickups();
