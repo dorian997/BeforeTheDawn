@@ -1,0 +1,43 @@
+# Custom oružja
+
+Pet oružja napravljenih u Meshyju i pretvorenih za CoD4:
+
+| Oružje | Weapon file | Model | Kategorija | Cijena | Level | Temelj (animacije, zvuk) |
+|---|---|---|---|---|---|---|
+| Tommy Gun | `tommygun_mp` | `weapon_btd_tommygun` | smg | 2600 | 70 | AK-74u |
+| Plasma Rifle | `plasmarifle_mp` | `weapon_btd_plasmarifle` | assault | 3500 | 85 | M4 |
+| Steampunk Flamethrower | `flamethrower_mp` | `weapon_btd_flamethrower` | lmg | 3400 | 87 | M249 SAW, domet ~8 m |
+| Steampunk Laser Rifle | `laserrifle_mp` | `weapon_btd_laserrifle` | sniper | 3600 | 90 | M14 |
+| Nuke Launcher | `nukelauncher_mp` | `weapon_btd_nukelauncher` | launcher | 6000 | 100 | RPG-7, radijus 700 |
+
+Cijene i leveli su u `sourcecode/btd_menus/buy_menu/_weapon_table.gsc`, a stats (damage, metci, brzina) u
+`sourcecode/weapons/mp/<ime>_mp`.
+
+## Što je u ovom folderu
+
+Folder je složen kao korijen CoD4 instalacije, pa se cijeli kopira u `Call of Duty 4 - Modern Warfare\`:
+
+- `model_export/btd_weapons/*.xmodel_export` – modeli (jedna kost `tag_weapon` u ruci, plus `tag_flash` na
+  cijevi i `tag_brass`), u inčima, cijev gleda u +X, ishodište na rukohvatu.
+- `texture_assets/btd_weapons/*.tga` – boja (`_col`) i normal map (`_nml`), 1024×1024.
+- `source_data/btd_weapons.gdt` – xmodel i material zapisi za Asset Manager.
+- `raw/english/localizedstrings/btdweapon.str` – imena oružja (`BTDWEAPON_*`).
+
+## Build
+
+1. Kopiraj sadržaj ovog foldera u korijen CoD4 instalacije.
+2. Pokreni `bin\asset_manager.exe`, otvori `source_data\btd_weapons.gdt` i za svih 10 zapisa klikni Convert
+   (ili `bin\converter.exe` za cijeli GDT). Nastaju `raw\xmodel\weapon_btd_*`, `raw\materials\mtl_btd_*` i
+   `raw\images\btd_*`.
+3. Mod Builder (Launcher): build mod.ff s ovim `mod.csv` (zadnjih 11 redova su custom oružja) i iwd kao i
+   inače.
+4. Na serveru stavi `set btd_custom_weapons "1"` (u `btd_settings.cfg`). Dok je 0, trader ih ne prodaje i
+   server ih ne precachea, pa stari mod.ff bez modela ne ruši server.
+
+## Poznata ograničenja
+
+- Koriste animacije postojećih oružja, pa se magazin i zatvarač ne miču zasebno, a ruke možda neće savršeno
+  sjediti na modelu. Pomak se ispravlja vrijednošću rukohvata u `tools/weapons/meshy_to_xmodel.py` i ponovnim pokretanjem.
+- ADS (nišanjenje) gleda kroz zamišljene stock nišane, pa nišan možda nije točno na sredini modela.
+- Flamethrower i laser zasad pucaju običnim metcima s efektima temeljnog oružja. Plamen i laserski trag
+  traže vlastite `.efx` efekte (sljedeći korak).

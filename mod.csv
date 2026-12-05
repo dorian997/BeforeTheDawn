@@ -108,4 +108,14 @@ fx,impacts/flesh_hit_runner
 fx,misc/flashlight
 sound,zombies,,,
 sound,menu
-
+localize,btdweapon
+xmodel,weapon_btd_tommygun
+xmodel,weapon_btd_plasmarifle
+xmodel,weapon_btd_laserrifle
+xmodel,weapon_btd_flamethrower
+xmodel,weapon_btd_nukelauncher
+weapon,mp/tommygun_mp
+weapon,mp/plasmarifle_mp
+weapon,mp/laserrifle_mp
+weapon,mp/flamethrower_mp
+weapon,mp/nukelauncher_mp

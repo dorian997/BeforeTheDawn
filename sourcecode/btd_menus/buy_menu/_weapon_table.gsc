@@ -4,7 +4,10 @@
 //              level that unlocks it. Edit this list to change prices or unlocks; the order inside
 //              a category is the order in the menu. Categories: pistol, smg, shotgun, assault, lmg,
 //              sniper, launcher. Only weapons that load in CoD4 multiplayer (AW50 and AT4 failed
-//              to load on the test server and crashed it when precached).
+//              to load on the test server and crashed it when precached). The custom weapons
+//              (Tommy Gun, Plasma Rifle, Flamethrower, Laser Rifle, Nuke Launcher) need their models
+//              in mod.ff, see custom_weapons/README.md. They are only sold when btd_custom_weapons is 1,
+//              because precaching a weapon that is missing from mod.ff crashes the server.
 //================================================================================================
 
 build()
@@ -42,6 +45,7 @@ build()
 	add("p90_silencer_mp", "P90 Silenced", "smg", 1900, 56);
 	add("ak74u_acog_mp", "AK-74u ACOG", "smg", 2000, 61);
 	add("p90_acog_mp", "P90 ACOG", "smg", 2200, 67);
+	add_custom("tommygun_mp", "Tommy Gun", "smg", 2600, 70);
 
 	// assault
 	add("m16_mp", "M16A4", "assault", 1000, 9);
@@ -75,6 +79,7 @@ build()
 	add("g3_gl_mp", "G3 Grenade Launcher", "assault", 3000, 88);
 	add("g36c_gl_mp", "G36C Grenade Launcher", "assault", 3050, 90);
 	add("m14_gl_mp", "M14 Grenade Launcher", "assault", 3100, 92);
+	add_custom("plasmarifle_mp", "Plasma Rifle", "assault", 3500, 85);
 
 	// shotgun
 	add("winchester1200_mp", "W1200", "shotgun", 500, 1);
@@ -97,6 +102,7 @@ build()
 	add("m60e4_grip_mp", "M60E4 Grip", "lmg", 3000, 71);
 	add("rpd_acog_mp", "RPD ACOG", "lmg", 3100, 76);
 	add("m60e4_acog_mp", "M60E4 ACOG", "lmg", 3200, 79);
+	add_custom("flamethrower_mp", "Steampunk Flamethrower", "lmg", 3400, 87);
 
 	// sniper
 	add("m40a3_mp", "M40A3", "sniper", 1400, 15);
@@ -109,10 +115,20 @@ build()
 	add("dragunov_acog_mp", "Dragunov ACOG", "sniper", 2900, 75);
 	add("barrett_mp", "Barrett .50cal", "sniper", 3000, 80);
 	add("barrett_acog_mp", "Barrett .50cal ACOG", "sniper", 3400, 95);
+	add_custom("laserrifle_mp", "Steampunk Laser Rifle", "sniper", 3600, 90);
 
 	// launcher
 	add("rpg_mp", "RPG-7", "launcher", 3300, 51);
+	add_custom("nukelauncher_mp", "Nuke Launcher", "launcher", 6000, 100);
 
+}
+
+// Custom weapons whose models live in mod.ff. Off unless btd_custom_weapons is 1.
+add_custom(weapon, name, category, price, unlock_level)
+{
+	if(getDvarInt("btd_custom_weapons") != 1)
+		return;
+	add(weapon, name, category, price, unlock_level);
 }
 
 add(weapon, name, category, price, unlock_level)

@@ -1,0 +1,67 @@
+{
+	"weapon_btd_tommygun" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\weapon_btd_tommygun.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_tommygun" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_tommygun_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_tommygun_nml.tga"
+		"surfaceType" "metal"
+	}
+	"weapon_btd_plasmarifle" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\weapon_btd_plasmarifle.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_plasmarifle" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_plasmarifle_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_plasmarifle_nml.tga"
+		"surfaceType" "metal"
+	}
+	"weapon_btd_laserrifle" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\weapon_btd_laserrifle.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_laserrifle" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_laserrifle_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_laserrifle_nml.tga"
+		"surfaceType" "metal"
+	}
+	"weapon_btd_flamethrower" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\weapon_btd_flamethrower.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_flamethrower" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_flamethrower_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_flamethrower_nml.tga"
+		"surfaceType" "metal"
+	}
+	"weapon_btd_nukelauncher" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\weapon_btd_nukelauncher.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_nukelauncher" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_nukelauncher_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_nukelauncher_nml.tga"
+		"surfaceType" "metal"
+	}
+}
