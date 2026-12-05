@@ -138,5 +138,18 @@
     "cost_file": "",
     "cost_max_age": 300,
     "default_zombies": 40
+  },
+  "console": {
+    "port": 8090,
+    "bind": "127.0.0.1",
+    "user": "admin",
+    "password": "",
+    "zones": [
+      {
+        "name": "Safe zone",
+        "host": "127.0.0.1",
+        "port": 28960
+      }
+    ]
   }
 }
