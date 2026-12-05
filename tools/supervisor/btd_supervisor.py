@@ -327,6 +327,15 @@ class Supervisor:
     def build_command(self, port, server_id, game_map, settings):
         home = os.path.abspath(self.cfg["server_dir"])
         args = [a.format(port=port, server_id=server_id, map=game_map, home=home) for a in self.cfg["server_args"]]
+        # A setting from the request replaces the same "+set <dvar> <value>" in server_args
+        # (e.g. sv_maxclients), so the command line holds every dvar once.
+        overridden = {dvar for dvar, _ in settings}
+        i = 0
+        while i < len(args) - 2:
+            if args[i] == "+set" and args[i + 1] in overridden:
+                del args[i:i + 3]
+            else:
+                i += 1
         # Settings go right before +map, after +exec server.cfg, so the config can't override them.
         extra = []
         for dvar, value in settings:

@@ -108,6 +108,7 @@ d = tempfile.mkdtemp()
 sup = S.Supervisor({"data_dir": d, "max_servers": 5, "maps": {"enabled": False},
                     "resources": {"sample_interval": 1}}, popen=popen, clock=clock)
 sup.resources.probe = probe
+sup.cfg["server_args"] = ["+set", "sv_maxclients", "8"] + sup.cfg["server_args"]   # like the Linux example
 rq = os.path.join(d, "requests"); asg = os.path.join(d, "assign")
 assign = lambda n: S.read_kv(os.path.join(asg, n + ".txt"))
 
@@ -123,7 +124,7 @@ assert assign("b")["state"] == "waiting" and assign("b")["queue"] == "1" and "RA
 assert assign("c")["state"] == "waiting" and assign("c")["queue"] == "2"
 cmd = procs[0].cmd
 assert cmd[cmd.index("btd_match_slots") + 1] == "32" and cmd[cmd.index("sv_maxclients") + 1] == "33"
-assert cmd.index("sv_maxclients") < cmd.index("+map")
+assert cmd.index("sv_maxclients") < cmd.index("+map") and cmd.count("sv_maxclients") == 1
 cap = S.read_kv(os.path.join(d, "capacity.txt"))
 print("capacity.txt", cap)
 assert cap["max_slots"] == "16"     # 688 - 406 = 282 MB -> 150 + 8*16 = 278
