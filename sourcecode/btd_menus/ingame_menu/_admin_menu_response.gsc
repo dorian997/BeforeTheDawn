@@ -116,6 +116,12 @@ onMenuResponse()
 						self iprintlnbold("Zombies killed");
 					}
 				break;
+
+				// +10 levels (server-side XP, capped at btd_max_level, saved to the player's file)
+				case "8":
+					if(self.isadmin)
+						self btd_lobby\_progress::add_levels(10);
+				break;
 			}
 		}
 	}

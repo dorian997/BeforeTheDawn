@@ -76,6 +76,33 @@ add_xp(amount)
 	}
 }
 
+// Admin menu: raises the level by n (up to btd_max_level) by setting XP to the start of the new level.
+add_levels(n)
+{
+	if(!self has_levels())
+	{
+		self iPrintLnBold("This server has no levels");
+		return;
+	}
+
+	before = self get_level();
+	target = before + n;
+	if(target > level.btd_max_level)
+		target = level.btd_max_level;
+
+	if(target <= before)
+	{
+		self iPrintLnBold("Already at the max level (^3" + level.btd_max_level + "^7)");
+		return;
+	}
+
+	self set_value("xp", xp_for_level(target));
+	self iPrintLnBold("^2LEVEL UP! ^7You are now level ^3" + self get_level());
+	self playLocalSound("mp_level_up");
+	self update_level_hud();
+	self save_player();
+}
+
 create_level_hud()
 {
 	self.btd_level_hud = newClientHudElem(self);
