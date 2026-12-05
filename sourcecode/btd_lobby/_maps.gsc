@@ -7,6 +7,10 @@
 //   btd_data/maps/requests/gb<id>.txt; the supervisor downloads it, checks the files, test loads
 //   it and installs it into usermaps/. Progress comes back in btd_data/maps/status.txt, and the
 //   map is picked for the lobby as soon as it is ready. Only installed maps can be played.
+//
+//   Clicking a map only selects it: the preview (picture, name, author, size, short description)
+//   comes from btd_data/maps/info/gb<id>.txt, which the supervisor writes after a request in
+//   maps/info_requests/. Downloading starts only with the "Download & use" button.
 //================================================================================================
 
 #include btd_lobby\_common;
@@ -19,6 +23,15 @@ init_maps()
 	level.btd_gb = [];			// struct per GameBanana map: id, name, author
 	level.btd_gb_status = [];	// gb id -> struct: state, map, message
 	level.btd_gb_rows = 10;		// rows in btd_maps.menu
+
+	// Map pictures (TEST, 2 slots): materials btd_mapthumb_00/01 are in mod.ff, their pictures come
+	// from zz_btd_thumbs.iwd written by the supervisor. thumbs.txt says which map has which slot;
+	// it is read once, because the iwd is also only loaded at map start.
+	precacheShader("btd_mapthumb_00");
+	precacheShader("btd_mapthumb_01");
+	level.btd_gb_thumbs = read_kv_file(level.btd_data_dir + "/maps/thumbs.txt");
+	if(!isDefined(level.btd_gb_thumbs))
+		level.btd_gb_thumbs = [];
 
 	thread read_catalog();
 	thread read_status();
@@ -102,6 +115,30 @@ get_status(id)
 	return undefined;
 }
 
+request_info(id)
+{
+	data = [];
+	data["requested"] = "" + getRealTime();
+	write_kv_file(level.btd_data_dir + "/maps/info_requests/gb" + id + ".txt", data);
+}
+
+read_info(id)
+{
+	return read_kv_file(level.btd_data_dir + "/maps/info/gb" + id + ".txt");
+}
+
+selected_entry()
+{
+	if(!isDefined(self.btd_gb_sel))
+		return undefined;
+	for(i = 0; i < level.btd_gb.size; i++)
+	{
+		if(level.btd_gb[i].id == self.btd_gb_sel)
+			return level.btd_gb[i];
+	}
+	return undefined;
+}
+
 request_download(id)
 {
 	data = [];
@@ -138,7 +175,18 @@ onMapsMenuResponse(response)
 	{
 		index = self.btd_gb_page * level.btd_gb_rows + int(getSubStr(response, 3));
 		if(index < level.btd_gb.size)
-			self pick(level.btd_gb[index]);
+		{
+			// Only the preview; nothing is downloaded until "Download & use".
+			self.btd_gb_sel = level.btd_gb[index].id;
+			self.btd_gb_msg = "";
+			request_info(self.btd_gb_sel);
+		}
+	}
+	else if(response == "get")
+	{
+		entry = self selected_entry();
+		if(isDefined(entry))
+			self pick(entry);
 	}
 	self update_ui();
 }
@@ -262,8 +310,8 @@ update_ui()
 		{
 			e = level.btd_gb[index];
 			text = e.name;
-			if(e.author != "")
-				text += "^7   by " + e.author;
+			if(isDefined(self.btd_gb_sel) && self.btd_gb_sel == e.id)
+				text = "^3> ^7" + e.name;
 			text += state_text(get_status(e.id));
 		}
 		self btd_lobby\_lobbies::set_ui("ui_btd_gb" + row, text);
@@ -283,4 +331,64 @@ update_ui()
 			current = "Lobby map: ^3" + btd_lobby\_match_settings::map_name(level.btd_maps[btd_lobby\_match_settings::map_value(lobby.settings)]);
 	}
 	self btd_lobby\_lobbies::set_ui("ui_btd_gb_cur", current);
+
+	// Picture of the last clicked map, if it has one ("" hides the picture).
+	img = "";
+	if(isDefined(self.btd_gb_sel) && isDefined(level.btd_gb_thumbs["gb" + self.btd_gb_sel]))
+		img = level.btd_gb_thumbs["gb" + self.btd_gb_sel];
+	self btd_lobby\_lobbies::set_ui("ui_btd_gb_img", img);
+
+	self update_preview();
+}
+
+// Preview box of the selected map. All texts are short (the supervisor cuts the description).
+update_preview()
+{
+	name = "";
+	author = "";
+	facts = "";
+	desc = "";
+	action = "";
+	entry = self selected_entry();
+	if(isDefined(entry))
+	{
+		name = entry.name;
+		if(entry.author != "")
+			author = "by " + entry.author;
+		info = read_info(entry.id);
+		if(!isDefined(info))
+			desc = "^7Loading details...";
+		else if(isDefined(info["error"]))
+			desc = "^1" + info["error"];
+		else
+		{
+			if(isDefined(info["size_mb"]) && info["size_mb"] != "")
+				facts = info["size_mb"] + " MB";
+			if(isDefined(info["downloads"]) && info["downloads"] != "")
+				facts += "   " + info["downloads"] + " downloads";
+			if(isDefined(info["date"]) && info["date"] != "")
+				facts += "   " + info["date"];
+			if(isDefined(info["desc"]) && info["desc"] != "")
+				desc = info["desc"];
+			else
+				desc = "^7No description.";
+		}
+
+		st = get_status(entry.id);
+		action = "Download & use";
+		if(isDefined(st))
+		{
+			if(st.state == "ready")
+				action = "Use this map";
+			else if(st.state == "failed")
+				action = "Rejected - try again";
+			else
+				action = "Downloading...";
+		}
+	}
+	self btd_lobby\_lobbies::set_ui("ui_btd_gb_name", name);
+	self btd_lobby\_lobbies::set_ui("ui_btd_gb_author", author);
+	self btd_lobby\_lobbies::set_ui("ui_btd_gb_facts", facts);
+	self btd_lobby\_lobbies::set_ui("ui_btd_gb_desc", desc);
+	self btd_lobby\_lobbies::set_ui("ui_btd_gb_act", action);
 }

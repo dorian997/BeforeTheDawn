@@ -1,0 +1,27 @@
+# Starts and stops the game servers on demand, and installs maps from GameBanana.
+#   sudo systemctl enable --now btd-supervisor
+[Unit]
+Description=Before The Dawn game server supervisor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cod4
+Group=cod4
+WorkingDirectory=/home/cod4/server
+ExecStart=/usr/bin/python3 /home/cod4/server/mods/btd/tools/supervisor/btd_supervisor.py --config /etc/btd/supervisor.json
+Restart=on-failure
+RestartSec=5
+# On stop the supervisor shuts its game servers down itself (SIGTERM); anything left after
+# 30 s is killed with the rest of the service.
+KillMode=mixed
+TimeoutStopSec=30
+StandardOutput=journal
+StandardError=journal
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
