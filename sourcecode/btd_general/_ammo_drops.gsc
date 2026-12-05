@@ -93,7 +93,9 @@ ammodrop()
 
 		if(player.sessionstate != "playing")
 			continue;
-		if(player.isammoing)
+		if(isDefined(player.btd_loadtest_bot) && player.btd_loadtest_bot)
+			continue;
+		if(isDefined(player.isammoing) && player.isammoing)
 			continue;
 
 		player.isammoing = true;
@@ -101,7 +103,7 @@ ammodrop()
 		player thread ammoingwait();
 		player playlocalsound("weap_pickup");
 
-		if(player.hasntfullammo)
+		if(isDefined(player.hasntfullammo) && player.hasntfullammo)
 		{		
 			// need ammo restock here
 			weapList = player GetWeaponsList();

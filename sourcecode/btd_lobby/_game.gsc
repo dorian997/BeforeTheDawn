@@ -249,7 +249,8 @@ heartbeat()
 				count++;
 		}
 
-		count += btd_lobby\_loadtest::bot_count();
+		bots = btd_lobby\_loadtest::bot_count();
+		count += bots;
 
 		state = "idle";
 		if(game["state"] == "postgame")
@@ -264,6 +265,7 @@ heartbeat()
 		data = [];
 		data["state"] = state;
 		data["players"] = "" + count;
+		data["bots"] = "" + bots;
 		data["slots"] = "" + level.btd_match_slots;
 		data["reserved"] = "" + reserved_count();
 		data["wave"] = "" + wave;

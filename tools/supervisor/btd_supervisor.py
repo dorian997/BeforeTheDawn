@@ -33,6 +33,7 @@ so the two talk through files in the shared btd_data folder:
   btd_data/servers/<id>.txt         written by the game server (heartbeat)
       state=idle | in_match | ending
       players=<n>
+      bots=<n>                load test bots among the players; they don't keep a server alive
       updated=<getRealTime>
 
 Lifecycle of one game server:
@@ -577,7 +578,9 @@ class Supervisor:
             players = to_int(status.get("players"))
             server.players = players
             server.in_match = status.get("state") == "in_match"
-            if has_request or players > 0:
+            # Load test bots (btd_loadtest_bots) count as players but never leave on their own.
+            real_players = players - to_int(status.get("bots"))
+            if has_request or real_players > 0:
                 server.last_busy = now
             elif now - server.last_busy > self.cfg["idle_timeout"]:
                 self.stop_server(server, "idle for %ds" % self.cfg["idle_timeout"])

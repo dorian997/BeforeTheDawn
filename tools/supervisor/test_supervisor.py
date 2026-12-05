@@ -112,3 +112,25 @@ assert sx.server_exe() == "/opt/x/cod4x18_dedrun"
 cmd = sx.build_command(28961, "g28961", "mp_crash", [])
 assert cmd[cmd.index("fs_homepath") + 1] == os.path.abspath("/srv/cod4")
 print("paths OK")
+
+# ---- load test bots don't keep a server alive
+t=[5000.0]; procs.clear()
+d5=tempfile.mkdtemp()
+sup=S.Supervisor({"data_dir":d5,"max_servers":2,"idle_timeout":60,"maps":{"enabled":False},"resources":{"enabled":False}}, popen=popen, clock=clock)
+rq5=os.path.join(d5,"requests"); srv5=os.path.join(d5,"servers")
+S.write_kv(os.path.join(rq5,"lt.txt"),{"active":"1"})
+sup.tick(); sid=list(sup.servers)[0]
+os.remove(os.path.join(rq5,"lt.txt"))
+for i in range(8):
+    t[0]+=10
+    S.write_kv(os.path.join(srv5,sid+".txt"),{"state":"in_match","players":"4","bots":"4","updated":str(i)})
+    sup.tick()
+assert not sup.servers, list(sup.servers)
+S.write_kv(os.path.join(rq5,"lt2.txt"),{"active":"1"}); sup.tick(); sid=list(sup.servers)[0]
+os.remove(os.path.join(rq5,"lt2.txt"))
+for i in range(8):
+    t[0]+=10
+    S.write_kv(os.path.join(srv5,sid+".txt"),{"state":"in_match","players":"5","bots":"4","updated":str(100+i)})
+    sup.tick()
+assert sid in sup.servers   # one real player keeps it
+print("bots idle OK")

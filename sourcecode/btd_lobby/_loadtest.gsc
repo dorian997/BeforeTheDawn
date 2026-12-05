@@ -150,8 +150,8 @@ bot_spawn()
 	self freezecontrols(true);
 }
 
-// The bots don't shoot, so without this the first wave never ends. Each zombie is killed
-// btd_loadtest_zombie_life seconds after it appeared, through its normal damage handler.
+// The bots don't shoot, so without this the first wave never ends. Each zombie (and boss) is
+// killed btd_loadtest_zombie_life seconds after it appeared, through its normal damage handler.
 kill_old_zombies(life)
 {
 	while(1)
@@ -161,6 +161,11 @@ kill_old_zombies(life)
 			continue;
 		now = gettime();
 		zombies = level.zombies;
+		if(isDefined(level.bosses))	// boss waves wait for the bosses too
+		{
+			for(i = 0; i < level.bosses.size; i++)
+				zombies[zombies.size] = level.bosses[i];
+		}
 		for(i = 0; i < zombies.size; i++)
 		{
 			z = zombies[i];
