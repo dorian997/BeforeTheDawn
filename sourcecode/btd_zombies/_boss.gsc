@@ -71,10 +71,28 @@ define_bosses()
 	level.boss_defs = [];
 
 	// 1. Butcher: big melee brute that slams the ground when players get close.
-	b = add_boss("Butcher", "zombie", 4000, 7, 35, 70, 1.2);
+	model = "zombie";
+	if(level.boss_custom)
+		model = "btd_butcher";
+	b = add_boss("Butcher", model, 4000, 7, 35, 70, 1.2);
+	if(level.boss_custom)
+	{
+		b.meleerange = 140;	// 3 times the size of a player
+		b.speed = 8;
+		b.width = 300;		// room it takes in the model viewer
+		b.eyeheight = 190;
+	}
 	add_ability(b, "slam", 8);
 	b.slam_radius = 300;
 	b.slam_dmg = 45;
+	if(level.boss_custom)
+	{
+		// custom_bosses/: the walk is 12 poses of both legs together, in a loop; axe = melee, saw hitting the ground = slam
+		b.walkparts = [];
+		add_walkpart(b, "tag_walk_", 12, true);
+		add_anim(b, "melee", "tag_axe_", 8);
+		add_anim(b, "slam", "tag_saw_", 8);
+	}
 
 	// 2. Reaper: machine gun on one arm, blade on the other. Shoots from range, slashes up close.
 	model = "zombie";

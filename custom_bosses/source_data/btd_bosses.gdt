@@ -12,4 +12,17 @@
 		"normalMap" "texture_assets\\btd_bosses\\btd_reaper_nml.tga"
 		"surfaceType" "metal"
 	}
+	"btd_butcher" ( "xmodel.gdf" )
+	{
+		"filename" "btd_bosses\\btd_butcher.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_butcher" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_bosses\\btd_butcher_col.tga"
+		"normalMap" "texture_assets\\btd_bosses\\btd_butcher_nml.tga"
+		"surfaceType" "metal"
+	}
 }

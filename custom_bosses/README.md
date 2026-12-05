@@ -2,6 +2,7 @@
 
 | Boss | Model | Poze | Napadi |
 |---|---|---|---|
+| Butcher (mehanički div, sjekira + pila) | `btd_butcher` | hod 12 (obje noge zajedno), sjekira 8, pila 8 | sjekira izbliza, pila udara u tlo (slam) |
 | Reaper (mehanički pauk) | `btd_reaper` | hod 12 (sve 4 noge zajedno), strojnica 4, mač 10 | rafal iz daljine, zamah mačem izbliza |
 
 Reaper je Meshy FBX s kosturom (koljena, ramena) i glatkim težinama. Animacije su napravljene u Blenderu
@@ -13,6 +14,11 @@ kosturne animacije na modelima koje skripta stvara, pa model sadrži svaku pozu 
 
 **Limit:** converter dopušta najviše 32 površine po modelu (svaka kost s geometrijom je jedna). Model ih ima
 27: tijelo + 12 + 4 + 10 poza. Zato su sve četiri noge u jednoj pozi hoda.
+
+Butcher je Meshy model od 30.000 trokuta smanjen na 7.000 (izgleda malo kutnije, detalj nose tekstura i normal mapa),
+visok 216 (3 puta igrač), 29 površina: tijelo + 12 + 8 + 8. Kostur i animacije: `tools/boss/butcher_rig.py`
+(`butcher.blend`, akcije `walk`, `axe`, `saw`), izvoz: `tools/boss/butcher_flipbook.py`. Na spojevima ramena i kukova
+mogu se vidjeti male rupe dok se poza mijenja.
 
 ## Kako se generira
 
@@ -27,9 +33,9 @@ treba ponoviti u skripti ili ispeći poze iz svog .blenda.
 ## Build (isto kao custom_weapons)
 
 1. Kopiraj sadržaj ovog foldera u korijen CoD4 instalacije (uz `custom_weapons`).
-2. `bin\asset_manager.exe`, otvori `source_data\btd_bosses.gdt`, Convert za `btd_reaper` i `mtl_btd_reaper`.
-3. Dodaj red `xmodel,btd_reaper` u `mod.csv` i izgradi `mod.ff` i iwd kao i inače.
-4. Tek tada u `btd_settings.cfg` stavi `btd_custom_bosses "1"`. Po defaultu je 0 (Reaper je zombi model),
+2. `bin\asset_manager.exe`, otvori `source_data\btd_bosses.gdt`, Convert za `btd_reaper`, `mtl_btd_reaper`, `btd_butcher` i `mtl_btd_butcher`.
+3. Dodaj redove `xmodel,btd_reaper` i `xmodel,btd_butcher` u `mod.csv` i izgradi `mod.ff` i iwd kao i inače.
+4. Tek tada u `btd_settings.cfg` stavi `btd_custom_bosses "1"`. Po defaultu je 0 (bossovi su zombi model),
    jer server sa `mod.ff` bez modela pada na precacheu.
 
 ## Provjera u igri
