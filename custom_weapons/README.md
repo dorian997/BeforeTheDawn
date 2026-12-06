@@ -52,3 +52,7 @@ Folder je složen kao korijen CoD4 instalacije, pa se cijeli kopira u `Call of D
 ## Poravnanje u ruci
 
 `tools/weapons/adjust_xmodel.py <export> <scale> <dx> <dy> <dz>` skalira i pomiče gotov `xmodel_export` bez Meshy izvora. Primijenjeno jednom: nuke launcher `0.8 2 0 -2`, flamethrower `0.9 2 0 3`. Procjena bez rendera u igri, pa ako još ne sjedi, pošalji screenshot i vrijednosti se mijenjaju (na originalnom exportu iz gita).
+
+## Ammo i medpack crate
+
+`btd_ammocrate` (Engineer Ammo Drop) i `btd_medcrate` (Medic Medkit, leži 10 s na mjestu upotrebe) iz Meshy modela. Konverzija: `tools/weapons/meshy_crate_to_xmodel.py <btd_ammocrate|btd_medcrate> <Meshy folder> <izlaz>`. Medpack model nema normal mapu pa je normal ravan. U Asset Manageru Convert za oba i njihove `mtl_` materijale, pa rebuild `mod.ff`. Sa `btd_custom_weapons 0` oba su i dalje placeholder sanduk.

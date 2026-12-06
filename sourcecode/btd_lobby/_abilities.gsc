@@ -41,9 +41,20 @@ setup()
 	add_turret(10, "btd_sentry",  custom, 16.4, 25.5, 14.3, 20, 30, 0.15, 1200, "Sentry Turret");
 	add_turret(30, "btd_sentry2", custom, 23.0, 15.8, 11.2, 35, 40, 0.12, 1400, "Sentry Turret Mk II");
 	add_turret(70, "btd_sentry3", custom, 22.8, 25.0, 15.2, 55, 50, 0.09, 1600, "Heavy Sentry");
-	level.btd_crate_model = "com_bomb_objective";
+	level.btd_crate_model = "com_bomb_objective";	// placeholder for the barricade, mine and tesla coil
+	level.btd_ammo_model = level.btd_crate_model;	// Engineer ammo drop, Medic medkit: Meshy models in mod.ff
+	level.btd_med_model = level.btd_crate_model;
+	if(custom)
+	{
+		level.btd_ammo_model = "btd_ammocrate";
+		level.btd_med_model = "btd_medcrate";
+	}
 	if(!btd_lobby\_common::is_lobby())
+	{
 		precacheModel(level.btd_crate_model);
+		precacheModel(level.btd_ammo_model);
+		precacheModel(level.btd_med_model);
+	}
 
 	// Medic healing wards, three Meshy models by Medic level (one piece each, nothing turns). They
 	// live in mod.ff like the custom weapons, so a server with btd_custom_weapons 0 (old mod.ff)
@@ -946,7 +957,19 @@ medkit()
 			list[i] iPrintLn("^2" + self.name + " ^7healed you");
 	}
 	self iPrintLn("^2Medkit: ^7healed " + list.size + " player(s)");
+	self thread medkit_crate();
 	return true;
+}
+
+// The medpack crate lies where the medkit was used for 10 seconds, as the visual of the heal.
+medkit_crate()
+{
+	crate = spawn("script_model", self.origin + (0, 0, 2));
+	crate.angles = (0, self.angles[1], 0);
+	crate setModel(level.btd_med_model);
+	playFx(level.btd_fx_shock, self.origin + (0, 0, 10));
+	wait 10;
+	crate delete();
 }
 
 sprint()
@@ -1270,7 +1293,7 @@ drop_ammo()
 
 	crate = spawn("script_model", ground + (0, 0, 2));
 	crate.angles = (0, self.angles[1], 0);
-	crate setModel(level.btd_crate_model);
+	crate setModel(level.btd_ammo_model);
 	crate thread ammo_crate(self, 30);
 	self iPrintLn("^2Ammo dropped: ^7everyone can refill once for 30 s");
 	return true;
