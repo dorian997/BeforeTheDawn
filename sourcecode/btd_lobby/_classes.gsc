@@ -33,13 +33,13 @@ setup()
 	add("soldier", "Soldier", 1, "All-rounder: scoped and red dot assault rifles", "allies", "ASSAULT");
 	add("medic", "Medic", 1, "Support: silenced SMGs and pistol", "allies", "SUPPORT");
 	add("scout", "Scout", 1, "Fast: light SMGs and carbines", "allies", "SPECOPS");
-	add("assassin", "Assassin", 1, "Stealth (weapons coming)", "axis", "SPECOPS");
+	add("assassin", "Assassin", 1, "Stealth: silenced pistols and SMGs", "axis", "SPECOPS");
 	add("sniper", "Sniper", 1, "Long range: heavy and semi-auto rifles", "allies", "SNIPER");
-	add("engineer", "Engineer", 1, "Builder (weapons coming)", "allies", "RECON");
-	add("demolisher", "Demolisher", 1, "Explosives (weapons coming)", "axis", "RECON");
+	add("engineer", "Engineer", 1, "Builder: tools and industrial SMGs", "allies", "RECON");
+	add("demolisher", "Demolisher", 1, "Explosives: launchers and grenade guns", "axis", "RECON");
 	add("tank", "Tank", 1, "Close range: heavy shotguns", "axis", "SUPPORT");
 	add("gunner", "Gunner", 1, "Suppression: heavy machine guns", "axis", "ASSAULT");
-	add("shock", "Shock", 1, "Energy (weapons coming)", "axis", "SNIPER");
+	add("shock", "Shock", 1, "Energy: electric weapons", "axis", "SNIPER");
 }
 
 add(id, name, unlock, desc, model_team, model_type)

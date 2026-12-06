@@ -1,5 +1,8 @@
 # Custom oružja
 
+> Ovih pet oružja je povučeno iz shopa i `mod.csv` (oslobođena mjesta u limitu od 128). Fileovi i modeli su ostali ovdje.
+> Nova oružja po klasi: `CLASS_WEAPONS.md`.
+
 Pet oružja napravljenih u Meshyju i pretvorenih za CoD4:
 
 | Oružje | Weapon file | Model | Kategorija | Cijena | Level | Temelj (animacije, zvuk) |
