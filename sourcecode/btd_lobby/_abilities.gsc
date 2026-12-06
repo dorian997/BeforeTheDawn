@@ -367,6 +367,7 @@ player_init()
 		self thread on_spawn();
 		self thread announce_keys();
 		self thread flame_watch();
+		self thread flame_tracers();
 	}
 }
 
@@ -2304,6 +2305,26 @@ flame_watch()
 			continue;
 		next_tick = now + 100;
 		self flame_burst();
+	}
+}
+
+// Bullets draw tracers on the client; hide them while the flamethrower is in hand.
+flame_tracers()
+{
+	self endon("disconnect");
+	self endon("death");
+	if(!isDefined(level.btd_fx_flame))
+		return;
+	last = "";
+	while(1)
+	{
+		w = self getCurrentWeapon();
+		if(w == "flamethrower_mp" && last != w)
+			self setClientDvar("cg_tracerchance", "0");
+		else if(w != "flamethrower_mp" && last == "flamethrower_mp")
+			self setClientDvar("cg_tracerchance", "0.2");
+		last = w;
+		wait 0.2;
 	}
 }
 
