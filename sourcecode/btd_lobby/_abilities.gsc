@@ -37,10 +37,10 @@ setup()
 	// mod.ff) uses a SAW on an ammo crate for every tier.
 	level.btd_turret_tiers = [];
 	custom = (getDvar("btd_custom_weapons") != "0");
-	//         unlock  models                   height  muzzle (fwd, up)  damage  life  shot gap  range  cooldown  name
-	add_turret(10, "btd_sentry",  custom, 16.4, 25.5, 14.3, 20, 30, 0.15, 1200, 240, "Sentry Turret");
-	add_turret(30, "btd_sentry2", custom, 23.0, 15.8, 11.2, 35, 40, 0.12, 1400, 300, "Sentry Turret Mk II");
-	add_turret(70, "btd_sentry3", custom, 22.8, 25.0, 15.2, 55, 50, 0.09, 1600, 480, "Heavy Sentry");
+	//         unlock  models                   height  muzzle (fwd, up)  damage  life  shot gap  range  name
+	add_turret(10, "btd_sentry",  custom, 16.4, 25.5, 14.3, 20, 30, 0.15, 1200, "Sentry Turret");
+	add_turret(30, "btd_sentry2", custom, 23.0, 15.8, 11.2, 35, 40, 0.12, 1400, "Sentry Turret Mk II");
+	add_turret(70, "btd_sentry3", custom, 22.8, 25.0, 15.2, 55, 50, 0.09, 1600, "Heavy Sentry");
 	level.btd_crate_model = "com_bomb_objective";
 	precacheModel(level.btd_crate_model);
 
@@ -49,10 +49,10 @@ setup()
 	// uses an ammo crate for every tier. A weaker ward lasts longer: 2 min, 1.5 min, 1 min.
 	level.btd_ward_tiers = [];
 	wards = (getDvar("btd_custom_weapons") != "0");
-	//        unlock  model        radius  heal/s  life  cooldown  name
-	add_ward(10, "btd_ward1", wards, 250, 4, 120, 240, "Healing Ward");
-	add_ward(30, "btd_ward2", wards, 350, 8, 90, 300, "Healing Ward Mk II");
-	add_ward(70, "btd_ward3", wards, 450, 15, 60, 480, "Healing Beacon");
+	//        unlock  model        radius  heal/s  life  name
+	add_ward(10, "btd_ward1", wards, 250, 4, 120, "Healing Ward");
+	add_ward(30, "btd_ward2", wards, 350, 8, 90, "Healing Ward Mk II");
+	add_ward(70, "btd_ward3", wards, 450, 15, 60, "Healing Beacon");
 
 	level.btd_fx_muzzle = loadfx("muzzleflashes/saw_flash_wv");
 	level.btd_fx_blast = loadfx("explosions/artilleryExp_dirt_brown");
@@ -78,7 +78,12 @@ define_abilities()
 
 	add("medic", "regen", "Regeneration", "passive", 0, 1, 0, "Heal 2 health per second");
 	add("medic", "medkit", "Medkit", "active", 1, 5, 40, "Heals you and allies nearby to full");
-	add("medic", "ward", "Healing Ward", "active", 2, 10, 240, "Places a ward that heals everyone near it (bigger, stronger at level 30 and 70)");
+	// Each ward and turret tier is a spell of its own: own unlock level, own cooldown, own stats
+	// (add_ward / add_turret below, in the same order). Key 6 / key 5 default to the strongest one
+	// the player has unlocked; the Abilities menu can bind any other to a key.
+	add("medic", "ward1", "Healing Ward", "active", 2, 10, 240, "Ward that heals everyone near it: 4 health per second, 6 m, stays 2 min");
+	add("medic", "ward2", "Healing Ward Mk II", "active", 2, 30, 300, "Bigger ward: 8 health per second, 9 m, stays 1.5 min");
+	add("medic", "ward3", "Healing Beacon", "active", 2, 70, 480, "Largest ward: 15 health per second, 11 m, stays 1 min");
 	add("medic", "fieldcare", "Field Care", "passive", 0, 15, 0, "Allies near you heal 2 health per second");
 
 	add("scout", "lightfeet", "Light Feet", "passive", 0, 1, 0, "Move 12% faster");
@@ -94,7 +99,9 @@ define_abilities()
 	add("sniper", "heavyrounds", "Heavy Rounds", "passive", 0, 15, 0, "+25% damage with sniper rifles");
 
 	add("engineer", "thrifty", "Thrifty", "passive", 0, 1, 0, "Upgrades at the bench cost 20% less");
-	add("engineer", "turret", "Sentry Turret", "active", 1, 10, 240, "Places a turret that shoots zombies (bigger, stronger models at level 30 and 70)");
+	add("engineer", "turret1", "Sentry Turret", "active", 1, 10, 240, "Turret that shoots zombies: 20 damage, 30 s");
+	add("engineer", "turret2", "Sentry Turret Mk II", "active", 1, 30, 300, "Stronger turret: 35 damage, faster, 40 s");
+	add("engineer", "turret3", "Heavy Sentry", "active", 1, 70, 480, "Heavy turret with miniguns: 55 damage, fastest, 50 s");
 	add("engineer", "ammodrop", "Ammo Drop", "active", 2, 5, 45, "Drops an ammo crate that refills everyone");
 	add("engineer", "overclock", "Overclock", "passive", 0, 15, 0, "Turret deals 50% more damage and lasts 15 s longer");
 
@@ -114,23 +121,44 @@ define_abilities()
 	add("shock", "lightning", "Chain Lightning", "active", 1, 5, 35, "Shocks up to 6 zombies around you");
 	add("shock", "conductor", "Conductor", "passive", 0, 15, 0, "+15% damage to slowed zombies");
 
-	// HUD labels, one literal each (precacheString needs literals).
+	// HUD labels: one literal per ability and key (precacheString needs literals); the line shows
+	// the key the ability is bound to.
 	level.btd_ability_labels = [];
-	label("rally", &"[5] Rally: ");
-	label("medkit", &"[5] Medkit: ");
-	label("ward", &"[6] Healing Ward: ");
-	label("sprint", &"[5] Sprint: ");
-	label("vanish", &"[5] Vanish: ");
-	label("mark", &"[5] Marked Target: ");
-	label("turret", &"[5] Turret: ");
-	label("ammodrop", &"[6] Ammo Drop: ");
-	label("airstrike", &"[5] Airstrike: ");
-	label("taunt", &"[5] Taunt: ");
-	label("overdrive", &"[5] Overdrive: ");
-	label("lightning", &"[5] Lightning: ");
+	label("rally", 1, &"[5] Rally: ");
+	label("rally", 2, &"[6] Rally: ");
+	label("medkit", 1, &"[5] Medkit: ");
+	label("medkit", 2, &"[6] Medkit: ");
+	label("ward1", 1, &"[5] Healing Ward: ");
+	label("ward1", 2, &"[6] Healing Ward: ");
+	label("ward2", 1, &"[5] Healing Ward II: ");
+	label("ward2", 2, &"[6] Healing Ward II: ");
+	label("ward3", 1, &"[5] Healing Beacon: ");
+	label("ward3", 2, &"[6] Healing Beacon: ");
+	label("sprint", 1, &"[5] Sprint: ");
+	label("sprint", 2, &"[6] Sprint: ");
+	label("vanish", 1, &"[5] Vanish: ");
+	label("vanish", 2, &"[6] Vanish: ");
+	label("mark", 1, &"[5] Marked Target: ");
+	label("mark", 2, &"[6] Marked Target: ");
+	label("turret1", 1, &"[5] Sentry Turret: ");
+	label("turret1", 2, &"[6] Sentry Turret: ");
+	label("turret2", 1, &"[5] Sentry Turret II: ");
+	label("turret2", 2, &"[6] Sentry Turret II: ");
+	label("turret3", 1, &"[5] Heavy Sentry: ");
+	label("turret3", 2, &"[6] Heavy Sentry: ");
+	label("ammodrop", 1, &"[5] Ammo Drop: ");
+	label("ammodrop", 2, &"[6] Ammo Drop: ");
+	label("airstrike", 1, &"[5] Airstrike: ");
+	label("airstrike", 2, &"[6] Airstrike: ");
+	label("taunt", 1, &"[5] Taunt: ");
+	label("taunt", 2, &"[6] Taunt: ");
+	label("overdrive", 1, &"[5] Overdrive: ");
+	label("overdrive", 2, &"[6] Overdrive: ");
+	label("lightning", 1, &"[5] Lightning: ");
+	label("lightning", 2, &"[6] Lightning: ");
 }
 
-add_turret(unlock, model, custom, height, fwd, up, dmg, life, gap, range, cooldown, name)
+add_turret(unlock, model, custom, height, fwd, up, dmg, life, gap, range, name)
 {
 	t = spawnStruct();
 	t.unlock = unlock;
@@ -153,13 +181,12 @@ add_turret(unlock, model, custom, height, fwd, up, dmg, life, gap, range, cooldo
 	t.life = life;
 	t.gap = gap;
 	t.range = range;
-	t.cooldown = cooldown;
 	precacheModel(t.base_model);
 	precacheModel(t.gun_model);
 	level.btd_turret_tiers[level.btd_turret_tiers.size] = t;
 }
 
-add_ward(unlock, model, custom, radius, heal, life, cooldown, name)
+add_ward(unlock, model, custom, radius, heal, life, name)
 {
 	w = spawnStruct();
 	w.unlock = unlock;
@@ -170,35 +197,8 @@ add_ward(unlock, model, custom, radius, heal, life, cooldown, name)
 	w.radius = radius;
 	w.heal = heal;
 	w.life = life;
-	w.cooldown = cooldown;
 	precacheModel(w.model);
 	level.btd_ward_tiers[level.btd_ward_tiers.size] = w;
-}
-
-// The strongest ward the player's level allows.
-ward_tier()
-{
-	lvl = self cached_level();
-	best = level.btd_ward_tiers[0];
-	for(i = 0; i < level.btd_ward_tiers.size; i++)
-	{
-		if(lvl >= level.btd_ward_tiers[i].unlock)
-			best = level.btd_ward_tiers[i];
-	}
-	return best;
-}
-
-// The strongest turret the player's level allows.
-turret_tier()
-{
-	lvl = self cached_level();
-	best = level.btd_turret_tiers[0];
-	for(i = 0; i < level.btd_turret_tiers.size; i++)
-	{
-		if(lvl >= level.btd_turret_tiers[i].unlock)
-			best = level.btd_turret_tiers[i];
-	}
-	return best;
 }
 
 add(class_id, id, name, type, slot, unlock, cooldown, desc)
@@ -217,10 +217,10 @@ add(class_id, id, name, type, slot, unlock, cooldown, desc)
 	level.btd_abilities[class_id][level.btd_abilities[class_id].size] = a;
 }
 
-label(id, str)
+label(id, slot, str)
 {
 	precacheString(str);
-	level.btd_ability_labels[id] = str;
+	level.btd_ability_labels[id + slot] = str;
 }
 
 // The abilities of a class, in table order (empty array for none).
@@ -255,15 +255,59 @@ cached_level()
 	return self.btd_lvl;
 }
 
-active_in_slot(slot)
+// The class's active abilities in table order (the Abilities menu lists them like this).
+class_actives()
 {
+	actives = [];
 	list = class_abilities(self btd_lobby\_classes::get_class());
 	for(i = 0; i < list.size; i++)
 	{
-		if(list[i].type == "active" && list[i].slot == slot)
-			return list[i];
+		if(list[i].type == "active")
+			actives[actives.size] = list[i];
 	}
-	return undefined;
+	return actives;
+}
+
+// The ability a key (1 = key 5, 2 = key 6) uses: the one picked in the Abilities menu, else the
+// strongest unlocked active of that slot, else the first one of the slot (shown as locked).
+bound(slot)
+{
+	actives = self class_actives();
+
+	if(isDefined(self.btd_bind) && isDefined(self.btd_bind[slot]))
+	{
+		for(i = 0; i < actives.size; i++)
+		{
+			if(actives[i].id == self.btd_bind[slot])
+				return actives[i];
+		}
+	}
+
+	best = undefined;
+	for(i = 0; i < actives.size; i++)
+	{
+		if(actives[i].slot != slot)
+			continue;
+		if(!isDefined(best) || (self has(actives[i].id) && actives[i].unlock > best.unlock) || !self has(best.id))
+			best = actives[i];
+	}
+	return best;
+}
+
+// Milliseconds left on an ability's cooldown (each ability has its own).
+cd_left_ms(id)
+{
+	if(!isDefined(self.btd_cd[id]))
+		return 0;
+	left = self.btd_cd[id] - getTime();
+	if(left < 0)
+		return 0;
+	return left;
+}
+
+cd_left(id)
+{
+	return int((self cd_left_ms(id) + 999) / 1000);
 }
 
 // One line per ability for the class menu, e.g. "Lv 5  Rally (key 5): heals ...".
@@ -296,9 +340,8 @@ player_init()
 {
 	self endon("disconnect");
 
-	self.btd_cd = [];
-	self.btd_cd[1] = 0;
-	self.btd_cd[2] = 0;
+	self.btd_cd = [];	// ability id -> time (ms) it is ready again
+	self.btd_bind = [];	// key slot -> ability id picked in the menu
 	self create_hud();
 	self thread menu_loop();
 	self thread hud_loop();
@@ -326,10 +369,21 @@ menu_loop()
 		if(menu == game["menu_btd_abilities"])
 		{
 			// Clicked in the Abilities menu: close it first so the player sees where things are placed.
-			if(response == "use1" || response == "use2")
+			if(response.size == 4 && getSubStr(response, 0, 3) == "use")
 			{
-				self closeMenu();
-				self use_active(int(getSubStr(response, 3)));
+				actives = self class_actives();
+				n = int(getSubStr(response, 3));
+				if(n >= 1 && n <= actives.size)
+				{
+					self closeMenu();
+					self use_ability(actives[n - 1]);
+				}
+			}
+			else if(response == "bind1" || response == "bind2")
+			{
+				self cycle_bind(int(getSubStr(response, 4)));
+				self update_menu_dvars();
+				self openMenu(game["menu_btd_abilities"]);
 			}
 			continue;
 		}
@@ -381,36 +435,79 @@ update_menu_dvars()
 		info = info + "    ^3(actives work in matches)";
 	self setClientDvar("ui_btd_abm_info", info);
 
-	// Buttons: one per active slot, empty when the class has no active in that slot.
-	for(slot = 1; slot <= 2; slot++)
+	// Buttons: one per active ability of the class (up to 4), empty when there are fewer.
+	actives = self class_actives();
+	for(n = 1; n <= 4; n++)
 	{
 		text = "";
-		a = self active_in_slot(slot);
-		if(isDefined(a))
+		if(n <= actives.size)
 		{
+			a = actives[n - 1];
 			if(lvl < a.unlock)
 				text = "^1" + a.name + "  (Level " + a.unlock + ")";
 			else
 			{
-				left = int((self.btd_cd[slot] - getTime() + 999) / 1000);
+				left = self cd_left(a.id);
 				if(left > 0)
-					text = "^3" + a.name + "  " + left + " s";
+					text = "^3" + a.name + "  " + format_time(left);
 				else
 					text = a.name + "  ^2READY";
 			}
 		}
-		self setClientDvar("ui_btd_abm_btn" + slot, text);
+		self setClientDvar("ui_btd_abm_btn" + n, text);
+	}
+
+	// Which ability sits on key 5 and key 6 (click to change).
+	for(slot = 1; slot <= 2; slot++)
+	{
+		text = "";
+		b = self bound(slot);
+		if(isDefined(b))
+			text = "Key " + (slot + 4) + ": " + b.name + "  ^5(change)";
+		self setClientDvar("ui_btd_abm_key" + slot, text);
 	}
 
 	// Every ability of the class with the level it unlocks at.
 	lines = describe(class_id, lvl);
-	for(i = 0; i < 5; i++)
+	for(i = 0; i < 6; i++)
 	{
 		text = "";
 		if(i < lines.size)
 			text = lines[i];
 		self setClientDvar("ui_btd_abm_ab" + i, text);
 	}
+}
+
+// "4 min", "45 s" for the menu.
+format_time(seconds)
+{
+	if(seconds >= 60)
+		return int((seconds + 59) / 60) + " min";
+	return seconds + " s";
+}
+
+// Abilities menu: a key button moves the key to the next unlocked active of the class.
+cycle_bind(slot)
+{
+	actives = self class_actives();
+	unlocked = [];
+	for(i = 0; i < actives.size; i++)
+	{
+		if(self has(actives[i].id))
+			unlocked[unlocked.size] = actives[i];
+	}
+	if(unlocked.size == 0)
+		return;
+
+	current = self bound(slot);
+	pick = 0;
+	for(i = 0; i < unlocked.size; i++)
+	{
+		if(isDefined(current) && unlocked[i].id == current.id)
+			pick = (i + 1) % unlocked.size;
+	}
+	self.btd_bind[slot] = unlocked[pick].id;
+	self iPrintLn("Key " + (slot + 4) + " now uses ^3" + unlocked[pick].name);
 }
 
 on_spawn()
@@ -531,8 +628,8 @@ hud_loop()
 		for(slot = 1; slot <= 2; slot++)
 		{
 			h = self.btd_ability_hud[slot];
-			a = self active_in_slot(slot);
-			if(!isDefined(a) || !self has(a.id) || self.sessionstate != "playing" || !isDefined(level.btd_ability_labels[a.id]))
+			a = self bound(slot);
+			if(!isDefined(a) || !self has(a.id) || self.sessionstate != "playing" || !isDefined(level.btd_ability_labels[a.id + slot]))
 			{
 				h.alpha = 0;
 				continue;
@@ -541,10 +638,10 @@ hud_loop()
 			if(self.btd_ability_hud_id[slot] != a.id)
 			{
 				self.btd_ability_hud_id[slot] = a.id;
-				h.label = level.btd_ability_labels[a.id];
+				h.label = level.btd_ability_labels[a.id + slot];
 			}
 
-			left = int((self.btd_cd[slot] - getTime() + 999) / 1000);
+			left = self cd_left(a.id);
 			if(left > 0)
 			{
 				h.color = (1, 0.4, 0.4);
@@ -565,18 +662,26 @@ hud_loop()
 // Actives
 //================================================================================================
 
+// A key press (slot 1 = key 5, 2 = key 6): uses the ability bound to that key.
 use_active(slot)
 {
 	if(!isAlive(self) || self.sessionstate != "playing")
 		return;
 
-	a = self active_in_slot(slot);
+	a = self bound(slot);
 	if(!isDefined(a))
 	{
 		if(self btd_lobby\_classes::get_class() == "")
 			self iPrintLn("Pick a class at the upgrade bench in the safe zone to get abilities");
 		return;
 	}
+	self use_ability(a);
+}
+
+use_ability(a)
+{
+	if(!isAlive(self) || self.sessionstate != "playing")
+		return;
 
 	if(!self has(a.id))
 	{
@@ -590,23 +695,17 @@ use_active(slot)
 		return;
 	}
 
-	left = int((self.btd_cd[slot] - getTime() + 999) / 1000);
+	left = self cd_left(a.id);
 	if(left > 0)
 	{
-		self iPrintLn("^3" + a.name + " ^7is ready in " + left + " s");
+		self iPrintLn("^3" + a.name + " ^7is ready in " + format_time(left));
 		return;
 	}
 
 	if(!self do_active(a.id))
 		return;	// couldn't be used here (e.g. no room for the turret); no cooldown
 
-	// Turrets and wards: the cooldown depends on the tier, 4 / 5 / 8 min.
-	cooldown = a.cooldown;
-	if(a.id == "turret")
-		cooldown = self turret_tier().cooldown;
-	else if(a.id == "ward")
-		cooldown = self ward_tier().cooldown;
-	self.btd_cd[slot] = getTime() + cooldown * 1000;
+	self.btd_cd[a.id] = getTime() + a.cooldown * 1000;
 }
 
 // Returns false when the ability could not be used.
@@ -622,10 +721,18 @@ do_active(id)
 		return self vanish();
 	if(id == "mark")
 		return self mark_target();
-	if(id == "turret")
-		return self place_turret();
-	if(id == "ward")
-		return self place_ward();
+	if(id == "turret1")
+		return self place_turret(0);
+	if(id == "turret2")
+		return self place_turret(1);
+	if(id == "turret3")
+		return self place_turret(2);
+	if(id == "ward1")
+		return self place_ward(0);
+	if(id == "ward2")
+		return self place_ward(1);
+	if(id == "ward3")
+		return self place_ward(2);
 	if(id == "ammodrop")
 		return self drop_ammo();
 	if(id == "airstrike")
@@ -793,7 +900,7 @@ aim_point(range)
 // Engineer: turret and ammo drop
 //================================================================================================
 
-place_turret()
+place_turret(tier)
 {
 	// In front of the feet, on the ground, like a claymore.
 	forward = anglesToForward((0, self.angles[1], 0));
@@ -818,7 +925,7 @@ place_turret()
 	base = spawn("script_model", ground);
 	base.angles = (0, self.angles[1], 0);
 
-	t = self turret_tier();
+	t = level.btd_turret_tiers[tier];
 	base setModel(t.base_model);
 
 	gun = spawn("script_model", ground + (0, 0, t.height));
@@ -922,7 +1029,7 @@ turret_cleanup(owner)
 // Medic: healing ward
 //================================================================================================
 
-place_ward()
+place_ward(tier)
 {
 	forward = anglesToForward((0, self.angles[1], 0));
 	spot = self.origin + forward * 50;
@@ -936,7 +1043,7 @@ place_ward()
 	if(isDefined(self.btd_ward))
 		self.btd_ward notify("btd_ward_done");	// one ward per medic
 
-	t = self ward_tier();
+	t = level.btd_ward_tiers[tier];
 	ward = spawn("script_model", trace["position"]);
 	ward.angles = (0, self.angles[1], 0);
 	ward setModel(t.model);
