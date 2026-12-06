@@ -73,7 +73,7 @@ RESOURCE_DEFAULTS = {
     "cost_max_age": 300,
     "cost_min_r2": 0.5,
     # Zombies of a server when its request does not say (only used with the cost model).
-    "default_zombies": 40,
+    "default_zombies": 250,
 }
 
 

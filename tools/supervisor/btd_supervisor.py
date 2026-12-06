@@ -106,7 +106,7 @@ DEFAULTS = {
     # Match settings the safe zone may set: dvar -> [min, max] (whole numbers only).
     "allowed_settings": {
         "btd_zombiewaves": [5, 50],
-        "btd_maxzombies": [20, 50],
+        "btd_maxzombies": [0, 250],
         "btd_zombiehealth": [100, 2000],
         "btd_zomdmg": [1, 50],
         "btd_zomspeed": [1, 10],
@@ -290,8 +290,10 @@ class Supervisor:
         return max(1, min(slots, self.cfg["max_slots"]))
 
     def request_zombies(self, request):
-        """btd_maxzombies a request asks for, or None (server default)."""
+        """btd_maxzombies a request asks for, or None (server default; 0 = no cap, also None)."""
         value = to_int((request or {}).get("set_btd_maxzombies"), 0)
+        if value <= 0:
+            return None
         low, high = self.cfg["allowed_settings"].get("btd_maxzombies", [1, 1000])
         return value if low <= value <= high else None
 

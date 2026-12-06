@@ -54,7 +54,16 @@ precache()
 	level.multikill = createdvar("btd_multikill",1,0,1,"int");
 	level.painsounds = createdvar("btd_painsounds",75,0,100,"int");
 	level.deathsounds = createdvar("btd_deathsounds",75,0,100,"int");	
-	level.maxzombies = createdvar("btd_maxzombies",50,20,70,"int");
+	// No cap on zombies: a wave spawns all of its zombies. Only an engine safety limit stays.
+	// CoD4 has 1024 entities in total (64 player slots, the map's own entities, pickups, markers,
+	// boss projectiles) and every zombie is one script_model; when they run out the server
+	// crashes with "G_Spawn: no free entities". So at most level.zombie_safety_limit zombies are
+	// alive at once; the rest of the wave comes in as they die. btd_maxzombies 0 (default) means
+	// up to that limit, a number above 0 sets a lower cap.
+	level.zombie_safety_limit = 250;
+	level.maxzombies = createdvar("btd_maxzombies",0,0,level.zombie_safety_limit,"int");
+	if(level.maxzombies <= 0)
+		level.maxzombies = level.zombie_safety_limit;
 	level.markernum = createdvar("btd_numzomsmarker",6,1,1024,"int");
 	level.zombiehealth = createdvar("btd_zombiehealth",150,100,10000,"int");
 	level.zomwaves = createdvar("btd_zombiewaves",15,5,50,"int");

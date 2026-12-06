@@ -26,7 +26,6 @@ init()
 	add_setting("difficulty", "Difficulty",            "",                 "list", 0,   3,    1,   1);
 	add_setting("map",        "Map",                   "",                 "list", 0,   0,    1,   0);
 	add_setting("waves",      "Waves",                 "btd_zombiewaves",  "int",  5,   50,   5,   15);
-	add_setting("maxzombies", "Zombies at once",       "btd_maxzombies",   "int",  20,  50,   5,   40);
 	add_setting("health",     "Zombie health",         "btd_zombiehealth", "int",  100, 2000, 50,  150);
 	add_setting("damage",     "Zombie damage",         "btd_zomdmg",       "int",  1,   50,   1,   5);
 	add_setting("speed",      "Zombie speed",          "btd_zomspeed",     "int",  1,   10,   1,   8);
