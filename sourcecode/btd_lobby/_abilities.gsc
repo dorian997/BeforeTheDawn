@@ -42,7 +42,8 @@ setup()
 	add_turret(30, "btd_sentry2", custom, 23.0, 15.8, 11.2, 35, 40, 0.12, 1400, "Sentry Turret Mk II");
 	add_turret(70, "btd_sentry3", custom, 22.8, 25.0, 15.2, 55, 50, 0.09, 1600, "Heavy Sentry");
 	level.btd_crate_model = "com_bomb_objective";
-	precacheModel(level.btd_crate_model);
+	if(!btd_lobby\_common::is_lobby())
+		precacheModel(level.btd_crate_model);
 
 	// Medic healing wards, three Meshy models by Medic level (one piece each, nothing turns). They
 	// live in mod.ff like the custom weapons, so a server with btd_custom_weapons 0 (old mod.ff)
@@ -152,101 +153,12 @@ define_abilities()
 	add("shock", "stungren", "Stun Grenade", "active", 2, 40, 120, "Stuns zombies within 8 m of where you aim, 4 s");
 	add("shock", "storm", "Storm Field", "active", 2, 60, 200, "6 m field around you: 30 damage per second, 12 s");
 
-	// HUD labels: one literal per ability and key (precacheString needs literals); the line shows
-	// the key the ability is bound to.
+	// HUD labels: only one per key. Every precached string takes one of the 512 config strings of
+	// the map (G_FindConfigstringIndex overflow), so the line shows the key and the cooldown, and
+	// the ability bound to each key is printed at spawn and when the key is changed.
 	level.btd_ability_labels = [];
-	label("rally", 1, &"[5] Rally: ");
-	label("rally", 2, &"[6] Rally: ");
-	label("medkit", 1, &"[5] Medkit: ");
-	label("medkit", 2, &"[6] Medkit: ");
-	label("ward1", 1, &"[5] Healing Ward: ");
-	label("ward1", 2, &"[6] Healing Ward: ");
-	label("ward2", 1, &"[5] Healing Ward II: ");
-	label("ward2", 2, &"[6] Healing Ward II: ");
-	label("ward3", 1, &"[5] Healing Beacon: ");
-	label("ward3", 2, &"[6] Healing Beacon: ");
-	label("sprint", 1, &"[5] Sprint: ");
-	label("sprint", 2, &"[6] Sprint: ");
-	label("vanish", 1, &"[5] Vanish: ");
-	label("vanish", 2, &"[6] Vanish: ");
-	label("mark", 1, &"[5] Marked Target: ");
-	label("mark", 2, &"[6] Marked Target: ");
-	label("turret1", 1, &"[5] Sentry Turret: ");
-	label("turret1", 2, &"[6] Sentry Turret: ");
-	label("turret2", 1, &"[5] Sentry Turret II: ");
-	label("turret2", 2, &"[6] Sentry Turret II: ");
-	label("turret3", 1, &"[5] Heavy Sentry: ");
-	label("turret3", 2, &"[6] Heavy Sentry: ");
-	label("ammodrop", 1, &"[5] Ammo Drop: ");
-	label("ammodrop", 2, &"[6] Ammo Drop: ");
-	label("airstrike", 1, &"[5] Airstrike: ");
-	label("airstrike", 2, &"[6] Airstrike: ");
-	label("taunt", 1, &"[5] Taunt: ");
-	label("taunt", 2, &"[6] Taunt: ");
-	label("overdrive", 1, &"[5] Overdrive: ");
-	label("overdrive", 2, &"[6] Overdrive: ");
-	label("lightning", 1, &"[5] Shock Burst: ");
-	label("lightning", 2, &"[6] Shock Burst: ");
-	label("fragbarrage", 1, &"[5] Frag Barrage: ");
-	label("fragbarrage", 2, &"[6] Frag Barrage: ");
-	label("suppress", 1, &"[5] Suppressing Fire: ");
-	label("suppress", 2, &"[6] Suppressing Fire: ");
-	label("adrenaline", 1, &"[5] Adrenaline Rush: ");
-	label("adrenaline", 2, &"[6] Adrenaline Rush: ");
-	label("revivepulse", 1, &"[5] Revive Pulse: ");
-	label("revivepulse", 2, &"[6] Revive Pulse: ");
-	label("antidote", 1, &"[5] Antidote Aura: ");
-	label("antidote", 2, &"[6] Antidote Aura: ");
-	label("overheal", 1, &"[5] Overheal: ");
-	label("overheal", 2, &"[6] Overheal: ");
-	label("smokebomb", 1, &"[5] Smoke Bomb: ");
-	label("smokebomb", 2, &"[6] Smoke Bomb: ");
-	label("dash", 1, &"[5] Grappling Dash: ");
-	label("dash", 2, &"[6] Grappling Dash: ");
-	label("surge", 1, &"[5] Currency Surge: ");
-	label("surge", 2, &"[6] Currency Surge: ");
-	label("shadowstrike", 1, &"[5] Shadow Strike: ");
-	label("shadowstrike", 2, &"[6] Shadow Strike: ");
-	label("poison", 1, &"[5] Poison Blades: ");
-	label("poison", 2, &"[6] Poison Blades: ");
-	label("deathmark", 1, &"[5] Death Mark: ");
-	label("deathmark", 2, &"[6] Death Mark: ");
-	label("ghillie", 1, &"[5] Ghillie Cloak: ");
-	label("ghillie", 2, &"[6] Ghillie Cloak: ");
-	label("pierce", 1, &"[5] Piercing Round: ");
-	label("pierce", 2, &"[6] Piercing Round: ");
-	label("spotter", 1, &"[5] Spotter Drone: ");
-	label("spotter", 2, &"[6] Spotter Drone: ");
-	label("barricade", 1, &"[5] Barricade Wall: ");
-	label("barricade", 2, &"[6] Barricade Wall: ");
-	label("tesla", 1, &"[5] Tesla Coil: ");
-	label("tesla", 2, &"[6] Tesla Coil: ");
-	label("emp", 1, &"[5] EMP Pulse: ");
-	label("emp", 2, &"[6] EMP Pulse: ");
-	label("mine", 1, &"[5] Cluster Mine: ");
-	label("mine", 2, &"[6] Cluster Mine: ");
-	label("carpet", 1, &"[5] Carpet Bomb: ");
-	label("carpet", 2, &"[6] Carpet Bomb: ");
-	label("slam", 1, &"[5] Shockwave Slam: ");
-	label("slam", 2, &"[6] Shockwave Slam: ");
-	label("groundslam", 1, &"[5] Ground Slam: ");
-	label("groundslam", 2, &"[6] Ground Slam: ");
-	label("fortress", 1, &"[5] Fortress Mode: ");
-	label("fortress", 2, &"[6] Fortress Mode: ");
-	label("reflect", 1, &"[5] Reflect Shield: ");
-	label("reflect", 2, &"[6] Reflect Shield: ");
-	label("belt", 1, &"[5] Ammo Belt: ");
-	label("belt", 2, &"[6] Ammo Belt: ");
-	label("supzone", 1, &"[5] Suppression Zone: ");
-	label("supzone", 2, &"[6] Suppression Zone: ");
-	label("minigun", 1, &"[5] Minigun Burst: ");
-	label("minigun", 2, &"[6] Minigun Burst: ");
-	label("chain", 1, &"[5] Chain Lightning: ");
-	label("chain", 2, &"[6] Chain Lightning: ");
-	label("stungren", 1, &"[5] Stun Grenade: ");
-	label("stungren", 2, &"[6] Stun Grenade: ");
-	label("storm", 1, &"[5] Storm Field: ");
-	label("storm", 2, &"[6] Storm Field: ");
+	label("key", 1, &"[5] ");
+	label("key", 2, &"[6] ");
 }
 
 add_turret(unlock, model, custom, height, fwd, up, dmg, life, gap, range, name)
@@ -272,8 +184,11 @@ add_turret(unlock, model, custom, height, fwd, up, dmg, life, gap, range, name)
 	t.life = life;
 	t.gap = gap;
 	t.range = range;
-	precacheModel(t.base_model);
-	precacheModel(t.gun_model);
+	if(!btd_lobby\_common::is_lobby())	// abilities only work in matches: save config strings in the safe zone
+	{
+		precacheModel(t.base_model);
+		precacheModel(t.gun_model);
+	}
 	level.btd_turret_tiers[level.btd_turret_tiers.size] = t;
 }
 
@@ -288,7 +203,8 @@ add_ward(unlock, model, custom, radius, heal, life, name)
 	w.radius = radius;
 	w.heal = heal;
 	w.life = life;
-	precacheModel(w.model);
+	if(!btd_lobby\_common::is_lobby())
+		precacheModel(w.model);
 	level.btd_ward_tiers[level.btd_ward_tiers.size] = w;
 }
 
@@ -447,6 +363,21 @@ player_init()
 			self openMenu(game["menu_btd_ability"]);	// the menu binds 5 and 6, then closes
 		}
 		self thread on_spawn();
+		self thread announce_keys();
+	}
+}
+
+// The HUD shows only the key and the cooldown, so say what the keys do.
+announce_keys()
+{
+	self endon("disconnect");
+	self endon("death");
+	wait 2;
+	for(slot = 1; slot <= 2; slot++)
+	{
+		b = self bound(slot);
+		if(isDefined(b) && self has(b.id))
+			self iPrintLn("Key " + (slot + 4) + ": ^3" + b.name);
 	}
 }
 
@@ -737,16 +668,16 @@ hud_loop()
 		{
 			h = self.btd_ability_hud[slot];
 			a = self bound(slot);
-			if(!isDefined(a) || !self has(a.id) || self.sessionstate != "playing" || !isDefined(level.btd_ability_labels[a.id + slot]))
+			if(!isDefined(a) || !self has(a.id) || self.sessionstate != "playing" || !isDefined(level.btd_ability_labels["key" + slot]))
 			{
 				h.alpha = 0;
 				continue;
 			}
 
-			if(self.btd_ability_hud_id[slot] != a.id)
+			if(self.btd_ability_hud_id[slot] != "key")
 			{
-				self.btd_ability_hud_id[slot] = a.id;
-				h.label = level.btd_ability_labels[a.id + slot];
+				self.btd_ability_hud_id[slot] = "key";
+				h.label = level.btd_ability_labels["key" + slot];
 			}
 
 			left = self cd_left(a.id);
