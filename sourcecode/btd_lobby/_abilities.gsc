@@ -27,22 +27,30 @@ setup()
 	game["menu_btd_ability"] = "btd_ability";
 	precacheMenu(game["menu_btd_ability"]);
 
-	// Sentry gun from Meshy (custom_weapons, btd_sentry): barrel to +x, origin on the ground under the
-	// tripod, muzzle 26 in forward and 31 in up. It lives in mod.ff like the custom weapons, so a
-	// server with btd_custom_weapons 0 (old mod.ff) falls back to a SAW on an ammo crate.
-	level.btd_crate_model = "com_bomb_objective";
-	precacheModel(level.btd_crate_model);
+	// Sentry gun from Meshy (custom_weapons), in two models so only the gun turns:
+	//   btd_sentry_base  tripod, origin on the ground
+	//   btd_sentry_gun   gun, origin on the swivel 16.4 in above the ground, barrel to +x,
+	//                    muzzle 25.5 in forward and 14.3 in up from its origin
+	// They live in mod.ff like the custom weapons, so a server with btd_custom_weapons 0 (old
+	// mod.ff) falls back to a SAW on an ammo crate.
 	level.btd_turret_custom = (getDvar("btd_custom_weapons") != "0");
 	if(level.btd_turret_custom)
 	{
-		level.btd_turret_model = "btd_sentry";
-		level.btd_turret_muzzle = (26, 0, 31);
+		level.btd_turret_base_model = "btd_sentry_base";
+		level.btd_turret_model = "btd_sentry_gun";
+		level.btd_turret_height = 16.4;
+		level.btd_turret_muzzle = (25.5, 0, 14.3);
 	}
 	else
 	{
+		level.btd_turret_base_model = "com_bomb_objective";
 		level.btd_turret_model = "weapon_saw";
-		level.btd_turret_muzzle = (30, 0, 40);
+		level.btd_turret_height = 32;
+		level.btd_turret_muzzle = (30, 0, 8);
 	}
+	level.btd_crate_model = "com_bomb_objective";
+	precacheModel(level.btd_crate_model);
+	precacheModel(level.btd_turret_base_model);
 	precacheModel(level.btd_turret_model);
 
 	level.btd_fx_muzzle = loadfx("muzzleflashes/saw_flash_wv");
@@ -642,18 +650,13 @@ place_turret()
 	if(isDefined(self.btd_turret))
 		self.btd_turret notify("btd_turret_done");	// one turret per engineer
 
+	// The tripod stays where it is put; only the gun on top turns (turret_think).
 	ground = trace["position"];
-	base = undefined;
-	gun_origin = ground;
-	if(!level.btd_turret_custom)
-	{
-		base = spawn("script_model", ground);	// fallback: SAW on an ammo crate
-		base.angles = (0, self.angles[1], 0);
-		base setModel(level.btd_crate_model);
-		gun_origin = ground + (0, 0, 32);
-	}
+	base = spawn("script_model", ground);
+	base.angles = (0, self.angles[1], 0);
+	base setModel(level.btd_turret_base_model);
 
-	gun = spawn("script_model", gun_origin);
+	gun = spawn("script_model", ground + (0, 0, level.btd_turret_height));
 	gun.angles = (0, self.angles[1], 0);
 	gun setModel(level.btd_turret_model);
 	gun.base = base;
@@ -698,7 +701,7 @@ turret_think(owner, dmg)
 			return;
 		}
 
-		eye = self.origin + (0, 0, level.btd_turret_muzzle[2]);
+		eye = self.origin + (0, 0, level.btd_turret_muzzle[2]);	// self is the gun, on the swivel
 		if(!isDefined(target) || !isDefined(target.health) || target.health <= 0 || distance(target.origin, eye) > 1200
 			|| !sightTracePassed(eye, target.origin + (0, 0, 40), false, target))
 		{
@@ -720,9 +723,14 @@ turret_think(owner, dmg)
 			continue;
 
 		dir = vectorNormalize(target.origin + (0, 0, 40) - eye);
-		yaw = vectorToAngles(dir)[1];
-		self rotateTo((0, yaw, 0), 0.1);	// turn only, the tripod stays level
-		playFx(level.btd_fx_muzzle, eye + anglesToForward((0, yaw, 0)) * level.btd_turret_muzzle[0], dir);
+		aim = vectorToAngles(dir);
+		pitch = clamp_angle(aim[0]);
+		if(pitch > 25)
+			pitch = 25;
+		if(pitch < -25)
+			pitch = -25;
+		self rotateTo((pitch, aim[1], 0), 0.1);	// only the gun turns, the tripod stays
+		playFx(level.btd_fx_muzzle, eye + anglesToForward((0, aim[1], 0)) * level.btd_turret_muzzle[0], dir);
 		shots++;
 		if(shots % 2 == 0)
 			self playSound("weap_m249saw_fire_npc");
@@ -979,4 +987,13 @@ target_weight()
 	if(self has("shadow"))
 		return 3;
 	return 1;
+}
+
+clamp_angle(a)
+{
+	while(a > 180)
+		a -= 360;
+	while(a < -180)
+		a += 360;
+	return a;
 }

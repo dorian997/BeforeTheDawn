@@ -64,9 +64,15 @@
 		"normalMap" "texture_assets\\btd_weapons\\btd_nukelauncher_nml.tga"
 		"surfaceType" "metal"
 	}
-	"btd_sentry" ( "xmodel.gdf" )
+	"btd_sentry_base" ( "xmodel.gdf" )
 	{
-		"filename" "btd_weapons\\btd_sentry.xmodel_export"
+		"filename" "btd_weapons\\btd_sentry_base.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"btd_sentry_gun" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\btd_sentry_gun.xmodel_export"
 		"type" "rigid"
 		"collisionLOD" "High"
 	}
