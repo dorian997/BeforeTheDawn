@@ -161,6 +161,8 @@ define_abilities()
 	level.btd_ability_labels = [];
 	label("key", 1, &"[5] ");
 	label("key", 2, &"[6] ");
+	label("turret", 0, &"Turret: ");
+	label("ward", 0, &"Ward: ");
 }
 
 add_turret(unlock, model, custom, height, fwd, up, dmg, life, gap, range, name)
@@ -660,6 +662,54 @@ create_hud()
 		self.btd_ability_hud[slot] = h;
 		self.btd_ability_hud_id[slot] = "";
 	}
+
+	// Timers of the turret and the ward: how long they stay.
+	self.btd_timer_hud = [];
+	for(n = 0; n < 2; n++)
+	{
+		h = newClientHudElem(self);
+		h.x = 40;
+		h.y = 438 + 18 * n;
+		h.alignX = "left";
+		h.alignY = "middle";
+		h.horzAlign = "left";
+		h.vertAlign = "top";
+		h.fontscale = 1.4;
+		h.archived = false;
+		h.alpha = 0;
+		h.color = (1, 0.9, 0.4);
+		if(n == 0)
+			h.label = level.btd_ability_labels["turret0"];
+		else
+			h.label = level.btd_ability_labels["ward0"];
+		self.btd_timer_hud[n] = h;
+	}
+}
+
+// Seconds left on the player's own turret (n 0) or on the ward that helps them: their own or one
+// they stand in (n 1). 0 = nothing to show.
+timer_left(n)
+{
+	now = getTime();
+	ent = undefined;
+	if(n == 0)
+		ent = self.btd_turret;
+	else
+	{
+		ent = self.btd_ward;
+		if(!isDefined(ent) && isDefined(level.btd_wards))
+		{
+			for(i = 0; i < level.btd_wards.size; i++)
+			{
+				w = level.btd_wards[i];
+				if(isDefined(w) && isDefined(w.end_time) && distance(w.origin, self.origin) < w.radius)
+					ent = w;
+			}
+		}
+	}
+	if(!isDefined(ent) || !isDefined(ent.end_time) || ent.end_time <= now)
+		return 0;
+	return int((ent.end_time - now + 999) / 1000);
 }
 
 hud_loop()
@@ -696,6 +746,18 @@ hud_loop()
 				h setText(&"READY");
 			}
 			h.alpha = 1;
+		}
+
+		for(n = 0; n < 2; n++)
+		{
+			left = self timer_left(n);
+			if(left > 0 && self.sessionstate == "playing")
+			{
+				self.btd_timer_hud[n] setValue(left);
+				self.btd_timer_hud[n].alpha = 1;
+			}
+			else
+				self.btd_timer_hud[n].alpha = 0;
 		}
 		wait 0.5;
 	}
@@ -1046,6 +1108,7 @@ place_turret(tier)
 		dmg = int(dmg * 1.5);
 	}
 
+	gun.end_time = getTime() + life * 1000;	// the HUD timer
 	gun thread turret_think(self, dmg, t);
 	gun thread turret_lifetime(life);
 	self playLocalSound("mouse_click");
@@ -1151,6 +1214,11 @@ place_ward(tier)
 	ward.angles = (0, self.angles[1], 0);
 	ward setModel(t.model);
 	self.btd_ward = ward;
+	ward.end_time = getTime() + t.life * 1000;	// the HUD timer
+	ward.radius = t.radius;
+	if(!isDefined(level.btd_wards))
+		level.btd_wards = [];
+	level.btd_wards[level.btd_wards.size] = ward;
 	ward thread ward_think(self, t);
 	self playLocalSound("mouse_click");
 	self iPrintLn("^2" + t.name + " placed ^7for " + t.life + " s, heals " + t.heal + " health per second within " + int(t.radius / 40) + " m");
