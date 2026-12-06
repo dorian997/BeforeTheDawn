@@ -729,7 +729,9 @@ turret_think(owner, dmg)
 			pitch = 25;
 		if(pitch < -25)
 			pitch = -25;
-		self rotateTo((pitch, aim[1], 0), 0.1);	// only the gun turns, the tripod stays
+		// Full 360: take the short way from the current yaw (rotateTo would spin 350 -> 10 the long way).
+		yaw = self.angles[1] + clamp_angle(aim[1] - self.angles[1]);
+		self rotateTo((pitch, yaw, 0), 0.1);	// only the gun turns, the tripod stays
 		playFx(level.btd_fx_muzzle, eye + anglesToForward((0, aim[1], 0)) * level.btd_turret_muzzle[0], dir);
 		shots++;
 		if(shots % 2 == 0)
