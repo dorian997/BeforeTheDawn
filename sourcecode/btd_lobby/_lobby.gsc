@@ -52,11 +52,14 @@ define_upgrades()
 	level.btd_upgrades = [];
 	add_upgrade("armor", "Armor", 5, 400);	// +10 max health per level (6,000 for all 5)
 	add_upgrade("cash", "Bounty", 5, 500);	// +10% currency per kill per level (7,500 for all 5)
+	add_upgrade("slot2", "Second Primary Slot", 1, 15000);	// carry 2 main weapons, from level 70
+	level.btd_upgrades[2].unlock = 70;
 }
 
 add_upgrade(id, name, maxlevel, cost)
 {
 	u = spawnStruct();
+	u.unlock = 0;
 	u.id = id;
 	u.name = name;
 	u.maxlevel = maxlevel;
@@ -86,6 +89,12 @@ buy_upgrade(id)
 		return;
 	}
 
+	if(self btd_lobby\_progress::get_level() < u.unlock)
+	{
+		self iPrintLnBold("^1" + u.name + " ^7unlocks at level ^3" + u.unlock);
+		return;
+	}
+
 	current = self get_int("upg_" + id);
 	if(current >= u.maxlevel)
 	{
@@ -110,7 +119,10 @@ buy_upgrade(id)
 		return;
 	}
 
-	self iPrintLnBold("^2" + u.name + " upgraded to level " + (current + 1) + ".");
+	if(u.maxlevel == 1)
+		self iPrintLnBold("^2" + u.name + " bought: ^7you can carry two main weapons.");
+	else
+		self iPrintLnBold("^2" + u.name + " upgraded to level " + (current + 1) + ".");
 	self update_upgrade_dvars();
 }
 
@@ -121,8 +133,14 @@ update_upgrade_dvars()
 	{
 		u = level.btd_upgrades[i];
 		lvl = self get_int("upg_" + u.id);
-		if(lvl >= u.maxlevel)
+		if(u.maxlevel == 1 && lvl >= 1)
+			text = u.name + ": bought";
+		else if(lvl >= u.maxlevel)
 			text = u.name + ": level " + lvl + " (max)";
+		else if(self btd_lobby\_progress::get_level() < u.unlock)
+			text = u.name + ": unlocks at level " + u.unlock;
+		else if(u.maxlevel == 1)
+			text = u.name + ": costs " + btd_lobby\_progress::format_currency(self btd_lobby\_abilities::upgrade_price(u.cost));
 		else
 			text = u.name + ": level " + lvl + ", next costs " + btd_lobby\_progress::format_currency(self btd_lobby\_abilities::upgrade_price(u.cost * (lvl + 1)));
 		self setClientDvar("ui_btd_upg" + i, text);

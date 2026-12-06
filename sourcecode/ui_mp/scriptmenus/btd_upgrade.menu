@@ -73,12 +73,14 @@
 		BTD_TEXT_LINE( 30, "Currency: " + dvarString( "ui_btd_currency" ) )
 		BTD_TEXT_LINE( 55, dvarString( "ui_btd_upg0" ) )
 		BTD_TEXT_LINE( 75, dvarString( "ui_btd_upg1" ) )
+		BTD_TEXT_LINE( 95, dvarString( "ui_btd_upg2" ) )
 
 		CHOICE_BUTTON( 1, "^1[^7Upgrade Armor^1]", scriptMenuResponse "armor"; )
 		CHOICE_BUTTON( 2, "^1[^7Upgrade Bounty^1]", scriptMenuResponse "cash"; )
-		CHOICE_BUTTON( 3, "^1[^7My Weapons^1]", scriptMenuResponse "weapons"; )
-		CHOICE_BUTTON( 4, "^5[^7Class^5]", scriptMenuResponse "class"; )
+		CHOICE_BUTTON( 3, "^1[^7Second Primary Slot^1]", scriptMenuResponse "slot2"; )
+		CHOICE_BUTTON( 4, "^1[^7My Weapons^1]", scriptMenuResponse "weapons"; )
+		CHOICE_BUTTON( 5, "^5[^7Class^5]", scriptMenuResponse "class"; )
 
-		CHOICE_BUTTON( 5, "^1[^7Exit Menu^1]", close self; )
+		CHOICE_BUTTON( 6, "^1[^7Exit Menu^1]", close self; )
 	}
 }

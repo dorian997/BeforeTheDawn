@@ -259,7 +259,7 @@ buy_slot(slot)
 
 	// Unlock (and in the safe zone equip) the weapon in the same save as the payment, and roll
 	// that back if the save fails, so nobody pays for something that wasn't saved.
-	key = loadout_key(w);
+	key = self loadout_key(w);
 	old = self btd_lobby\_common::get_str(key);
 	old_owned = self btd_lobby\_common::get_str("owned");
 	self mark_owned(w);
@@ -276,12 +276,7 @@ buy_slot(slot)
 	}
 
 	// Drop whatever is in the same slot (pistol or main weapon) so players carry one of each.
-	weapons = self getWeaponsList();
-	for(i = 0; i < weapons.size; i++)
-	{
-		if(is_slot_weapon(weapons[i], w.category))
-			self takeWeapon(weapons[i]);
-	}
+	self drop_for(w);
 
 	self giveWeapon(w.weapon);
 	self giveMaxAmmo(w.weapon);
@@ -299,11 +294,67 @@ buy_slot(slot)
 	self setClientDvar("ui_btd_shop_info", self shop_info(self btd_lobby\_progress::get_level()));
 }
 
+// Which saved slot a weapon goes to. With the Second Primary Slot upgrade there are two main slots:
+// a weapon already saved stays where it is, else the empty one, else the one the player holds now.
 loadout_key(w)
 {
 	if(w.category == "pistol")
 		return "ld_pistol";
+	if(!self has_slot2())
+		return "ld_main";
+	if(self btd_lobby\_common::get_str("ld_main") == w.weapon)
+		return "ld_main";
+	if(self btd_lobby\_common::get_str("ld_main2") == w.weapon)
+		return "ld_main2";
+	if(self btd_lobby\_common::get_str("ld_main") == "")
+		return "ld_main";
+	if(self btd_lobby\_common::get_str("ld_main2") == "")
+		return "ld_main2";
+	if(self getCurrentWeapon() == self btd_lobby\_common::get_str("ld_main2"))
+		return "ld_main2";
 	return "ld_main";
+}
+
+// The Second Primary Slot upgrade (btd_lobby\_lobby.gsc, level 70, 15,000): carry two main weapons.
+has_slot2()
+{
+	if(!self btd_lobby\_progress::has_levels())
+		return false;
+	return (self btd_lobby\_common::get_int("upg_slot2") >= 1);
+}
+
+// Takes what the weapon about to be given replaces: the same slot, which for main weapons with the
+// second slot is only needed once two are held (the one in hand goes, else the first).
+drop_for(w)
+{
+	weapons = self getWeaponsList();
+	if(w.category == "pistol" || !self has_slot2())
+	{
+		for(i = 0; i < weapons.size; i++)
+		{
+			if(is_slot_weapon(weapons[i], w.category))
+				self takeWeapon(weapons[i]);
+		}
+		return;
+	}
+
+	mains = [];
+	for(i = 0; i < weapons.size; i++)
+	{
+		o = find_weapon(weapons[i]);
+		if(isDefined(o) && o.category != "pistol" && weapons[i] != w.weapon)
+			mains[mains.size] = weapons[i];
+	}
+	if(mains.size < 2)
+		return;
+	victim = mains[0];
+	cur = self getCurrentWeapon();
+	for(i = 0; i < mains.size; i++)
+	{
+		if(mains[i] == cur)
+			victim = cur;
+	}
+	self takeWeapon(victim);
 }
 
 // In memory only: adds the weapon to "owned" and, in the safe zone, equips it. The caller saves.
@@ -321,7 +372,7 @@ mark_owned(w)
 			self btd_lobby\_common::set_value("owned", old_owned + "," + w.weapon);
 	}
 	if(btd_lobby\_common::is_lobby())
-		self btd_lobby\_common::set_value(loadout_key(w), w.weapon);
+		self btd_lobby\_common::set_value(self loadout_key(w), w.weapon);
 }
 
 // True if an owned weapon sits in the same slot as a weapon of the given category.
@@ -354,7 +405,7 @@ save_loadout(w)
 	if(!btd_lobby\_common::is_lobby() || !isDefined(self.btd_persist) || !self.btd_persist)
 		return;
 
-	key = loadout_key(w);
+	key = self loadout_key(w);
 	old = self btd_lobby\_common::get_str(key);
 	self btd_lobby\_common::set_value(key, w.weapon);
 	if(!self btd_lobby\_common::save_player())
@@ -376,7 +427,7 @@ is_owned(weapon)
 {
 	if(!self btd_lobby\_progress::has_levels())
 		return false;
-	if(weapon == self btd_lobby\_common::get_str("ld_main") || weapon == self btd_lobby\_common::get_str("ld_pistol"))
+	if(weapon == self btd_lobby\_common::get_str("ld_main") || weapon == self btd_lobby\_common::get_str("ld_pistol") || weapon == self btd_lobby\_common::get_str("ld_main2"))
 		return true;
 	list = strTok(self btd_lobby\_common::get_str("owned"), ",");
 	for(i = 0; i < list.size; i++)
@@ -393,7 +444,7 @@ is_equipped(w)
 		return false;
 	if(w.category == "pistol")
 		return (self btd_lobby\_common::get_str("ld_pistol") == w.weapon);
-	return (self btd_lobby\_common::get_str("ld_main") == w.weapon);
+	return (self btd_lobby\_common::get_str("ld_main") == w.weapon || self btd_lobby\_common::get_str("ld_main2") == w.weapon);
 }
 
 // Upgrade bench, "My weapons": the shop item list with only the unlocked weapons.
@@ -485,9 +536,16 @@ give_saved_loadout()
 		pistol = undefined;
 	if(isDefined(main) && !self btd_lobby\_classes::can_use(main))
 		main = undefined;
+	main2 = undefined;
+	if(self has_slot2() && !(isDefined(level.pistolonly) && level.pistolonly == 1))
+		main2 = find_weapon(self btd_lobby\_common::get_str("ld_main2"));
+	if(isDefined(main2) && !self btd_lobby\_classes::can_use(main2))
+		main2 = undefined;
 
 	if(isDefined(pistol) && lvl >= pistol.unlock)
 		self give_owned(pistol);
+	if(isDefined(main2) && lvl >= main2.unlock)
+		self give_owned(main2);
 	if(isDefined(main) && lvl >= main.unlock)
 	{
 		self give_owned(main);
@@ -507,12 +565,7 @@ give_owned(w)
 		return;
 	}
 
-	weapons = self getWeaponsList();
-	for(i = 0; i < weapons.size; i++)
-	{
-		if(is_slot_weapon(weapons[i], w.category))
-			self takeWeapon(weapons[i]);
-	}
+	self drop_for(w);
 
 	self giveWeapon(w.weapon);
 	self giveMaxAmmo(w.weapon);
