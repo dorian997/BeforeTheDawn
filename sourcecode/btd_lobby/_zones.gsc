@@ -13,6 +13,8 @@
 //   members/<zone>.txt  written by every zone every 2 s: its players that are in a lobby on
 //                       another zone (owner zone, lobby id, player key, name)
 //   index.txt           written by the supervisor: zones=z28960,z28950 (GSC can't list folders)
+//   return.txt          written by the supervisor: where players go back to after a match (free
+//                       slots per zone), read by the game servers, see _common::lobby_return_address
 //
 //   The owner counts remote members towards the slots (first come, first served) and lists the
 //   accepted ones. At launch it reserves game server slots for them; their own zone sees the
@@ -21,6 +23,8 @@
 //
 // Dvars:
 //   btd_zone_name      name shown in other zones' lobby lists (default: sv_hostname)
+//   btd_zone_auto      1 on a zone the supervisor started by itself (set by the supervisor, see
+//                      tools/supervisor/btd_zonescale.py); it may stop it again when it is empty
 //================================================================================================
 
 #include btd_lobby\_common;
@@ -96,6 +100,8 @@ publish_zone()
 	data["updated"] = "" + getRealTime();
 	data["name"] = level.btd_zone_name;
 	data["players"] = "" + level.players.size;
+	data["maxclients"] = getdvar("sv_maxclients");	// the supervisor adds up the free slots of all zones
+	data["auto"] = getdvar("btd_zone_auto");		// 1 = started (and stopped) by the supervisor
 
 	n = 0;
 	for(i = 0; i < level.btd_lobbies.size; i++)

@@ -64,6 +64,7 @@ import time
 import btd_affinity
 import btd_maps
 import btd_resources
+import btd_zonescale
 
 DEFAULTS = {
     # Folder that holds requests/, assign/ and servers/. Must be the same folder the
@@ -139,6 +140,10 @@ DEFAULTS = {
     # Custom maps from GameBanana (map browser in the safe zone), see btd_maps.py for all keys.
     # {"enabled": false} turns it off.
     "maps": {},
+    # Automatic safe zone (lobby) servers: start extra zones before the players of the running
+    # matches come back and fill the existing ones, stop them again when empty. Off by default,
+    # see btd_zonescale.py for all keys. {"enabled": true} turns it on.
+    "safezone": {},
 }
 
 
@@ -223,6 +228,8 @@ class Supervisor:
         for d in (self.requests_dir, self.assign_dir, self.servers_dir, self.zones_dir,
                   os.path.join(self.zones_dir, "members")):
             os.makedirs(d, exist_ok=True)
+
+        self.zonescale = btd_zonescale.ZoneScaler(self, self.cfg["safezone"], popen=popen, clock=clock)
 
         self.maps = None
         if self.cfg["maps"].get("enabled", True):
@@ -591,6 +598,7 @@ class Supervisor:
 
         self.write_running()
         self.write_zones()
+        self.zonescale.tick()
         self.write_capacity()
 
         if self.maps:
@@ -643,6 +651,7 @@ class Supervisor:
     def shutdown(self):
         for server in list(self.servers.values()):
             self.stop_server(server, "supervisor shutting down")
+        self.zonescale.shutdown()
         self.write_running()
 
     def run(self):

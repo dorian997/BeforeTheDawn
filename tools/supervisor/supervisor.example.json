@@ -142,7 +142,9 @@
   "cpu_affinity": {
     "mode": "off",
     "cores": [],
-    "reserve": [0],
+    "reserve": [
+      0
+    ],
     "core_reserve_pct": 10
   },
   "console": {
@@ -157,5 +159,22 @@
         "port": 28960
       }
     ]
+  },
+  "safezone": {
+    "enabled": false,
+    "port_first": 28950,
+    "port_last": 28959,
+    "max_zones": 4,
+    "min_zones": 1,
+    "slots": 40,
+    "min_free": 8,
+    "hysteresis": 16,
+    "idle_timeout": 600,
+    "start_interval": 15,
+    "drain_time": 15,
+    "return_pct": 100,
+    "map": "mp_sbase",
+    "cfg": "server_lobby.cfg",
+    "name_prefix": "BTD Safe Zone "
   }
 }
