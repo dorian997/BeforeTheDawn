@@ -77,7 +77,8 @@
 		CHOICE_BUTTON( 1, "^1[^7Upgrade Armor^1]", scriptMenuResponse "armor"; )
 		CHOICE_BUTTON( 2, "^1[^7Upgrade Bounty^1]", scriptMenuResponse "cash"; )
 		CHOICE_BUTTON( 3, "^1[^7My Weapons^1]", scriptMenuResponse "weapons"; )
+		CHOICE_BUTTON( 4, "^5[^7Profession^5]", scriptMenuResponse "class"; )
 
-		CHOICE_BUTTON( 4, "^1[^7Exit Menu^1]", close self; )
+		CHOICE_BUTTON( 5, "^1[^7Exit Menu^1]", close self; )
 	}
 }

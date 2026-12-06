@@ -8,6 +8,10 @@
 //              (Tommy Gun, Plasma Rifle, Flamethrower, Laser Rifle, Nuke Launcher) need their models
 //              in mod.ff, see custom_weapons/README.md. They are sold unless btd_custom_weapons is 0; set it to 0
 //              on a server whose mod.ff lacks them, because precaching a missing weapon crashes it.
+//              Profession weapons (add_class) can only be bought and used by that profession, see
+//              btd_lobby\_classes.gsc. They are stock or existing custom weapons moved out of the
+//              open shop on purpose: CoD4 loads at most 128 weapon files, so new weapon files are
+//              not free.
 //================================================================================================
 
 build()
@@ -18,11 +22,11 @@ build()
 	add("beretta_mp", "Beretta M9", "pistol", 200, 1);
 	add("usp_mp", "USP .45", "pistol", 200, 1);
 	add("colt45_mp", "M1911 .45", "pistol", 250, 2);
-	add("beretta_silencer_mp", "Beretta M9 Silenced", "pistol", 350, 6);
+	add_class("beretta_silencer_mp", "Beretta M9 Silenced", "pistol", 350, 6, "medic");
 	add("usp_silencer_mp", "USP .45 Silenced", "pistol", 500, 11);
 	add("deserteagle_mp", "Desert Eagle", "pistol", 650, 18);
 	add("colt45_silencer_mp", "M1911 .45 Silenced", "pistol", 850, 26);
-	add("deserteaglegold_mp", "Gold Desert Eagle", "pistol", 2700, 100);
+	add_class("deserteaglegold_mp", "Gold Desert Eagle", "pistol", 2700, 100, "tank");
 
 	// smg
 	add("mp5_mp", "MP5", "smg", 500, 1);
@@ -30,10 +34,10 @@ build()
 	add("uzi_mp", "Mini-Uzi", "smg", 600, 5);
 	add("mp5_reflex_mp", "MP5 Red Dot", "smg", 700, 7);
 	add("ak74u_mp", "AK-74u", "smg", 700, 8);
-	add("skorpion_reflex_mp", "Skorpion Red Dot", "smg", 800, 12);
+	add_class("skorpion_reflex_mp", "Skorpion Red Dot", "smg", 800, 12, "scout");
 	add("uzi_reflex_mp", "Mini-Uzi Red Dot", "smg", 850, 14);
 	add("p90_mp", "P90", "smg", 900, 17);
-	add("mp5_silencer_mp", "MP5 Silenced", "smg", 1050, 22);
+	add_class("mp5_silencer_mp", "MP5 Silenced", "smg", 1050, 22, "medic");
 	add("ak74u_reflex_mp", "AK-74u Red Dot", "smg", 1100, 25);
 	add("skorpion_silencer_mp", "Skorpion Silenced", "smg", 1300, 31);
 	add("uzi_silencer_mp", "Mini-Uzi Silenced", "smg", 1350, 34);
@@ -42,10 +46,10 @@ build()
 	add("ak74u_silencer_mp", "AK-74u Silenced", "smg", 1600, 44);
 	add("skorpion_acog_mp", "Skorpion ACOG", "smg", 1700, 47);
 	add("uzi_acog_mp", "Mini-Uzi ACOG", "smg", 1800, 53);
-	add("p90_silencer_mp", "P90 Silenced", "smg", 1900, 56);
-	add("ak74u_acog_mp", "AK-74u ACOG", "smg", 2000, 61);
+	add_class("p90_silencer_mp", "P90 Silenced", "smg", 1900, 56, "medic");
+	add_class("ak74u_acog_mp", "AK-74u ACOG", "smg", 2000, 61, "scout");
 	add("p90_acog_mp", "P90 ACOG", "smg", 2200, 67);
-	add_custom("tommygun_mp", "Tommy Gun", "smg", 2600, 70);
+	add_custom_class("tommygun_mp", "Tommy Gun", "smg", 2600, 70, "scout");
 
 	// assault
 	add("m16_mp", "M16A4", "assault", 1000, 9);
@@ -54,7 +58,7 @@ build()
 	add("ak47_mp", "AK-47", "assault", 1300, 21);
 	add("m16_reflex_mp", "M16A4 Red Dot", "assault", 1400, 23);
 	add("g3_mp", "G3", "assault", 1500, 27);
-	add("m4_reflex_mp", "M4 Carbine Red Dot", "assault", 1500, 29);
+	add_class("m4_reflex_mp", "M4 Carbine Red Dot", "assault", 1500, 29, "scout");
 	add("g36c_mp", "G36C", "assault", 1600, 32);
 	add("ak47_reflex_mp", "AK-47 Red Dot", "assault", 1700, 35);
 	add("m14_mp", "M14", "assault", 1700, 37);
@@ -86,36 +90,36 @@ build()
 	add("m1014_mp", "M1014", "shotgun", 600, 4);
 	add("winchester1200_reflex_mp", "W1200 Red Dot", "shotgun", 750, 10);
 	add("m1014_reflex_mp", "M1014 Red Dot", "shotgun", 1000, 19);
-	add("winchester1200_grip_mp", "W1200 Grip", "shotgun", 1200, 28);
-	add("m1014_grip_mp", "M1014 Grip", "shotgun", 1450, 38);
+	add_class("winchester1200_grip_mp", "W1200 Grip", "shotgun", 1200, 28, "tank");
+	add_class("m1014_grip_mp", "M1014 Grip", "shotgun", 1450, 38, "tank");
 
 	// lmg
 	add("saw_mp", "M249 SAW", "lmg", 1700, 20);
 	add("rpd_mp", "RPD", "lmg", 1950, 30);
 	add("saw_reflex_mp", "M249 SAW Red Dot", "lmg", 2200, 39);
-	add("m60e4_mp", "M60E4", "lmg", 2300, 45);
+	add_class("m60e4_mp", "M60E4", "lmg", 2300, 45, "gunner");
 	add("rpd_reflex_mp", "RPD Red Dot", "lmg", 2400, 49);
 	add("saw_grip_mp", "M249 SAW Grip", "lmg", 2600, 55);
 	add("m60e4_reflex_mp", "M60E4 Red Dot", "lmg", 2700, 60);
 	add("rpd_grip_mp", "RPD Grip", "lmg", 2800, 63);
-	add("saw_acog_mp", "M249 SAW ACOG", "lmg", 2900, 68);
-	add("m60e4_grip_mp", "M60E4 Grip", "lmg", 3000, 71);
-	add("rpd_acog_mp", "RPD ACOG", "lmg", 3100, 76);
-	add("m60e4_acog_mp", "M60E4 ACOG", "lmg", 3200, 79);
+	add_class("saw_acog_mp", "M249 SAW ACOG", "lmg", 2900, 68, "gunner");
+	add_class("m60e4_grip_mp", "M60E4 Grip", "lmg", 3000, 71, "gunner");
+	add_class("rpd_acog_mp", "RPD ACOG", "lmg", 3100, 76, "gunner");
+	add_class("m60e4_acog_mp", "M60E4 ACOG", "lmg", 3200, 79, "gunner");
 	add_custom("flamethrower_mp", "Steampunk Flamethrower", "lmg", 3400, 87);
 
 	// sniper
 	add("m40a3_mp", "M40A3", "sniper", 1400, 15);
 	add("remington700_mp", "R700", "sniper", 1600, 24);
 	add("m21_mp", "M21", "sniper", 1800, 33);
-	add("dragunov_mp", "Dragunov", "sniper", 2050, 42);
+	add_class("dragunov_mp", "Dragunov", "sniper", 2050, 42, "sniper");
 	add("m40a3_acog_mp", "M40A3 ACOG", "sniper", 2250, 50);
 	add("remington700_acog_mp", "R700 ACOG", "sniper", 2450, 58);
-	add("m21_acog_mp", "M21 ACOG", "sniper", 2600, 65);
+	add_class("m21_acog_mp", "M21 ACOG", "sniper", 2600, 65, "sniper");
 	add("dragunov_acog_mp", "Dragunov ACOG", "sniper", 2900, 75);
-	add("barrett_mp", "Barrett .50cal", "sniper", 3000, 80);
-	add("barrett_acog_mp", "Barrett .50cal ACOG", "sniper", 3400, 95);
-	add_custom("laserrifle_mp", "Steampunk Laser Rifle", "sniper", 3600, 90);
+	add_class("barrett_mp", "Barrett .50cal", "sniper", 3000, 80, "sniper");
+	add_class("barrett_acog_mp", "Barrett .50cal ACOG", "sniper", 3400, 95, "sniper");
+	add_custom_class("laserrifle_mp", "Steampunk Laser Rifle", "sniper", 3600, 90, "sniper");
 
 	// launcher
 	add("rpg_mp", "RPG-7", "launcher", 3300, 51);
@@ -126,12 +130,23 @@ build()
 // Custom weapons whose models live in mod.ff. On unless btd_custom_weapons is 0.
 add_custom(weapon, name, category, price, unlock_level)
 {
+	add_custom_class(weapon, name, category, price, unlock_level, "");
+}
+
+add_custom_class(weapon, name, category, price, unlock_level, class_id)
+{
 	if(getDvar("btd_custom_weapons") == "0")
 		return;
-	add(weapon, name, category, price, unlock_level);
+	add_class(weapon, name, category, price, unlock_level, class_id);
 }
 
 add(weapon, name, category, price, unlock_level)
+{
+	add_class(weapon, name, category, price, unlock_level, "");
+}
+
+// class_id: profession id from btd_lobby\_classes.gsc, or "" for a weapon everyone can buy.
+add_class(weapon, name, category, price, unlock_level, class_id)
 {
 	w = spawnStruct();
 	w.weapon = weapon;
@@ -139,5 +154,6 @@ add(weapon, name, category, price, unlock_level)
 	w.category = category;
 	w.price = price;
 	w.unlock = unlock_level;
+	w.class = class_id;
 	level.btd_weapons[level.btd_weapons.size] = w;
 }

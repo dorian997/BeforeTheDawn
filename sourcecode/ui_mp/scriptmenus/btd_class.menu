@@ -1,0 +1,89 @@
+// Safe zone profession picker (upgrade bench, "Profession"). Same layout as btd_shop_items.menu.
+// Text comes from client dvars set by btd_lobby\_classes.gsc: ui_btd_class0..8, ui_btd_class_info,
+// ui_btd_class_desc. Buttons send "class<n>".
+#include "ui/menudef.h"
+#include "ui_mp/common_macro.inc"
+
+#define CHOICE_SIZE_X			100
+#define CHOICE_SIZE_Y			20
+
+#define CHOICE_X_START			30
+#define CHOICE_Y_START			70
+
+#include "ui_mp/menustyle.inc"
+#include "ui_mp/choices_setup_teams.menu"
+
+#define BTD_TEXT_LINE( y, textexp ) \
+		itemDef \
+		{ \
+			style WINDOW_STYLE_EMPTY \
+			textscale TEXTSIZE_SMALL \
+			rect 10 y 280 20 0 0 \
+			textalign ITEM_ALIGN_LEFT \
+			textfont UI_FONT_NORMAL \
+			forecolor 1 1 1 1 \
+			exp text( textexp ); \
+			visible 1 \
+			decoration \
+		}
+
+{
+	menuDef
+	{
+		onEsc
+		{
+			close self;
+		}
+		name "btd_class"
+		visible 0
+		fullscreen 0
+		rect 0 40 300 340 0 0
+		focusColor COLOR_FOCUSED
+		style WINDOW_STYLE_FILLED
+		border 1
+		popup
+
+		itemDef
+		{
+			name window
+			rect 0 -20 300 440 0 0
+			style WINDOW_STYLE_FILLED
+			border 1
+			bordercolor .1 .1 .1 .1
+			forecolor 1 1 1 1
+			backcolor 0 0 0 .5
+			visible 1
+			decoration
+		}
+
+		itemDef
+		{
+			name title
+			text "Profession"
+			style WINDOW_STYLE_EMPTY
+			textscale TEXTSIZE_DEFAULT
+			rect 10 0 280 24 0 0
+			textalign ITEM_ALIGN_LEFT
+			textaligny 20
+			textfont UI_FONT_NORMAL
+			forecolor 1 0.8 0.4 1
+			visible 1
+			decoration
+		}
+
+		BTD_TEXT_LINE( 30, dvarString( "ui_btd_class_info" ) )
+		BTD_TEXT_LINE( 48, dvarString( "ui_btd_class_desc" ) )
+
+		CHOICE_BUTTON_VIS( 1, dvarString( ui_btd_class0 ), play "mouse_click"; scriptMenuResponse "class0";, when( dvarString( ui_btd_class0 ) != "" ); )
+		CHOICE_BUTTON_VIS( 2, dvarString( ui_btd_class1 ), play "mouse_click"; scriptMenuResponse "class1";, when( dvarString( ui_btd_class1 ) != "" ); )
+		CHOICE_BUTTON_VIS( 3, dvarString( ui_btd_class2 ), play "mouse_click"; scriptMenuResponse "class2";, when( dvarString( ui_btd_class2 ) != "" ); )
+		CHOICE_BUTTON_VIS( 4, dvarString( ui_btd_class3 ), play "mouse_click"; scriptMenuResponse "class3";, when( dvarString( ui_btd_class3 ) != "" ); )
+		CHOICE_BUTTON_VIS( 5, dvarString( ui_btd_class4 ), play "mouse_click"; scriptMenuResponse "class4";, when( dvarString( ui_btd_class4 ) != "" ); )
+		CHOICE_BUTTON_VIS( 6, dvarString( ui_btd_class5 ), play "mouse_click"; scriptMenuResponse "class5";, when( dvarString( ui_btd_class5 ) != "" ); )
+		CHOICE_BUTTON_VIS( 7, dvarString( ui_btd_class6 ), play "mouse_click"; scriptMenuResponse "class6";, when( dvarString( ui_btd_class6 ) != "" ); )
+		CHOICE_BUTTON_VIS( 8, dvarString( ui_btd_class7 ), play "mouse_click"; scriptMenuResponse "class7";, when( dvarString( ui_btd_class7 ) != "" ); )
+		CHOICE_BUTTON_VIS( 9, dvarString( ui_btd_class8 ), play "mouse_click"; scriptMenuResponse "class8";, when( dvarString( ui_btd_class8 ) != "" ); )
+
+		CHOICE_BUTTON( 11, "^1[^7Back^1]", scriptMenuResponse "back"; )
+	}
+}

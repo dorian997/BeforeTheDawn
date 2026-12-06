@@ -10,10 +10,13 @@
 //              and given again at every spawn, in the safe zone and in matches. A bought weapon
 //              stays unlocked ("owned"), also when it was bought at the trader in a match, so it can
 //              be picked again for free at the trader or under "My weapons" at the upgrade bench.
+//              Profession weapons (btd_lobby\_classes.gsc) are only sold to, given to and kept by
+//              players of that profession; the "Profession" category lists the player's own.
 //================================================================================================
 
 init()
 {
+	btd_lobby\_classes::setup();
 	btd_menus\buy_menu\_weapon_table::build();
 
 	for(i = 0; i < level.btd_weapons.size; i++)
@@ -34,6 +37,7 @@ init()
 	level.btd_shop_titles["lmg"] = "Light Machine Guns";
 	level.btd_shop_titles["sniper"] = "Sniper Rifles";
 	level.btd_shop_titles["launcher"] = "Launchers";
+	level.btd_shop_titles["class"] = "Profession weapons";
 
 	thread onPlayerConnect();
 }
@@ -56,7 +60,10 @@ open_shop()
 
 shop_info(lvl)
 {
-	return "Level " + lvl + "    Currency " + btd_lobby\_progress::format_currency(self btd_lobby\_progress::get_currency());
+	info = "Level " + lvl + "    Currency " + btd_lobby\_progress::format_currency(self btd_lobby\_progress::get_currency());
+	if(self btd_lobby\_progress::has_levels())
+		info = info + "    " + btd_lobby\_classes::class_name(self btd_lobby\_classes::get_class());
+	return info;
 }
 
 onMenuResponse()
@@ -123,6 +130,18 @@ category_weapons(cat)
 		return list;
 	}
 
+	if(cat == "class")
+	{
+		// Weapons of the player's profession, in shop order.
+		current = self btd_lobby\_classes::get_class();
+		for(i = 0; i < level.btd_weapons.size; i++)
+		{
+			if(current != "" && level.btd_weapons[i].class == current)
+				list[list.size] = level.btd_weapons[i];
+		}
+		return list;
+	}
+
 	for(i = 0; i < level.btd_weapons.size; i++)
 	{
 		if(level.btd_weapons[i].category == cat)
@@ -155,7 +174,9 @@ show_page()
 		{
 			w = list[index];
 			self.btd_shop_slots[i] = w;
-			if(self is_equipped(w))
+			if(!self btd_lobby\_classes::can_use(w))
+				text = "^5" + w.name + "  (" + btd_lobby\_classes::class_name(w.class) + " only)";
+			else if(self is_equipped(w))
 				text = "^3" + w.name + "  (equipped)";
 			else if(self is_owned(w.weapon))
 				text = w.name + "  ^2OWNED";
@@ -173,6 +194,15 @@ show_page()
 		title = level.btd_shop_titles[self.btd_shop_cat];
 	if(list.size == 0 && self.btd_shop_cat == "owned")
 		self setClientDvar("ui_btd_shop0", "^1Nothing unlocked yet, buy weapons at the trader");
+	if(list.size == 0 && self.btd_shop_cat == "class")
+	{
+		if(!self btd_lobby\_progress::has_levels())
+			self setClientDvar("ui_btd_shop0", "^1This server has no professions");
+		else if(self btd_lobby\_classes::get_class() == "")
+			self setClientDvar("ui_btd_shop0", "^1Pick a profession at the upgrade bench in the safe zone");
+		else
+			self setClientDvar("ui_btd_shop0", "^1No weapons for your profession yet");
+	}
 	if(pages > 1)
 		title = title + "  " + (self.btd_shop_page + 1) + "/" + pages;
 	self setClientDvar("ui_btd_shop_title", title);
@@ -189,6 +219,12 @@ buy_slot(slot)
 		return;
 
 	w = self.btd_shop_slots[slot];
+
+	if(!self btd_lobby\_classes::can_use(w))
+	{
+		self class_refusal(w);
+		return;
+	}
 
 	// Unlocked weapons are free to pick again (safe zone only).
 	if(self is_owned(w.weapon))
@@ -371,6 +407,12 @@ open_owned()
 // Picks an unlocked weapon as the main weapon or pistol: free, saved, and given right away.
 equip_owned(w)
 {
+	if(!self btd_lobby\_classes::can_use(w))
+	{
+		self class_refusal(w);
+		return;
+	}
+
 	if(self btd_lobby\_progress::get_level() < w.unlock)
 	{
 		self iPrintLnBold("^1" + w.name + " ^7unlocks at level ^3" + w.unlock);
@@ -417,6 +459,7 @@ find_weapon(weapon)
 saved_loadout_loop()
 {
 	self endon("disconnect");
+	self thread class_weapon_watch();
 
 	while(1)
 	{
@@ -435,6 +478,11 @@ give_saved_loadout()
 	pistol = find_weapon(self btd_lobby\_common::get_str("ld_pistol"));
 	main = find_weapon(self btd_lobby\_common::get_str("ld_main"));
 	if(isDefined(level.pistolonly) && level.pistolonly == 1)
+		main = undefined;
+	// Weapons of another profession stay saved (they come back after switching back) but aren't given.
+	if(isDefined(pistol) && !self btd_lobby\_classes::can_use(pistol))
+		pistol = undefined;
+	if(isDefined(main) && !self btd_lobby\_classes::can_use(main))
 		main = undefined;
 
 	if(isDefined(pistol) && lvl >= pistol.unlock)
@@ -467,4 +515,56 @@ give_owned(w)
 
 	self giveWeapon(w.weapon);
 	self giveMaxAmmo(w.weapon);
+}
+
+//================================================================================================
+// Profession weapons (btd_lobby\_classes.gsc)
+//================================================================================================
+
+class_refusal(w)
+{
+	self iPrintLnBold("^5" + w.name + " ^7is a ^3" + btd_lobby\_classes::class_name(w.class) + " ^7weapon");
+	if(btd_lobby\_common::is_lobby())
+		self iPrintLn("Pick that profession at the upgrade bench to use it");
+	self playLocalSound("error_btd");
+}
+
+// Takes every weapon of another profession the player holds (after a profession switch).
+take_restricted_weapons()
+{
+	weapons = self getWeaponsList();
+	for(i = 0; i < weapons.size; i++)
+	{
+		w = find_weapon(weapons[i]);
+		if(isDefined(w) && !self btd_lobby\_classes::can_use(w))
+			self takeWeapon(weapons[i]);
+	}
+}
+
+// Weapons of another profession picked up from the ground are taken away again.
+class_weapon_watch()
+{
+	self endon("disconnect");
+
+	while(1)
+	{
+		self waittill("weapon_change", weapon);
+		w = find_weapon(weapon);
+		if(!isDefined(w) || self btd_lobby\_classes::can_use(w))
+			continue;
+
+		self takeWeapon(weapon);
+		self class_refusal(w);
+
+		// Switch to another shop weapon the player still has.
+		weapons = self getWeaponsList();
+		for(i = 0; i < weapons.size; i++)
+		{
+			if(isDefined(find_weapon(weapons[i])))
+			{
+				self switchToWeapon(weapons[i]);
+				break;
+			}
+		}
+	}
 }

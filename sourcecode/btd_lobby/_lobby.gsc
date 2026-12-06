@@ -1,7 +1,8 @@
 //================================================================================================
 // File Name  : _lobby.gsc
 // File Info  : Safe zone (lobby) server. No zombies and no damage. Players buy weapons at the
-//              trader to try them, spend persistent currency at the upgrade bench, and open the
+//              trader to try them, spend persistent currency at the upgrade bench (also where the
+//              profession is picked, btd_lobby\_classes.gsc), and open the
 //              lobby browser at a gate to create or join a lobby, or join a running match
 //              (btd_lobby\_lobbies.gsc).
 //
@@ -23,6 +24,8 @@ main()
 
 	game["menu_btd_upgrade"] = "btd_upgrade";
 	precacheMenu(game["menu_btd_upgrade"]);
+	game["menu_btd_class"] = "btd_class";	// profession picker, btd_lobby\_classes.gsc
+	precacheMenu(game["menu_btd_class"]);
 	precacheModel("body_trader");
 	precacheShader("waypoint_trader");
 	precacheShader("compass_waypoint_defend");
@@ -172,6 +175,15 @@ onMenuResponse()
 		self waittill("menuresponse", menu, response);
 		if(menu == game["menu_btd_upgrade"] && response == "weapons")
 			self btd_menus\buy_menu\_shop::open_owned();	// pick from the unlocked weapons
+		else if(menu == game["menu_btd_upgrade"] && response == "class")
+			self btd_lobby\_classes::open_menu();	// pick a profession
+		else if(menu == game["menu_btd_class"] && response == "back")
+		{
+			self closeMenu();
+			self open_upgrade_menu();
+		}
+		else if(menu == game["menu_btd_class"])
+			self btd_lobby\_classes::on_menu_response(response);
 		else if(menu == game["menu_btd_upgrade"])
 			self buy_upgrade(response);
 		else if(menu == game["menu_btd_lobbies"])
