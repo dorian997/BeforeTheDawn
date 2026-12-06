@@ -95,7 +95,7 @@ define_abilities()
 	add("soldier", "adrenaline", "Adrenaline Rush", "active", 2, 60, 180, "Immortal and faster reloads for 4 s");
 
 	add("medic", "regen", "Regeneration", "passive", 0, 1, 0, "Heal 2 health per second");
-	add("medic", "medkit", "Medpack Crate", "active", 1, 5, 40, "Drops a crate with 4 medpacks (carry 2, key 7 heals)");
+	add("medic", "medkit", "Medpack Crate", "active", 1, 5, 40, "Drops a crate with 8 medpacks (carry 2, key 7 heals)");
 	// Each ward and turret tier is a spell of its own: own unlock level, own cooldown, own stats
 	// (add_ward / add_turret below, in the same order). Key 6 / key 5 default to the strongest one
 	// the player has unlocked; the Abilities menu can bind any other to a key.
@@ -974,7 +974,7 @@ rally()
 	return true;
 }
 
-// Medpack Crate (id medkit): drops a crate with 4 medpacks. Nobody is healed; players walk up and
+// Medpack Crate (id medkit): drops a crate with 8 medpacks. Nobody is healed; players walk up and
 // take medpacks (up to 2 carried), then use them with key 7.
 medkit()
 {
@@ -984,8 +984,8 @@ medkit()
 	crate = spawn("script_model", spot + (0, 0, 2));
 	crate.angles = (0, self.angles[1], 0);
 	crate setModel(level.btd_med_model);
-	crate thread medpack_crate(self, 4, 45);
-	self iPrintLn("^2Medpack crate dropped: ^74 medpacks to take for 45 s");
+	crate thread medpack_crate(self, 8, 45);
+	self iPrintLn("^2Medpack crate dropped: ^78 medpacks to take for 45 s");
 	return true;
 }
 
