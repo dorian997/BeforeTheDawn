@@ -42,6 +42,16 @@ setup()
 	level.btd_crate_model = "com_bomb_objective";
 	precacheModel(level.btd_crate_model);
 
+	// Medic healing wards, three models by Medic level (one piece each, nothing turns). The Meshy
+	// models btd_ward1..3 are not in mod.ff yet: set btd_custom_wards 1 once they are, until then
+	// every tier is an ammo crate.
+	level.btd_ward_tiers = [];
+	wards = (getDvar("btd_custom_wards") == "1");
+	//        unlock  model        radius  heal/s  life  name
+	add_ward(10, "btd_ward1", wards, 250, 4, 20, "Healing Ward");
+	add_ward(30, "btd_ward2", wards, 350, 8, 30, "Healing Ward Mk II");
+	add_ward(70, "btd_ward3", wards, 450, 15, 40, "Healing Beacon");
+
 	level.btd_fx_muzzle = loadfx("muzzleflashes/saw_flash_wv");
 	level.btd_fx_blast = loadfx("explosions/artilleryExp_dirt_brown");
 	level.btd_fx_shock = loadfx("misc/ui_pickup_available");
@@ -66,6 +76,7 @@ define_abilities()
 
 	add("medic", "regen", "Regeneration", "passive", 0, 1, 0, "Heal 2 health per second");
 	add("medic", "medkit", "Medkit", "active", 1, 5, 40, "Heals you and allies nearby to full");
+	add("medic", "ward", "Healing Ward", "active", 2, 10, 50, "Places a ward that heals everyone near it (bigger, stronger at level 30 and 70)");
 	add("medic", "fieldcare", "Field Care", "passive", 0, 15, 0, "Allies near you heal 2 health per second");
 
 	add("scout", "lightfeet", "Light Feet", "passive", 0, 1, 0, "Move 12% faster");
@@ -105,6 +116,7 @@ define_abilities()
 	level.btd_ability_labels = [];
 	label("rally", &"[5] Rally: ");
 	label("medkit", &"[5] Medkit: ");
+	label("ward", &"[6] Healing Ward: ");
 	label("sprint", &"[5] Sprint: ");
 	label("vanish", &"[5] Vanish: ");
 	label("mark", &"[5] Marked Target: ");
@@ -142,6 +154,34 @@ add_turret(unlock, model, custom, height, fwd, up, dmg, life, gap, range, name)
 	precacheModel(t.base_model);
 	precacheModel(t.gun_model);
 	level.btd_turret_tiers[level.btd_turret_tiers.size] = t;
+}
+
+add_ward(unlock, model, custom, radius, heal, life, name)
+{
+	w = spawnStruct();
+	w.unlock = unlock;
+	w.name = name;
+	w.model = "com_bomb_objective";
+	if(custom)
+		w.model = model;
+	w.radius = radius;
+	w.heal = heal;
+	w.life = life;
+	precacheModel(w.model);
+	level.btd_ward_tiers[level.btd_ward_tiers.size] = w;
+}
+
+// The strongest ward the player's level allows.
+ward_tier()
+{
+	lvl = self cached_level();
+	best = level.btd_ward_tiers[0];
+	for(i = 0; i < level.btd_ward_tiers.size; i++)
+	{
+		if(lvl >= level.btd_ward_tiers[i].unlock)
+			best = level.btd_ward_tiers[i];
+	}
+	return best;
 }
 
 // The strongest turret the player's level allows.
@@ -493,6 +533,8 @@ do_active(id)
 		return self mark_target();
 	if(id == "turret")
 		return self place_turret();
+	if(id == "ward")
+		return self place_ward();
 	if(id == "ammodrop")
 		return self drop_ammo();
 	if(id == "airstrike")
@@ -782,6 +824,69 @@ turret_cleanup(owner)
 	}
 	if(isDefined(self.base))
 		self.base delete();
+	self delete();
+}
+
+//================================================================================================
+// Medic: healing ward
+//================================================================================================
+
+place_ward()
+{
+	forward = anglesToForward((0, self.angles[1], 0));
+	spot = self.origin + forward * 50;
+	trace = bulletTrace(spot + (0, 0, 40), spot - (0, 0, 100), false, self);
+	if(trace["fraction"] >= 1 || !sightTracePassed(self.origin + (0, 0, 30), trace["position"] + (0, 0, 30), false, self))
+	{
+		self iPrintLn("No room for the ward here");
+		return false;
+	}
+
+	if(isDefined(self.btd_ward))
+		self.btd_ward notify("btd_ward_done");	// one ward per medic
+
+	t = self ward_tier();
+	ward = spawn("script_model", trace["position"]);
+	ward.angles = (0, self.angles[1], 0);
+	ward setModel(t.model);
+	self.btd_ward = ward;
+	ward thread ward_think(self, t);
+	self playLocalSound("mouse_click");
+	self iPrintLn("^2" + t.name + " placed ^7for " + t.life + " s, heals " + t.heal + " health per second within " + int(t.radius / 40) + " m");
+	return true;
+}
+
+ward_think(owner, t)
+{
+	self endon("btd_ward_done");
+	self thread ward_lifetime(t.life);
+	self thread ward_cleanup(owner);
+
+	while(1)
+	{
+		wait 1;
+		playFx(level.btd_fx_shock, self.origin + (0, 0, 10));
+		list = players_near(self.origin, t.radius);
+		for(i = 0; i < list.size; i++)
+			list[i] heal(t.heal);
+	}
+}
+
+ward_lifetime(life)
+{
+	self endon("btd_ward_done");
+	wait life;
+	self notify("btd_ward_done");
+}
+
+ward_cleanup(owner)
+{
+	self waittill("btd_ward_done");
+	if(isDefined(owner) && isDefined(owner.btd_ward) && owner.btd_ward == self)
+	{
+		owner.btd_ward = undefined;
+		owner iPrintLn("Your ward is gone");
+	}
 	self delete();
 }
 
