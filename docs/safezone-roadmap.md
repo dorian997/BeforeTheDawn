@@ -6,7 +6,7 @@ Plan only. Nothing here is built yet. Effort: S = hours, M = a day or two, L = s
 |---|------|--------|----------|-------|
 | 1 | Lobby music and ambience | S | High | `btd_general/_music.gsc` already exists; lobby only needs its own playlist dvar. |
 | 2 | Second trader (grenades, perks) | S | High | Same pattern as `setup_trader` / `trader_loop` in `btd_lobby/_lobby.gsc`, plus a menu with items. |
-| 3 | Leaderboard board (top levels, kills) | M | High | Read `btd_data/players/*.txt`, rebuild a cached top-10 every few minutes, show as HUD or on a board model. |
+| 3 | Leaderboard (top levels, kills) | M | Done | See [leaderboard-stats.md](leaderboard-stats.md): menu at the upgrade bench, built by the supervisor. A board model in the map could show the same file later. |
 | 4 | Active matches screen | S | Medium | Data already exists in `btd_data/servers/*.txt` and the lobby list menu. |
 | 5 | Daily reward on first join of the day | S | Medium | New key `last_daily` in the player file; pays currency or XP. |
 | 6 | Shooting range with targets that show damage | M | Medium | Lets players try newly bought weapons. Needs target models and a reset loop. |

@@ -587,6 +587,7 @@ onPlayerKilled()
 
 playerKilled_threads()
 {
+	self btd_lobby\_stats::on_death();
 
 }
 

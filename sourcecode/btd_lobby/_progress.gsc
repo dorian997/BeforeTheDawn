@@ -139,6 +139,7 @@ on_zombie_kill()
 {
 	self earn_kill_currency(1);
 	self add_xp(scaled(level.btd_xp_kill));
+	self btd_lobby\_stats::on_kill();
 }
 
 // Applies the match difficulty reward (btd_reward_pct) to an amount of XP or currency.
@@ -166,10 +167,13 @@ get_currency()
 
 // Earned currency (kills, bosses, waves, admin). Kept in memory and saved by currency_save_loop
 // every few seconds, at the end of the match and when the player leaves.
-add_currency(amount)
+// notstat: don't count it as earned in the player's statistics (admin menu).
+add_currency(amount, notstat)
 {
 	if(!isDefined(self.btd_data) || amount <= 0)
 		return;
+	if(!isDefined(notstat) || !notstat)
+		self btd_lobby\_stats::on_earned(amount);
 
 	self set_value("currency", self get_currency() + amount);
 	self.btd_currency_dirty = true;
@@ -241,6 +245,8 @@ currency_save_loop()
 save_currency_on_disconnect()
 {
 	self waittill("disconnect");
+	if(isDefined(self))
+		self btd_lobby\_stats::record_wave();	// best wave, also when leaving early
 	if(isDefined(self) && isDefined(self.btd_currency_dirty))
 		self save_currency();
 }

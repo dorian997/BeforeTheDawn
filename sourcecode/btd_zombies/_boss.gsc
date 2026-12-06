@@ -527,6 +527,7 @@ boss_damage(health)
 	{
 		iPrintln(attacker.name + " ^7killed ^1" + self.def.name + "^7!");
 		boss_reward(attacker, 25, 500);
+		attacker btd_lobby\_stats::on_boss_kill();
 	}
 
 	for(i=0;i<self.attackers.size;i++)

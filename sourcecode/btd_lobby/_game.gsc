@@ -104,6 +104,7 @@ playerConnected()
 	}
 
 	self thread onAdmittedDisconnect();
+	self btd_lobby\_stats::on_connect();	// name for the leaderboard
 
 	self.btd_match_earned = 0;	// currency from kills this match, for the end of match message
 	self thread btd_lobby\_progress::currency_save_loop();
@@ -289,6 +290,7 @@ onGameEnded()
 		if(waves_played < 0)
 			waves_played = 0;
 
+		p btd_lobby\_stats::on_match_end();	// matches played, best wave
 		bonus = btd_lobby\_progress::scaled(waves_played * level.btd_currency_per_wave);	// match difficulty
 		p btd_lobby\_progress::add_currency(bonus);
 		earned = from_kills + bonus;

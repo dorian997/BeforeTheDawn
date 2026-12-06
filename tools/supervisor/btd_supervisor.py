@@ -62,6 +62,7 @@ import sys
 import time
 
 import btd_affinity
+import btd_leaderboard
 import btd_maps
 import btd_resources
 import btd_zonescale
@@ -145,6 +146,9 @@ DEFAULTS = {
     # matches come back and fill the existing ones, stop them again when empty. Off by default,
     # see btd_zonescale.py for all keys. {"enabled": true} turns it on.
     "safezone": {},
+    # Top players for the safe zone's leaderboard menu, written to btd_data/leaderboard.txt, see
+    # btd_leaderboard.py. {"enabled": false} turns it off.
+    "leaderboard": {},
 }
 
 
@@ -231,6 +235,8 @@ class Supervisor:
             os.makedirs(d, exist_ok=True)
 
         self.zonescale = btd_zonescale.ZoneScaler(self, self.cfg["safezone"], popen=popen, clock=clock)
+
+        self.leaderboard = btd_leaderboard.Leaderboard(self.cfg["data_dir"], self.cfg["leaderboard"], clock=clock)
 
         self.maps = None
         if self.cfg["maps"].get("enabled", True):
@@ -601,6 +607,7 @@ class Supervisor:
         self.write_zones()
         self.zonescale.tick()
         self.write_capacity()
+        self.leaderboard.tick()
 
         if self.maps:
             try:

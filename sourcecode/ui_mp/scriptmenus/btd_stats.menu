@@ -1,0 +1,108 @@
+// Safe zone statistics and leaderboard (upgrade bench, "Stats and Top"). Same layout as btd_class.menu.
+// Text comes from client dvars set by btd_lobby\_stats.gsc: ui_btd_st_title, ui_btd_st_foot,
+// ui_btd_stn0..9 (left column) and ui_btd_stv0..9 (right column).
+// Buttons send "kills", "wave", "xp", "boss", "earned", "me" and "back".
+#include "ui/menudef.h"
+#include "ui_mp/common_macro.inc"
+
+#define CHOICE_SIZE_X			100
+#define CHOICE_SIZE_Y			20
+
+#define CHOICE_X_START			30
+#define CHOICE_Y_START			40
+
+#include "ui_mp/menustyle.inc"
+#include "ui_mp/choices_setup_teams.menu"
+
+#define BTD_TEXT_LINE( y, x, w, textexp, color ) \
+		itemDef \
+		{ \
+			style WINDOW_STYLE_EMPTY \
+			textscale TEXTSIZE_SMALL \
+			rect x y w 20 0 0 \
+			textalign ITEM_ALIGN_LEFT \
+			textfont UI_FONT_NORMAL \
+			forecolor color \
+			exp text( textexp ); \
+			visible 1 \
+			decoration \
+		}
+
+{
+	menuDef
+	{
+		onEsc
+		{
+			close self;
+		}
+		name "btd_stats"
+		visible 0
+		fullscreen 0
+		rect 0 40 480 300 0 0
+		focusColor COLOR_FOCUSED
+		style WINDOW_STYLE_FILLED
+		border 1
+		popup
+
+		itemDef
+		{
+			name window
+			rect 0 -20 480 300 0 0
+			style WINDOW_STYLE_FILLED
+			border 1
+			bordercolor .1 .1 .1 .1
+			forecolor 1 1 1 1
+			backcolor 0 0 0 .5
+			visible 1
+			decoration
+		}
+
+		itemDef
+		{
+			name title
+			text "Stats and Leaderboard"
+			style WINDOW_STYLE_EMPTY
+			textscale TEXTSIZE_DEFAULT
+			rect 10 0 460 24 0 0
+			textalign ITEM_ALIGN_LEFT
+			textaligny 20
+			textfont UI_FONT_NORMAL
+			forecolor 1 0.8 0.4 1
+			visible 1
+			decoration
+		}
+
+		BTD_TEXT_LINE( 28, 140, 330, dvarString( "ui_btd_st_title" ), 1 0.8 0.4 1 )
+
+		CHOICE_BUTTON( 1, "^1[^7Kills^1]", play "mouse_click"; scriptMenuResponse "kills"; )
+		CHOICE_BUTTON( 2, "^1[^7Best wave^1]", play "mouse_click"; scriptMenuResponse "wave"; )
+		CHOICE_BUTTON( 3, "^1[^7Level^1]", play "mouse_click"; scriptMenuResponse "xp"; )
+		CHOICE_BUTTON( 4, "^1[^7Boss kills^1]", play "mouse_click"; scriptMenuResponse "boss"; )
+		CHOICE_BUTTON( 5, "^1[^7Earned^1]", play "mouse_click"; scriptMenuResponse "earned"; )
+		CHOICE_BUTTON( 6, "^5[^7My stats^5]", play "mouse_click"; scriptMenuResponse "me"; )
+		CHOICE_BUTTON( 8, "^1[^7Back^1]", scriptMenuResponse "back"; )
+
+		BTD_TEXT_LINE( 50, 140, 190, dvarString( "ui_btd_stn0" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 50, 340, 130, dvarString( "ui_btd_stv0" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 70, 140, 190, dvarString( "ui_btd_stn1" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 70, 340, 130, dvarString( "ui_btd_stv1" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 90, 140, 190, dvarString( "ui_btd_stn2" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 90, 340, 130, dvarString( "ui_btd_stv2" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 110, 140, 190, dvarString( "ui_btd_stn3" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 110, 340, 130, dvarString( "ui_btd_stv3" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 130, 140, 190, dvarString( "ui_btd_stn4" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 130, 340, 130, dvarString( "ui_btd_stv4" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 150, 140, 190, dvarString( "ui_btd_stn5" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 150, 340, 130, dvarString( "ui_btd_stv5" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 170, 140, 190, dvarString( "ui_btd_stn6" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 170, 340, 130, dvarString( "ui_btd_stv6" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 190, 140, 190, dvarString( "ui_btd_stn7" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 190, 340, 130, dvarString( "ui_btd_stv7" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 210, 140, 190, dvarString( "ui_btd_stn8" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 210, 340, 130, dvarString( "ui_btd_stv8" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 230, 140, 190, dvarString( "ui_btd_stn9" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 230, 340, 130, dvarString( "ui_btd_stv9" ), 1 1 1 1 )
+
+		BTD_TEXT_LINE( 258, 140, 330, dvarString( "ui_btd_st_foot" ), 0.7 0.7 0.7 1 )
+	}
+}

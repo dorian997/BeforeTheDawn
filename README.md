@@ -63,6 +63,7 @@ match to match.
 | 🔫 | **Custom weapons** | Five Meshy-built weapons: Tommy Gun, Plasma Rifle, Flamethrower, Laser Rifle and a Nuke Launcher. |
 | 🏚️ | **Safe zone hub** | A zombie-free lobby with a trader, an upgrade bench, class selection and lobby gates. |
 | 💰 | **One persistent currency** | Earned per kill and per wave, saved between matches, spent at the trader and the bench. |
+| 🏆 | **Stats and leaderboard** | Kills, best wave, matches and more are saved per player; top 10 lists and personal stats at the upgrade bench. See `docs/leaderboard-stats.md`. |
 | 📈 | **Levels 1 to 100** | Server-side XP, stored in the player file so it can not be edited on the client. |
 | 🎚️ | **Four difficulties** | Easy, Normal, Hard, Nightmare, with bigger rewards for harder runs. |
 | 🗺️ | **Custom maps from GameBanana** | Pick a map in the lobby and the supervisor downloads, scans, test-loads and installs it. |
