@@ -49,7 +49,6 @@ build()
 	add_class("p90_silencer_mp", "P90 Silenced", "smg", 1900, 56, "medic");
 	add_class("ak74u_acog_mp", "AK-74u ACOG", "smg", 2000, 61, "scout");
 	add("p90_acog_mp", "P90 ACOG", "smg", 2200, 67);
-	add_custom_class("tommygun_mp", "Tommy Gun", "smg", 2600, 70, "scout");
 
 	// assault
 	add("m16_mp", "M16A4", "assault", 1000, 9);
@@ -83,7 +82,6 @@ build()
 	add("g3_gl_mp", "G3 Grenade Launcher", "assault", 3000, 88);
 	add("g36c_gl_mp", "G36C Grenade Launcher", "assault", 3050, 90);
 	add("m14_gl_mp", "M14 Grenade Launcher", "assault", 3100, 92);
-	add_custom("plasmarifle_mp", "Plasma Rifle", "assault", 3500, 85);
 
 	// shotgun
 	add("winchester1200_mp", "W1200", "shotgun", 500, 1);
@@ -106,7 +104,6 @@ build()
 	add_class("m60e4_grip_mp", "M60E4 Grip", "lmg", 3000, 71, "gunner");
 	add_class("rpd_acog_mp", "RPD ACOG", "lmg", 3100, 76, "gunner");
 	add_class("m60e4_acog_mp", "M60E4 ACOG", "lmg", 3200, 79, "gunner");
-	add_custom("flamethrower_mp", "Steampunk Flamethrower", "lmg", 3400, 87);
 
 	// sniper
 	add("m40a3_mp", "M40A3", "sniper", 1400, 15);
@@ -119,11 +116,9 @@ build()
 	add("dragunov_acog_mp", "Dragunov ACOG", "sniper", 2900, 75);
 	add_class("barrett_mp", "Barrett .50cal", "sniper", 3000, 80, "sniper");
 	add_class("barrett_acog_mp", "Barrett .50cal ACOG", "sniper", 3400, 95, "sniper");
-	add_custom_class("laserrifle_mp", "Steampunk Laser Rifle", "sniper", 3600, 90, "sniper");
 
 	// launcher
 	add("rpg_mp", "RPG-7", "launcher", 3300, 51);
-	add_custom("nukelauncher_mp", "Nuke Launcher", "launcher", 6000, 100);
 
 }
 

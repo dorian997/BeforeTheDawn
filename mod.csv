@@ -112,11 +112,6 @@ fx,misc/flashlight
 sound,zombies,,,
 sound,menu
 localize,btdweapon
-xmodel,weapon_btd_tommygun
-xmodel,weapon_btd_plasmarifle
-xmodel,weapon_btd_laserrifle
-xmodel,weapon_btd_flamethrower
-xmodel,weapon_btd_nukelauncher
 xmodel,btd_sentry_base
 xmodel,btd_sentry_gun
 xmodel,btd_sentry2_base
@@ -132,8 +127,3 @@ xmodel,btd_warlord
 xmodel,btd_brood
 xmodel,btd_behemoth
 xmodel,btd_servant
-weapon,mp/tommygun_mp
-weapon,mp/plasmarifle_mp
-weapon,mp/laserrifle_mp
-weapon,mp/flamethrower_mp
-weapon,mp/nukelauncher_mp
