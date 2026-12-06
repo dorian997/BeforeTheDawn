@@ -263,6 +263,13 @@ redirect(address, message)
 send_to_lobby(message)
 {
 	address = lobby_return_address();
+	// Tell the safe zone that this player is coming back, so it keeps a slot for them (see
+	// _lobby::playerConnected, btd_zone_reserve).
+	if(self.btd_persist && isDefined(self.btd_key))
+	{
+		self set_value("return_until", getRealTime() + 120);
+		self save_player();
+	}
 	if(address == "")
 	{
 		self iPrintLnBold("^1btd_lobby_address is not set on this server.");
@@ -276,9 +283,18 @@ send_to_lobby(message)
 // spread over them in proportion to the free slots, so an empty new zone fills first and a full
 // zone gets nobody. Without that file (or when it is old, or every zone is full) it is
 // btd_lobby_address.
-lobby_return_address()
+// exclude_port > 0: for a safe zone that is nearly full and wants to send a new player elsewhere. The
+// zone on that port is left out, only zones with more than min_free free slots are used, and there
+// is no fallback (returns "" when nothing fits).
+lobby_return_address(exclude_port, min_free)
 {
+	if(!isDefined(exclude_port))
+		exclude_port = 0;
+	if(!isDefined(min_free))
+		min_free = 0;
 	fallback = level.btd_lobby_address;
+	if(exclude_port > 0)
+		fallback = "";
 	data = read_kv_file(level.btd_data_dir + "/zones/return.txt");
 	if(!isDefined(data) || !isDefined(data["updated"]) || getRealTime() - to_int(data["updated"]) > 30)
 		return fallback;
@@ -294,9 +310,7 @@ lobby_return_address()
 	total = 0;
 	for(i = 0; i < count; i++)
 	{
-		free = to_int(data["free" + i]);
-		if(isDefined(level.btd_return_used[i]))
-			free -= level.btd_return_used[i];
+		free = return_free(data, i, exclude_port, min_free);
 		if(free > 0)
 			total += free;
 	}
@@ -306,9 +320,7 @@ lobby_return_address()
 	pick = randomInt(total);
 	for(i = 0; i < count; i++)
 	{
-		free = to_int(data["free" + i]);
-		if(isDefined(level.btd_return_used[i]))
-			free -= level.btd_return_used[i];
+		free = return_free(data, i, exclude_port, min_free);
 		if(free <= 0)
 			continue;
 		if(pick < free)
@@ -321,6 +333,23 @@ lobby_return_address()
 		pick -= free;
 	}
 	return fallback;
+}
+
+// Free slots of zone i in return.txt that a player may be sent to (0 = not this one).
+return_free(data, i, exclude_port, min_free)
+{
+	if(!isDefined(data["addr" + i]))
+		return 0;
+	if(exclude_port > 0)
+	{
+		parts = strTok(data["addr" + i], ":");
+		if(parts.size > 1 && int(parts[parts.size - 1]) == exclude_port)
+			return 0;
+	}
+	free = to_int(data["free" + i]) - min_free;
+	if(isDefined(level.btd_return_used[i]))
+		free -= level.btd_return_used[i];
+	return free;
 }
 
 // Parses "x y z" or "x y z yaw" (whole numbers). Returns a struct with origin and angles, or undefined.

@@ -173,6 +173,7 @@
     "start_interval": 15,
     "drain_time": 15,
     "return_pct": 100,
+    "reserve": 4,
     "map": "mp_sbase",
     "cfg": "server_lobby.cfg",
     "name_prefix": "BTD Safe Zone "

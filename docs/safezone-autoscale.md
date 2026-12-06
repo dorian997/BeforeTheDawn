@@ -32,6 +32,16 @@ Game server (`_common.gsc`, `lobby_return_address`) čita `btd_data/zones/return
 
 Popis zona za dijeljenje lobbyja (`zones/index.txt`) i dalje piše `write_zones`, a nove zone se u njega pojave čim zapišu svoju datoteku. Pri gašenju se datoteke zone odmah brišu, pa je nestane iz popisa.
 
+## Puna zona i novi igrači (`btd_zone_reserve`)
+
+CoD4X odbija klijenta koji se spaja na pun server prije nego što se GSC išta pokrene ("server is full"), pa pun server ne može nikoga preusmjeriti. Zato se zadnjih `btd_zone_reserve` slotova (zadano 4 na auto zonama, `0` = isključeno) čuva za povratnike iz mečeva:
+
+- Igrač koji se spoji kad je zona već na `sv_maxclients - btd_zone_reserve` igrača, a nije povratnik, preusmjerava se (`connect`) na zonu iz `return.txt` koja ima **više od** `reserve` slobodnih mjesta (da se ne vrati nama). Ako takve nema, ostaje, a pun server ga odbije motor.
+- Povratnik je igrač kojeg je game server upravo poslao natrag: `send_to_lobby` upiše `return_until` (120 s) u njegovu datoteku. Povratnici smiju u zadnje slotove.
+- Povratnike game server ionako šalje na zonu s najviše slobodnih mjesta, pa pravi pun-server slučaj ostaje samo kad su sve zone pune (tad skaliranje diže novu zonu).
+
+Pretpostavke (nisam mogao isprobati na CoD4X serveru): `connect <ip:port>` kroz postojeći `redirect()` radi i iz zone kao iz game servera; `sv_privateClients` namjerno nije korišten jer traži lozinku koju bi klijent morao znati. Ručne zone: u `server_lobby.cfg` stavi `set btd_zone_reserve "4"`.
+
 ## Dvarovi (`"safezone"` u supervisor.json)
 
 | Ključ | Zadano | Značenje |
@@ -46,6 +56,7 @@ Popis zona za dijeljenje lobbyja (`zones/index.txt`) i dalje piše `write_zones`
 | `idle_timeout` | `600` | sekundi koliko zona mora biti prazna prije gašenja |
 | `start_interval` | `15` | najmanji razmak između dva pokretanja |
 | `drain_time` | `15` | sekundi koliko je zona skrivena iz `return.txt` prije gašenja |
+| `reserve` | `4` | `btd_zone_reserve` auto zone, vidi gore |
 | `return_pct` | `100` | koliki dio igrača iz mečeva se računa da će se vratiti |
 | `boot_timeout`, `alive_age`, `retry_delay` | `120`, `20`, `60` | zona bez zone datoteke nakon 120 s se gasi; zona čija datoteka je starija od 20 s se ne računa; neuspjeli port se 60 s ne ponavlja |
 | `map`, `cfg`, `name_prefix` | `mp_sbase`, `server_lobby.cfg`, `BTD Safe Zone ` | karta i config auto zone; ime je prefiks + port |

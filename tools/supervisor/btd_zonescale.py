@@ -90,6 +90,9 @@ ZONE_DEFAULTS = {
     "alive_age": 20,
     # Percent of the players in matches (and with tickets) that are expected to come back.
     "return_pct": 100,
+    # btd_zone_reserve of an auto zone: its last slots are kept for players coming back from a match,
+    # new players who connect into them are sent to another zone (0 = off).
+    "reserve": 4,
     # Seconds a zone that failed to start is not retried.
     "retry_delay": 60,
     # Map and config of an auto zone. cfg is exec'd by the zone; name_prefix + port is its name.
@@ -378,6 +381,7 @@ class ZoneScaler:
                 f.write('set sv_hostname "%s%d"\n' % (self.cfg["name_prefix"], port))
                 f.write('set btd_zone_name "%s%d"\n' % (self.cfg["name_prefix"], port))
                 f.write('set btd_zone_auto "1"\n')
+                f.write('set btd_zone_reserve "%d"\n' % self.cfg["reserve"])
                 f.write('set btd_lobby_address "%s:%d"\n' % (self.sup.cfg["public_ip"], port))
         except OSError as e:
             self.log.error("could not write %s: %s", path, e)

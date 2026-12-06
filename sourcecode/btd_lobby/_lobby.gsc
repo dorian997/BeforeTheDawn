@@ -167,6 +167,9 @@ playerConnected()
 	self load_player();
 	self.btd_lobby = undefined;
 
+	if(self zone_nearly_full())
+		return;
+
 	// A player coming back from a match is free; clear any ticket that was never used.
 	if(self.btd_persist && self get_str("ticket_server") != "")
 	{
@@ -183,6 +186,31 @@ playerConnected()
 
 	if(!self.btd_persist)
 		self iPrintLnBold("^1No valid GUID: you can look around, but upgrades and matches need one.");
+}
+
+// The last btd_zone_reserve slots of a zone are kept for players coming back from a match. A new
+// player who connects into one of them is sent to another zone that has room (zones/return.txt,
+// written by the supervisor). The engine itself rejects clients only when every slot is taken, so
+// this is the soonest a zone can redirect. Returns true when the player is being sent away.
+zone_nearly_full()
+{
+	reserve = int(getdvar("btd_zone_reserve"));
+	if(reserve <= 0)
+		return false;
+	maxclients = int(getdvar("sv_maxclients"));
+	if(level.players.size <= maxclients - reserve)
+		return false;
+	if(self.btd_persist && self get_int("return_until") > getRealTime())
+		return false;	// coming back from a match: that is what the slots are for
+
+	// Only zones with more than the reserve free, or they would send the player back to us.
+	address = lobby_return_address(int(getdvar("net_port")), reserve);
+	if(address == "")
+		return false;	// nowhere else has room: stay, the engine rejects when really full
+
+	self.btd_persist = false;	// nothing to save on this visit
+	self thread redirect(address, "^3This safe zone is almost full. ^7Moving you to another one...");
+	return true;
 }
 
 onMenuResponse()
