@@ -46,5 +46,9 @@ Folder je složen kao korijen CoD4 instalacije, pa se cijeli kopira u `Call of D
 - Koriste animacije postojećih oružja, pa se magazin i zatvarač ne miču zasebno, a ruke možda neće savršeno
   sjediti na modelu. Pomak se ispravlja vrijednošću rukohvata u `tools/weapons/meshy_to_xmodel.py` i ponovnim pokretanjem.
 - ADS (nišanjenje) gleda kroz zamišljene stock nišane, pa nišan možda nije točno na sredini modela.
-- Flamethrower i laser zasad pucaju običnim metcima s efektima temeljnog oružja. Plamen i laserski trag
+- Flamethrower: bullet u weapon fileu radi 3 štete, prava šteta je plamen iz `_abilities.gsc` (stožac 7,5 m, 30 štete svakih 0,1 s uz paljenje 25/s 4 s, stock fx `fire/jet_afterburner`). Laser zasad puca običnim metcima s efektima temeljnog oružja. Plamen i laserski trag
   traže vlastite `.efx` efekte (sljedeći korak).
+
+## Poravnanje u ruci
+
+`tools/weapons/adjust_xmodel.py <export> <scale> <dx> <dy> <dz>` skalira i pomiče gotov `xmodel_export` bez Meshy izvora. Primijenjeno jednom: nuke launcher `0.8 2 0 -2`, flamethrower `0.9 2 0 3`. Procjena bez rendera u igri, pa ako još ne sjedi, pošalji screenshot i vrijednosti se mijenjaju (na originalnom exportu iz gita).

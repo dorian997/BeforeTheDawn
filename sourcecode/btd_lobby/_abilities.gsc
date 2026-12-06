@@ -59,6 +59,8 @@ setup()
 	level.btd_fx_blast = loadfx("explosions/artilleryExp_dirt_brown");
 	level.btd_fx_shock = loadfx("misc/ui_pickup_available");
 	level.btd_fx_blink = loadfx("misc/light_c4_blink");
+	if(!btd_lobby\_common::is_lobby())
+		level.btd_fx_flame = loadfx("fire/jet_afterburner");	// stock effect, the flamethrower
 
 	precacheString(&"READY");
 
@@ -364,6 +366,7 @@ player_init()
 		}
 		self thread on_spawn();
 		self thread announce_keys();
+		self thread flame_watch();
 	}
 }
 
@@ -2276,6 +2279,69 @@ storm_think()
 		}
 		wait 1;
 	}
+}
+
+//================================================================================================
+// Steampunk Flamethrower (custom weapon flamethrower_mp). The weapon file's bullet does 3 damage;
+// the real damage is the flame: every 0.1 s while firing, a cone 7.5 m ahead takes 30 damage and
+// is set on fire (25 damage per second for 4 s). Stock effect fire/jet_afterburner at the muzzle.
+//================================================================================================
+
+flame_watch()
+{
+	self endon("disconnect");
+	self endon("death");
+	if(!isDefined(level.btd_fx_flame))
+		return;
+	next_tick = 0;
+	while(1)
+	{
+		self waittill("weapon_fired");
+		if(self getCurrentWeapon() != "flamethrower_mp")
+			continue;
+		now = getTime();
+		if(now < next_tick)
+			continue;
+		next_tick = now + 100;
+		self flame_burst();
+	}
+}
+
+flame_burst()
+{
+	eye = self getEye();
+	fwd = anglesToForward(self getPlayerAngles());
+	playFx(level.btd_fx_flame, eye + fwd * 45 - (0, 0, 8), fwd);
+
+	list = zombies_near(eye, 300, false);
+	for(i = 0; i < list.size; i++)
+	{
+		spot = list[i].origin + (0, 0, 40);
+		if(vectorDot(vectorNormalize(spot - eye), fwd) < 0.8)
+			continue;	// about 37 degrees to each side
+		if(!sightTracePassed(eye, spot, false, list[i]))
+			continue;
+		damage_zombie(list[i], 30, self, "MOD_BTD_FIRE");
+		list[i] thread burn_zombie(self);
+	}
+}
+
+burn_zombie(owner)
+{
+	self.btd_burn_end = getTime() + 4000;
+	if(isDefined(self.btd_burning))
+		return;
+	self.btd_burning = true;
+	self endon("death");
+	while(getTime() < self.btd_burn_end)
+	{
+		wait 0.5;
+		if(!isDefined(owner))
+			break;
+		playFx(level.btd_fx_flame, self.origin, (0, 0, 1));
+		damage_zombie(self, 12, owner, "MOD_BTD_FIRE");
+	}
+	self.btd_burning = undefined;
 }
 
 //================================================================================================
