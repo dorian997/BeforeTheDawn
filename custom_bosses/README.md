@@ -6,6 +6,7 @@
 | Warlord (visoki cyborg demon, kandža + raketni top) | `btd_warlord` | hod 12 (obje noge), kandža 8, top 8 | kandža izbliza, podiže top i ispaljuje rakete |
 | Brood Mother (lebdeći mozak s tentaklima) | `btd_brood` | lebdenje (tentakli) 8, prizivanje 6 | lebdi 100 iznad tla, drži distancu 650, priziva zombije |
 | Brain Servant (mali mozak koji Brood Mother ispušta, nije boss) | `btd_servant` | jedna statična površina, skripta ga njiše i vodi | leti na najbližeg igrača, pri dodiru puca i zarazi ga (10 s: 3 štete/s, 80 % brzine, mutan ekran) |
+| Eye Brain (mozak s okom, ispušta ga Brood Mother, nije boss) | `btd_eyebrain`, `btd_ray` | statični model, ray su crvene šipke `btd_ray` | lebdi i drži distancu, iz oka puca vidljiv crveni ray (1 s nabijanja, 1,5 s zrake) |
 | Behemoth (završni boss, šestoruki demon) | `btd_behemoth` | hod 10, udarac 8, plazma 6, prizivanje 6 | udarac šakom o tlo s udarnim valom, plazma rafal, prizivanje zombija, enrage ispod 30 % |
 | Reaper (mehanički pauk) | `btd_reaper` | hod 12 (sve 4 noge zajedno), strojnica 4, mač 10 | rafal iz daljine, zamah mačem izbliza |
 
@@ -36,6 +37,12 @@ Brain Servant: Meshy mozak od 4.667 trokuta, visok 40 (lebdi 20 iznad tla), 1 po
 (Meshy export nema normal mapu, pa se za `_nml.tga` pravi ravna). Brood Mother ga ispušta svakih `btd_servant_step` (15) primljene štete
 (`_servant.gsc`), ne više od `btd_servant_max` (24) odjednom i ne preko limita od 250 zombija.
 
+Eye Brain: Meshy mozak smanjen na 5.000 trokuta, visok 72 (lebdi 40 iznad tla), 1 površina, `tag_flash` je crveno oko.
+Izvoz kao servant: `python3 tools/boss/servant_rig.py <Meshy folder> <radni folder> eyebrain`, pa
+`python3 tools/boss/boss_flipbook.py eyebrain <Meshy folder> <radni folder> custom_bosses`. Pozicija oka je `eye` u `boss_flipbook.py`
+(procijenjena iz teksture, ako ray ne izlazi iz oka, ispravi je). Ray su crvene šipke `btd_ray` (`python3 tools/boss/ray_model.py custom_bosses`)
+koje skripta lanči od oka do pogotka. Brood Mother ga ispušta za svakih 10 % izgubljenog zdravlja, a ima 10 % njezina maksimalnog zdravlja (`_eyebrain.gsc`).
+
 Behemoth: 5.500 trokuta, visok 360 (5x igrač), spor (brzina 4, u enrageu 6), 31 površina. Kostur i animacije
 `tools/boss/final_rig.py` (`behemoth.blend`): noge, par kandžastih ruku (udarac i plazma) i par raširenih gornjih
 ruku (prizivanje). Udarni val su prstenovi koji idu od šake prema van, pogađaju samo igrača na tlu, pa ih se preskoči
@@ -55,8 +62,8 @@ treba ponoviti u skripti ili ispeći poze iz svog .blenda.
 ## Build (isto kao custom_weapons)
 
 1. Kopiraj sadržaj ovog foldera u korijen CoD4 instalacije (uz `custom_weapons`).
-2. `bin\asset_manager.exe`, otvori `source_data\btd_bosses.gdt`, Convert za `btd_servant`, `btd_reaper`, `btd_butcher`, `btd_warlord`, `btd_brood`, `btd_behemoth` i njihove `mtl_` materijale.
-3. Dodaj redove `xmodel,btd_servant`, `xmodel,btd_reaper`, `xmodel,btd_butcher`, `xmodel,btd_warlord`, `xmodel,btd_brood` i `xmodel,btd_behemoth` u `mod.csv` i izgradi `mod.ff` i iwd kao i inače.
+2. `bin\asset_manager.exe`, otvori `source_data\btd_bosses.gdt`, Convert za `btd_servant`, `btd_eyebrain`, `btd_ray`, `btd_reaper`, `btd_butcher`, `btd_warlord`, `btd_brood`, `btd_behemoth` i njihove `mtl_` materijale.
+3. Dodaj redove `xmodel,btd_servant`, `xmodel,btd_eyebrain`, `xmodel,btd_ray`, `xmodel,btd_reaper`, `xmodel,btd_butcher`, `xmodel,btd_warlord`, `xmodel,btd_brood` i `xmodel,btd_behemoth` u `mod.csv` i izgradi `mod.ff` i iwd kao i inače.
 4. Tek tada u `btd_settings.cfg` stavi `btd_custom_bosses "1"`. Po defaultu je 0 (bossovi su zombi model),
    jer server sa `mod.ff` bez modela pada na precacheu.
 

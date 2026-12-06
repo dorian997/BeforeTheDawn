@@ -41,9 +41,20 @@ setup()
 	add_turret(10, "btd_sentry",  custom, 16.4, 25.5, 14.3, 20, 30, 0.15, 1200, "Sentry Turret");
 	add_turret(30, "btd_sentry2", custom, 23.0, 15.8, 11.2, 35, 40, 0.12, 1400, "Sentry Turret Mk II");
 	add_turret(70, "btd_sentry3", custom, 22.8, 25.0, 15.2, 55, 50, 0.09, 1600, "Heavy Sentry");
-	level.btd_crate_model = "com_bomb_objective";
+	level.btd_crate_model = "com_bomb_objective";	// placeholder for the barricade, mine and tesla coil
+	level.btd_ammo_model = level.btd_crate_model;	// Engineer ammo drop, Medic medkit: Meshy models in mod.ff
+	level.btd_med_model = level.btd_crate_model;
+	if(custom)
+	{
+		level.btd_ammo_model = "btd_ammocrate";
+		level.btd_med_model = "btd_medcrate";
+	}
 	if(!btd_lobby\_common::is_lobby())
+	{
 		precacheModel(level.btd_crate_model);
+		precacheModel(level.btd_ammo_model);
+		precacheModel(level.btd_med_model);
+	}
 
 	// Medic healing wards, three Meshy models by Medic level (one piece each, nothing turns). They
 	// live in mod.ff like the custom weapons, so a server with btd_custom_weapons 0 (old mod.ff)
@@ -84,7 +95,7 @@ define_abilities()
 	add("soldier", "adrenaline", "Adrenaline Rush", "active", 2, 60, 180, "Immortal and faster reloads for 4 s");
 
 	add("medic", "regen", "Regeneration", "passive", 0, 1, 0, "Heal 2 health per second");
-	add("medic", "medkit", "Medkit", "active", 1, 5, 40, "Heals you and allies nearby to full");
+	add("medic", "medkit", "Medpack Crate", "active", 1, 5, 40, "Drops a crate with 8 medpacks (carry 2, key 7 heals)");
 	// Each ward and turret tier is a spell of its own: own unlock level, own cooldown, own stats
 	// (add_ward / add_turret below, in the same order). Key 6 / key 5 default to the strongest one
 	// the player has unlocked; the Abilities menu can bind any other to a key.
@@ -163,6 +174,7 @@ define_abilities()
 	label("key", 2, &"[6] ");
 	label("turret", 0, &"Turret: ");
 	label("ward", 0, &"Ward: ");
+	label("medpack", 0, &"Medpacks [7]: ");
 }
 
 add_turret(unlock, model, custom, height, fwd, up, dmg, life, gap, range, name)
@@ -353,6 +365,7 @@ player_init()
 
 	self.btd_cd = [];	// ability id -> time (ms) it is ready again
 	self.btd_bind = [];	// key slot -> ability id picked in the menu
+	self.btd_medpacks = 0;	// carried medpacks, up to 2
 	self create_hud();
 	self thread menu_loop();
 	self thread hud_loop();
@@ -421,6 +434,8 @@ menu_loop()
 			self use_active(1);
 		else if(response == "active2")
 			self use_active(2);
+		else if(response == "active3")
+			self use_medpack();
 	}
 }
 
@@ -663,12 +678,27 @@ create_hud()
 		self.btd_ability_hud_id[slot] = "";
 	}
 
+	// Medpacks carried (key 7).
+	h = newClientHudElem(self);
+	h.x = 40;
+	h.y = 438;
+	h.alignX = "left";
+	h.alignY = "middle";
+	h.horzAlign = "left";
+	h.vertAlign = "top";
+	h.fontscale = 1.4;
+	h.archived = false;
+	h.alpha = 0;
+	h.color = (0.4, 1, 0.4);
+	h.label = level.btd_ability_labels["medpack0"];
+	self.btd_medpack_hud = h;
+
 	// Timers of the turret and the ward: how long they stay.
 	self.btd_timer_hud = [];
 	for(n = 0; n < 2; n++)
 	{
 		h = newClientHudElem(self);
-		h.x = 40;
+		h.x = 150;
 		h.y = 438 + 18 * n;
 		h.alignX = "left";
 		h.alignY = "middle";
@@ -747,6 +777,14 @@ hud_loop()
 			}
 			h.alpha = 1;
 		}
+
+		if(self medpacks() > 0 && self.sessionstate == "playing")
+		{
+			self.btd_medpack_hud setValue(self medpacks());
+			self.btd_medpack_hud.alpha = 1;
+		}
+		else
+			self.btd_medpack_hud.alpha = 0;
 
 		for(n = 0; n < 2; n++)
 		{
@@ -936,17 +974,84 @@ rally()
 	return true;
 }
 
+// Medpack Crate (id medkit): drops a crate with 8 medpacks. Nobody is healed; players walk up and
+// take medpacks (up to 2 carried), then use them with key 7.
 medkit()
 {
-	list = players_near(self.origin, 300);
-	for(i = 0; i < list.size; i++)
-	{
-		list[i].health = list[i].maxhealth;
-		if(list[i] != self)
-			list[i] iPrintLn("^2" + self.name + " ^7healed you");
-	}
-	self iPrintLn("^2Medkit: ^7healed " + list.size + " player(s)");
+	spot = self place_spot(40);
+	if(!isDefined(spot))
+		spot = self.origin;
+	crate = spawn("script_model", spot + (0, 0, 2));
+	crate.angles = (0, self.angles[1], 0);
+	crate setModel(level.btd_med_model);
+	crate thread medpack_crate(self, 8, 45);
+	self iPrintLn("^2Medpack crate dropped: ^78 medpacks to take for 45 s");
 	return true;
+}
+
+medpack_crate(owner, stock, life)
+{
+	end = getTime() + life * 1000;
+	while(getTime() < end && stock > 0)
+	{
+		players = players_near(self.origin, 70);
+		for(i = 0; i < players.size && stock > 0; i++)
+		{
+			p = players[i];
+			if(p medpacks() >= 2)
+				continue;
+			p give_medpacks(1);
+			stock--;
+			p playLocalSound("weap_pickup");
+			p iPrintLn("^2Took a medpack ^7(" + p medpacks() + "/2), key 7 to use it");
+		}
+		wait 0.25;
+	}
+	self delete();
+}
+
+medpacks()
+{
+	if(!isDefined(self.btd_medpacks))
+		return 0;
+	return self.btd_medpacks;
+}
+
+give_medpacks(n)
+{
+	self.btd_medpacks = self medpacks() + n;
+	if(self.btd_medpacks > 2)
+		self.btd_medpacks = 2;
+}
+
+// Key 7: use a medpack, healing to full.
+use_medpack()
+{
+	if(!isAlive(self) || self.sessionstate != "playing")
+		return;
+	if(btd_lobby\_common::is_lobby())
+	{
+		self iPrintLn("Medpacks work in matches");
+		return;
+	}
+	if(self medpacks() <= 0)
+	{
+		self iPrintLn("You have no medpacks");
+		return;
+	}
+	if(self.health >= self.maxhealth)
+	{
+		self iPrintLn("Your health is already full");
+		return;
+	}
+	if(isDefined(self.btd_medpack_next) && self.btd_medpack_next > getTime())
+		return;
+	self.btd_medpack_next = getTime() + 2000;
+	self.btd_medpacks--;
+	self.health = self.maxhealth;
+	self playLocalSound("weap_pickup");
+	playFx(level.btd_fx_shock, self.origin + (0, 0, 30));
+	self iPrintLn("^2Medpack used ^7(" + self.btd_medpacks + " left)");
 }
 
 sprint()
@@ -1270,7 +1375,7 @@ drop_ammo()
 
 	crate = spawn("script_model", ground + (0, 0, 2));
 	crate.angles = (0, self.angles[1], 0);
-	crate setModel(level.btd_crate_model);
+	crate setModel(level.btd_ammo_model);
 	crate thread ammo_crate(self, 30);
 	self iPrintLn("^2Ammo dropped: ^7everyone can refill once for 30 s");
 	return true;

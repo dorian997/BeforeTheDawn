@@ -4,7 +4,7 @@
 # bone: tag_walk_1 .. (both legs in one pose), tag_axe_1 .., tag_saw_1 .., and the script shows one after
 # another with showPart / hidePart (see _boss.gsc). The converter allows 32 surfaces (bones with geometry)
 # per model, so the body + walk + gun + sword poses together must stay below that (checked at the end).
-#   python3 boss_flipbook.py <warlord|behemoth|brood|servant> <Meshy folder with the .png files> <folder with boss_poses.npz> <output folder>
+#   python3 boss_flipbook.py <warlord|behemoth|brood|servant|eyebrain> <Meshy folder with the .png files> <folder with boss_poses.npz> <output folder>
 # Writes xmodel_export (game units, x forward, y left, z up, feet on z=0), the TGA textures, {NAME}_anim.json
 # (the poses for the web preview).
 import sys, os, glob, json, base64
@@ -20,6 +20,9 @@ BOSSES = {
                      groups=[('tag_walk_', ['legA_{n}', 'legB_{n}'], ['legA', 'legB']), ('tag_punch_', ['punch_{n}'], ['fist']), ('tag_plasma_', ['plasma_{n}'], ['fist']), ('tag_summon_', ['summon_{n}'], ['wing'])]),
     # small brain servant: one static surface (the script bobs it), 0.35 model units -> about 40 CoD units, floats 20 up
     'servant': dict(scale=115.0, lift=20.0, poses='servant_poses.npz', flash=None, groups=[]),
+    # Eye Brain: static, 0.6 model units -> 72 CoD units (a player), floats 40 up. eye = where the red eye is in Meshy units
+    # (x right, y back, z up; the face looks to -y), tag_flash is put there and the ray starts at it
+    'eyebrain': dict(scale=120.0, lift=40.0, poses='eyebrain_poses.npz', flash=None, eye=(0.0, -0.27, 0.39), groups=[]),
     'brood': dict(scale=150.0, lift=100.0, poses='brood_poses.npz', flash=None,
                   groups=[('tag_walk_', ['tent_{n}'], ['tent']), ('tag_summon_', ['summon_{n}'], ['tent'])]),
 }
@@ -53,6 +56,8 @@ elif CFG['flash']:
     R = to_cod(d[CFG['flash'].replace('_4', '_1')]).reshape(-1, 3); sh = R[R[:, 2] >= R[:, 2].max() - 5].mean(0)   # shoulder, does not move
     P = to_cod(d[CFG['flash']]).reshape(-1, 3)
     far = np.linalg.norm(P - sh, axis=1); tip = P[far >= far.max() * 0.97].mean(0)   # the end of the barrel in the firing pose
+elif CFG.get('eye'):
+    e = np.array(CFG['eye'], dtype=float); tip = to_cod(np.array([[e, e, e]])).reshape(-1, 3)[0]
 else:
     tip = np.array([0.0, 0.0, 100.0])
 

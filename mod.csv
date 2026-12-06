@@ -122,6 +122,8 @@ xmodel,btd_sentry3_gun
 xmodel,btd_ward1
 xmodel,btd_ward2
 xmodel,btd_ward3
+xmodel,btd_ammocrate
+xmodel,btd_medcrate
 xmodel,btd_butcher
 xmodel,btd_reaper
 xmodel,btd_warlord

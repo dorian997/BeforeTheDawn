@@ -160,17 +160,30 @@
 		"normalMap" "texture_assets\\btd_weapons\\btd_ward3_nml.tga"
 		"surfaceType" "metal"
 	}
-	"weapon_btd_capacitorrifle" ( "xmodel.gdf" )
+	"btd_ammocrate" ( "xmodel.gdf" )
 	{
-		"filename" "btd_weapons\\weapon_btd_capacitorrifle.xmodel_export"
+		"filename" "btd_weapons\\btd_ammocrate.xmodel_export"
 		"type" "rigid"
 		"collisionLOD" "High"
 	}
-	"mtl_btd_capacitorrifle" ( "material.gdf" )
+	"mtl_btd_ammocrate" ( "material.gdf" )
 	{
 		"materialType" "model phong"
-		"colorMap" "texture_assets\\btd_weapons\\btd_capacitorrifle_col.tga"
-		"normalMap" "texture_assets\\btd_weapons\\btd_capacitorrifle_nml.tga"
+		"colorMap" "texture_assets\\btd_weapons\\btd_ammocrate_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_ammocrate_nml.tga"
+		"surfaceType" "metal"
+	}
+	"btd_medcrate" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\btd_medcrate.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_medcrate" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_medcrate_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_medcrate_nml.tga"
 		"surfaceType" "metal"
 	}
 }

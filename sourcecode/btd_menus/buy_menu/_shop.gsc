@@ -39,6 +39,7 @@ init()
 	level.btd_shop_titles["sniper"] = "Sniper Rifles";
 	level.btd_shop_titles["launcher"] = "Launchers";
 	level.btd_shop_titles["class"] = "Class weapons";
+	level.btd_shop_titles["supplies"] = "Supplies";
 
 	thread onPlayerConnect();
 }
@@ -131,6 +132,17 @@ category_weapons(cat)
 		return list;
 	}
 
+	if(cat == "supplies")
+	{
+		// Not weapons: a struct with category "supply" is bought by buy_supply().
+		item = spawnStruct();
+		item.name = "Medpack";
+		item.category = "supply";
+		item.price = 300;
+		list[0] = item;
+		return list;
+	}
+
 	if(cat == "class")
 	{
 		// Weapons of the player's class, in shop order.
@@ -175,7 +187,9 @@ show_page()
 		{
 			w = list[index];
 			self.btd_shop_slots[i] = w;
-			if(!self btd_lobby\_classes::can_use(w))
+			if(w.category == "supply")
+				text = w.name + " (" + self btd_lobby\_abilities::medpacks() + "/2, key 7)  ^2" + btd_lobby\_progress::format_currency(w.price);
+			else if(!self btd_lobby\_classes::can_use(w))
 				text = "^5" + w.name + "  (" + btd_lobby\_classes::class_name(w.class) + " only)";
 			else if(self is_equipped(w))
 				text = "^3" + w.name + "  (equipped)";
@@ -220,6 +234,12 @@ buy_slot(slot)
 		return;
 
 	w = self.btd_shop_slots[slot];
+
+	if(w.category == "supply")
+	{
+		self buy_supply(w);
+		return;
+	}
 
 	if(!self btd_lobby\_classes::can_use(w))
 	{
@@ -296,6 +316,34 @@ buy_slot(slot)
 
 // Which saved slot a weapon goes to. With the Second Primary Slot upgrade there are two main slots:
 // a weapon already saved stays where it is, else the empty one, else the one the player holds now.
+// A medpack: up to 2, used with key 7. Medpacks only matter in matches, so the safe zone refuses.
+buy_supply(w)
+{
+	if(btd_lobby\_common::is_lobby())
+	{
+		self iPrintLnBold("^1Medpacks work in matches ^7- buy them at the trader there");
+		self playLocalSound("error_btd");
+		return;
+	}
+	if(self btd_lobby\_abilities::medpacks() >= 2)
+	{
+		self iPrintLnBold("^1You already carry 2 medpacks");
+		self playLocalSound("error_btd");
+		return;
+	}
+	if(!self btd_lobby\_progress::spend_currency(w.price))
+	{
+		self iPrintLnBold("^1Not enough currency. ^7Medpack costs " + btd_lobby\_progress::format_currency(w.price));
+		self playLocalSound("error_btd");
+		return;
+	}
+	self btd_lobby\_abilities::give_medpacks(1);
+	self playLocalSound("kaching");
+	self iPrintLn("Bought a ^2medpack ^7for " + btd_lobby\_progress::format_currency(w.price));
+	self setClientDvar("ui_btd_shop_info", self shop_info(self btd_lobby\_progress::get_level()));
+	self show_page();
+}
+
 loadout_key(w)
 {
 	if(w.category == "pistol")
