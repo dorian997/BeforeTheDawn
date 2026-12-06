@@ -81,6 +81,8 @@
 		CHOICE_BUTTON( 7, "^1[^7Launchers^1]", scriptMenuResponse "launcher"; )
 		CHOICE_BUTTON( 8, "^5[^7Class Weapons^5]", scriptMenuResponse "class"; )
 
-		CHOICE_BUTTON( 9, "^1[^7Exit Menu^1]", close self; )
+		CHOICE_BUTTON( 9, "^2[^7Supplies^2]", scriptMenuResponse "supplies"; )
+
+		CHOICE_BUTTON( 10, "^1[^7Exit Menu^1]", close self; )
 	}
 }

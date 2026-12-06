@@ -16,6 +16,7 @@
 		{
 			exec "bind 5 openscriptmenu btd_ability active1";
 			exec "bind 6 openscriptmenu btd_ability active2";
+			exec "bind 7 openscriptmenu btd_ability active3";	// use a medpack
 			close btd_ability;
 		}
 		onEsc
