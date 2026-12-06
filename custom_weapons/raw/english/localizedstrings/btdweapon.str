@@ -17,4 +17,94 @@ LANG_ENGLISH        "Steampunk Flamethrower"
 REFERENCE           NUKELAUNCHER
 LANG_ENGLISH        "Nuke Launcher"
 
+REFERENCE           IRONCLADBATTLERIFLE
+LANG_ENGLISH        "Ironclad Battle Rifle"
+
+REFERENCE           VANGUARDRIFLE
+LANG_ENGLISH        "Vanguard Rifle"
+
+REFERENCE           GRENADIERAR
+LANG_ENGLISH        "Grenadier AR"
+
+REFERENCE           MENDERPISTOL
+LANG_ENGLISH        "Mender Pistol"
+
+REFERENCE           FIELDSURGEONSMG
+LANG_ENGLISH        "Field Surgeon SMG"
+
+REFERENCE           SYRINGERIFLE
+LANG_ENGLISH        "Syringe Rifle"
+
+REFERENCE           DUALMACHINEPISTOLS
+LANG_ENGLISH        "Dual Machine Pistols"
+
+REFERENCE           SPRINTERSMG
+LANG_ENGLISH        "Sprinter SMG"
+
+REFERENCE           COURIERCARBINE
+LANG_ENGLISH        "Courier Carbine"
+
+REFERENCE           SHADOWFANGPISTOL
+LANG_ENGLISH        "Shadow Fang Pistol"
+
+REFERENCE           SILENTVIPERSMG
+LANG_ENGLISH        "Silent Viper SMG"
+
+REFERENCE           CROSSBOWPISTOL
+LANG_ENGLISH        "Crossbow Pistol"
+
+REFERENCE           HAWKEYEDMR
+LANG_ENGLISH        "Hawkeye DMR"
+
+REFERENCE           STORMBREAKERRAILGUN
+LANG_ENGLISH        "Stormbreaker Railgun"
+
+REFERENCE           LONGSHOTAMR
+LANG_ENGLISH        "Longshot AMR"
+
+REFERENCE           RIVETGUN
+LANG_ENGLISH        "Rivet Gun"
+
+REFERENCE           NAILGUNPRO
+LANG_ENGLISH        "Nail Gun Pro"
+
+REFERENCE           ARCWELDERRIFLE
+LANG_ENGLISH        "Arc Welder Rifle"
+
+REFERENCE           GRENADEMACHINEGUN
+LANG_ENGLISH        "Grenade Machine Gun"
+
+REFERENCE           ROCKETBARRAGEPOD
+LANG_ENGLISH        "Rocket Barrage Pod"
+
+REFERENCE           MORTARLAUNCHER
+LANG_ENGLISH        "Mortar Launcher"
+
+REFERENCE           JUGGERNAUTDOUBLEBARREL
+LANG_ENGLISH        "Juggernaut Double Barrel"
+
+REFERENCE           BREACHERAUTOSHOTGUN
+LANG_ENGLISH        "Breacher Auto Shotgun"
+
+REFERENCE           HANDCANNONREVOLVER
+LANG_ENGLISH        "Hand Cannon Revolver"
+
+REFERENCE           DRUMSUPPORTGUN
+LANG_ENGLISH        "Drum Support Gun"
+
+REFERENCE           BELTFEDHEAVYMG
+LANG_ENGLISH        "Belt-Fed Heavy MG"
+
+REFERENCE           GATLINGMINIGUN
+LANG_ENGLISH        "Gatling Minigun"
+
+REFERENCE           VOLTAICSHOTGUN
+LANG_ENGLISH        "Voltaic Shotgun"
+
+REFERENCE           STORMPISTOL
+LANG_ENGLISH        "Storm Pistol"
+
+REFERENCE           ARCCASTER
+LANG_ENGLISH        "Arc Caster"
+
 ENDMARKER
