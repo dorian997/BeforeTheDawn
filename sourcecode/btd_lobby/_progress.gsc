@@ -314,7 +314,10 @@ on_zombie_kill()
 // Applies the match difficulty reward (btd_reward_pct) to an amount of XP or currency.
 scaled(amount)
 {
-	return int(amount * level.btd_reward_pct / 100);
+	pct = level.btd_reward_pct;
+	if(isDefined(level.btd_hc_reward_pct))	// hardcore bonus on top of the difficulty reward
+		pct = pct * level.btd_hc_reward_pct / 100;
+	return int(amount * pct / 100);
 }
 
 on_zombie_assist()

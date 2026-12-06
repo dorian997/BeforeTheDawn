@@ -117,6 +117,7 @@ DEFAULTS = {
         "btd_ammo_drops": [0, 1],
         "btd_trader": [0, 1],
         "scr_hardcore": [0, 1],
+        "btd_hardcore": [0, 1],
         "scr_pistolonly": [0, 1],
         "btd_reward_pct": [50, 200],
         "btd_boss_interval": [0, 50],   # boss wave after this many waves, 0 = off

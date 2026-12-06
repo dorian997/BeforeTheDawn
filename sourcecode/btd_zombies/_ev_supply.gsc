@@ -110,6 +110,8 @@ run(wave)
 give_reward()
 {
 	kind = randomInt(3);
+	if(kind == 1 && btd_general\_hardcore::no_healing())	// no medpack drop in hardcore
+		kind = 2;
 	self playLocalSound("weap_pickup");
 	if(kind == 0)
 	{
@@ -117,7 +119,7 @@ give_reward()
 		for(i = 0; i < weapons.size; i++)
 		{
 			if(weapons[i] != "none")
-				self giveMaxAmmo(weapons[i]);
+				self btd_general\_hardcore::give_ammo(weapons[i]);
 		}
 		self iPrintLnBold("^2Supply drop: max ammo");
 	}
@@ -131,7 +133,7 @@ give_reward()
 	{
 		w = level.sd_weapons[randomInt(level.sd_weapons.size)];
 		self giveWeapon(w);
-		self giveMaxAmmo(w);
+		self btd_general\_hardcore::give_ammo(w);
 		self switchToWeapon(w);
 		self iPrintLnBold("^2Supply drop: weapon");
 	}

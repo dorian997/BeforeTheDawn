@@ -275,7 +275,7 @@ buy_slot(slot)
 
 	if(self hasWeapon(w.weapon))
 	{
-		self giveMaxAmmo(w.weapon);
+		self btd_general\_hardcore::give_ammo(w.weapon);
 		self iPrintLn("You already have the " + w.name + ", ammo refilled.");
 		return;
 	}
@@ -302,7 +302,7 @@ buy_slot(slot)
 	self drop_for(w);
 
 	self giveWeapon(w.weapon);
-	self giveMaxAmmo(w.weapon);
+	self btd_general\_hardcore::give_ammo(w.weapon);
 	self switchToWeapon(w.weapon);
 	self playLocalSound("kaching");
 	self iPrintLn("Bought ^3" + w.name + " ^7for " + btd_lobby\_progress::format_currency(w.price) + " currency");
@@ -612,14 +612,14 @@ give_owned(w)
 {
 	if(self hasWeapon(w.weapon))
 	{
-		self giveMaxAmmo(w.weapon);
+		self btd_general\_hardcore::give_ammo(w.weapon);
 		return;
 	}
 
 	self drop_for(w);
 
 	self giveWeapon(w.weapon);
-	self giveMaxAmmo(w.weapon);
+	self btd_general\_hardcore::give_ammo(w.weapon);
 }
 
 //================================================================================================
