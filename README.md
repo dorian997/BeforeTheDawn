@@ -33,6 +33,9 @@ with persistent progression, ten classes, giant bosses and a safe zone to come h
 
 </div>
 
+> [!WARNING]
+> **🚧 Work in progress.** Before The Dawn is still under active development. Features may change or break, balance is not final, and some parts (such as the custom boss models) are not finished yet.
+
 ---
 
 ## 🌑 The premise
