@@ -118,6 +118,10 @@ xmodel,weapon_btd_flamethrower
 xmodel,weapon_btd_nukelauncher
 xmodel,btd_sentry_base
 xmodel,btd_sentry_gun
+xmodel,btd_sentry2_base
+xmodel,btd_sentry2_gun
+xmodel,btd_sentry3_base
+xmodel,btd_sentry3_gun
 weapon,mp/tommygun_mp
 weapon,mp/plasmarifle_mp
 weapon,mp/laserrifle_mp

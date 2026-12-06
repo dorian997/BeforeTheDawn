@@ -27,31 +27,20 @@ setup()
 	game["menu_btd_ability"] = "btd_ability";
 	precacheMenu(game["menu_btd_ability"]);
 
-	// Sentry gun from Meshy (custom_weapons), in two models so only the gun turns:
-	//   btd_sentry_base  tripod, origin on the ground
-	//   btd_sentry_gun   gun, origin on the swivel 16.4 in above the ground, barrel to +x,
-	//                    muzzle 25.5 in forward and 14.3 in up from its origin
+	// Sentry turrets from Meshy (custom_weapons), three models by Engineer level. Each is two
+	// models so only the gun turns: <name>_base (tripod, origin on the ground) and <name>_gun
+	// (origin on the swivel, barrel to +x). Height and muzzle come from
+	// tools/weapons/meshy_sentry_to_xmodel.py (BASE_HEIGHT and "muzzle from the gun origin").
 	// They live in mod.ff like the custom weapons, so a server with btd_custom_weapons 0 (old
-	// mod.ff) falls back to a SAW on an ammo crate.
-	level.btd_turret_custom = (getDvar("btd_custom_weapons") != "0");
-	if(level.btd_turret_custom)
-	{
-		level.btd_turret_base_model = "btd_sentry_base";
-		level.btd_turret_model = "btd_sentry_gun";
-		level.btd_turret_height = 16.4;
-		level.btd_turret_muzzle = (25.5, 0, 14.3);
-	}
-	else
-	{
-		level.btd_turret_base_model = "com_bomb_objective";
-		level.btd_turret_model = "weapon_saw";
-		level.btd_turret_height = 32;
-		level.btd_turret_muzzle = (30, 0, 8);
-	}
+	// mod.ff) uses a SAW on an ammo crate for every tier.
+	level.btd_turret_tiers = [];
+	custom = (getDvar("btd_custom_weapons") != "0");
+	//         unlock  models                   height  muzzle (fwd, up)  damage  life  shot gap  range  name
+	add_turret(10, "btd_sentry",  custom, 16.4, 25.5, 14.3, 20, 30, 0.15, 1200, "Sentry Turret");
+	add_turret(30, "btd_sentry2", custom, 23.0, 15.8, 11.2, 35, 40, 0.12, 1400, "Sentry Turret Mk II");
+	add_turret(70, "btd_sentry3", custom, 22.8, 25.0, 15.2, 55, 50, 0.09, 1600, "Heavy Sentry");
 	level.btd_crate_model = "com_bomb_objective";
 	precacheModel(level.btd_crate_model);
-	precacheModel(level.btd_turret_base_model);
-	precacheModel(level.btd_turret_model);
 
 	level.btd_fx_muzzle = loadfx("muzzleflashes/saw_flash_wv");
 	level.btd_fx_blast = loadfx("explosions/artilleryExp_dirt_brown");
@@ -92,8 +81,8 @@ define_abilities()
 	add("sniper", "heavyrounds", "Heavy Rounds", "passive", 0, 15, 0, "+25% damage with sniper rifles");
 
 	add("engineer", "thrifty", "Thrifty", "passive", 0, 1, 0, "Upgrades at the bench cost 20% less");
-	add("engineer", "turret", "Sentry Turret", "active", 1, 5, 60, "Places a turret that shoots zombies for 30 s");
-	add("engineer", "ammodrop", "Ammo Drop", "active", 2, 10, 45, "Drops an ammo crate that refills everyone");
+	add("engineer", "turret", "Sentry Turret", "active", 1, 10, 60, "Places a turret that shoots zombies (bigger, stronger models at level 30 and 70)");
+	add("engineer", "ammodrop", "Ammo Drop", "active", 2, 5, 45, "Drops an ammo crate that refills everyone");
 	add("engineer", "overclock", "Overclock", "passive", 0, 15, 0, "Turret deals 50% more damage and lasts 15 s longer");
 
 	add("demolisher", "blastexpert", "Blast Expert", "passive", 0, 1, 0, "+40% explosive damage");
@@ -125,6 +114,47 @@ define_abilities()
 	label("taunt", &"[5] Taunt: ");
 	label("overdrive", &"[5] Overdrive: ");
 	label("lightning", &"[5] Lightning: ");
+}
+
+add_turret(unlock, model, custom, height, fwd, up, dmg, life, gap, range, name)
+{
+	t = spawnStruct();
+	t.unlock = unlock;
+	t.name = name;
+	if(custom)
+	{
+		t.base_model = model + "_base";
+		t.gun_model = model + "_gun";
+		t.height = height;
+		t.muzzle = (fwd, 0, up);
+	}
+	else
+	{
+		t.base_model = "com_bomb_objective";
+		t.gun_model = "weapon_saw";
+		t.height = 32;
+		t.muzzle = (30, 0, 8);
+	}
+	t.dmg = dmg;
+	t.life = life;
+	t.gap = gap;
+	t.range = range;
+	precacheModel(t.base_model);
+	precacheModel(t.gun_model);
+	level.btd_turret_tiers[level.btd_turret_tiers.size] = t;
+}
+
+// The strongest turret the player's level allows.
+turret_tier()
+{
+	lvl = self cached_level();
+	best = level.btd_turret_tiers[0];
+	for(i = 0; i < level.btd_turret_tiers.size; i++)
+	{
+		if(lvl >= level.btd_turret_tiers[i].unlock)
+			best = level.btd_turret_tiers[i];
+	}
+	return best;
 }
 
 add(class_id, id, name, type, slot, unlock, cooldown, desc)
@@ -654,27 +684,29 @@ place_turret()
 	ground = trace["position"];
 	base = spawn("script_model", ground);
 	base.angles = (0, self.angles[1], 0);
-	base setModel(level.btd_turret_base_model);
 
-	gun = spawn("script_model", ground + (0, 0, level.btd_turret_height));
+	t = self turret_tier();
+	base setModel(t.base_model);
+
+	gun = spawn("script_model", ground + (0, 0, t.height));
 	gun.angles = (0, self.angles[1], 0);
-	gun setModel(level.btd_turret_model);
+	gun setModel(t.gun_model);
 	gun.base = base;
 	gun.owner = self;
 	self.btd_turret = gun;
 
-	life = 30;
-	dmg = 20;
+	life = t.life;
+	dmg = t.dmg;
 	if(self has("overclock"))
 	{
 		life += 15;
-		dmg = 30;
+		dmg = int(dmg * 1.5);
 	}
 
-	gun thread turret_think(self, dmg);
+	gun thread turret_think(self, dmg, t);
 	gun thread turret_lifetime(life);
 	self playLocalSound("mouse_click");
-	self iPrintLn("^2Turret placed ^7for " + life + " s");
+	self iPrintLn("^2" + t.name + " placed ^7for " + life + " s");
 	return true;
 }
 
@@ -685,7 +717,7 @@ turret_lifetime(life)
 	self notify("btd_turret_done");
 }
 
-turret_think(owner, dmg)
+turret_think(owner, dmg, t)
 {
 	self thread turret_cleanup(owner);
 	self endon("btd_turret_done");
@@ -694,20 +726,20 @@ turret_think(owner, dmg)
 	shots = 0;
 	while(1)
 	{
-		wait 0.15;
+		wait t.gap;
 		if(!isDefined(owner))
 		{
 			self notify("btd_turret_done");
 			return;
 		}
 
-		eye = self.origin + (0, 0, level.btd_turret_muzzle[2]);	// self is the gun, on the swivel
-		if(!isDefined(target) || !isDefined(target.health) || target.health <= 0 || distance(target.origin, eye) > 1200
+		eye = self.origin + (0, 0, t.muzzle[2]);	// self is the gun, on the swivel
+		if(!isDefined(target) || !isDefined(target.health) || target.health <= 0 || distance(target.origin, eye) > t.range
 			|| !sightTracePassed(eye, target.origin + (0, 0, 40), false, target))
 		{
 			target = undefined;
-			best = 1200;
-			list = zombies_near(eye, 1200, false);
+			best = t.range;
+			list = zombies_near(eye, t.range, false);
 			for(i = 0; i < list.size; i++)
 			{
 				d = distance(list[i].origin, eye);
@@ -732,7 +764,7 @@ turret_think(owner, dmg)
 		// Full 360: take the short way from the current yaw (rotateTo would spin 350 -> 10 the long way).
 		yaw = self.angles[1] + clamp_angle(aim[1] - self.angles[1]);
 		self rotateTo((pitch, yaw, 0), 0.1);	// only the gun turns, the tripod stays
-		playFx(level.btd_fx_muzzle, eye + anglesToForward((0, aim[1], 0)) * level.btd_turret_muzzle[0], dir);
+		playFx(level.btd_fx_muzzle, eye + anglesToForward((0, aim[1], 0)) * t.muzzle[0], dir);
 		shots++;
 		if(shots % 2 == 0)
 			self playSound("weap_m249saw_fire_npc");

@@ -83,4 +83,42 @@
 		"normalMap" "texture_assets\\btd_weapons\\btd_sentry_nml.tga"
 		"surfaceType" "metal"
 	}
+	"btd_sentry2_base" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\btd_sentry2_base.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"btd_sentry2_gun" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\btd_sentry2_gun.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_sentry2" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_sentry2_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_sentry2_nml.tga"
+		"surfaceType" "metal"
+	}
+	"btd_sentry3_base" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\btd_sentry3_base.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"btd_sentry3_gun" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\btd_sentry3_gun.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_sentry3" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_sentry3_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_sentry3_nml.tga"
+		"surfaceType" "metal"
+	}
 }
