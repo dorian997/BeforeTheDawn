@@ -7,11 +7,19 @@
 // Use (server console or rcon, works on the safe zone and on game servers):
 //   rcon set btd_showcase 1    show the row in front of the first player (again = move it)
 //   rcon set btd_showcase 0    remove it
+//
+// Class viewer: puts a class's player model on the first player, in third person, and prints the
+// class card (unlock level, abilities with levels, class weapons) in the chat.
+//   rcon set btd_showcase_class medic   one class (soldier medic scout assassin sniper engineer
+//                                       demolisher tank gunner shock)
+//   rcon set btd_showcase_class all     every class in turn, 6 seconds each
+//   rcon set btd_showcase_class 0       back to the player's own class model, first person
 //================================================================================================
 
 main()
 {
 	level.showcase = [];
+	thread class_viewer();
 	setDvar("btd_showcase", "0");
 	last = "0";
 
@@ -202,4 +210,78 @@ waittill_any_showcase()
 {
 	self endon("disconnect");
 	level waittill("showcase_removed");
+}
+
+//================================================================================================
+// Class viewer
+//================================================================================================
+
+class_viewer()
+{
+	setDvar("btd_showcase_class", "0");
+	last = "0";
+
+	while(1)
+	{
+		wait 0.5;
+		value = getDvar("btd_showcase_class");
+		if(value == last)
+			continue;
+		last = value;
+
+		level notify("class_viewer_stop");
+		player = first_player();
+		if(!isDefined(player))
+		{
+			if(value != "0" && value != "")
+				iPrintLn("btd_showcase_class: no player in game");
+			continue;
+		}
+
+		if(value == "0" || value == "")
+			player class_preview_end();
+		else if(value == "all")
+			player thread class_preview_all();
+		else if(isDefined(btd_lobby\_classes::find_class(value)))
+			player class_preview(value);
+		else
+			iPrintLn("btd_showcase_class: unknown class " + value);
+	}
+}
+
+class_preview_all()
+{
+	self endon("disconnect");
+	level endon("class_viewer_stop");
+
+	while(1)
+	{
+		for(i = 0; i < level.btd_classes.size; i++)
+		{
+			self class_preview(level.btd_classes[i].id);
+			wait 6;
+		}
+	}
+}
+
+class_preview(id)
+{
+	c = btd_lobby\_classes::find_class(id);
+	self.btd_preview_class = id;
+	self setClientDvar("cg_thirdperson", 1);
+	self detachAll();
+	self btd_lobby\_classes::apply_model();
+
+	iPrintLnBold(c.name + ": " + c.desc);
+	iPrintLn("^3" + c.name + " ^7(" + c.model_team + " " + c.model_type + " body)");
+	lines = btd_lobby\_abilities::describe(id, 0);
+	for(i = 0; i < lines.size; i++)
+		iPrintLn(lines[i]);
+}
+
+class_preview_end()
+{
+	self.btd_preview_class = undefined;
+	self setClientDvar("cg_thirdperson", 0);
+	self btd_lobby\_classes::refresh_model();
 }

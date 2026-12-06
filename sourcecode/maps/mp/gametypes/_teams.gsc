@@ -552,6 +552,10 @@ setPlayerModels()
 playerModelForWeapon( weapon )
 {
 	self detachAll();
+
+	// BTD: a player with a class gets the model of that class (btd_lobby\_classes.gsc)
+	if ( self btd_lobby\_classes::apply_model() )
+		return;
 	
 	weaponClass = tablelookup( "mp/statstable.csv", 4, weapon, 2 );
 	

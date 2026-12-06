@@ -25,26 +25,32 @@ setup()
 {
 	level.btd_class_change_cost = createdvar("btd_class_change_cost", 0, 0, 1000000, "int");
 
+	// Player model: one of the ten stock CoD4 soldier bodies, "team" and "type" pick it from
+	// game["allies_model"] / game["axis_model"] (set up and precached by _teams.gsc, so no new
+	// assets). The allies set is the survivors' own soldier type of the map, the axis set gives
+	// the other five looks.
 	level.btd_classes = [];
-	add("soldier", "Soldier", 1, "All-rounder: scoped and red dot assault rifles");
-	add("medic", "Medic", 1, "Support: silenced SMGs and pistol");
-	add("scout", "Scout", 1, "Fast: light SMGs and carbines");
-	add("assassin", "Assassin", 1, "Stealth (weapons coming)");
-	add("sniper", "Sniper", 1, "Long range: heavy and semi-auto rifles");
-	add("engineer", "Engineer", 1, "Builder (weapons coming)");
-	add("demolisher", "Demolisher", 1, "Explosives (weapons coming)");
-	add("tank", "Tank", 1, "Close range: heavy shotguns");
-	add("gunner", "Gunner", 1, "Suppression: heavy machine guns");
-	add("shock", "Shock", 1, "Energy (weapons coming)");
+	add("soldier", "Soldier", 1, "All-rounder: scoped and red dot assault rifles", "allies", "ASSAULT");
+	add("medic", "Medic", 1, "Support: silenced SMGs and pistol", "allies", "SUPPORT");
+	add("scout", "Scout", 1, "Fast: light SMGs and carbines", "allies", "SPECOPS");
+	add("assassin", "Assassin", 1, "Stealth (weapons coming)", "axis", "SPECOPS");
+	add("sniper", "Sniper", 1, "Long range: heavy and semi-auto rifles", "allies", "SNIPER");
+	add("engineer", "Engineer", 1, "Builder (weapons coming)", "allies", "RECON");
+	add("demolisher", "Demolisher", 1, "Explosives (weapons coming)", "axis", "RECON");
+	add("tank", "Tank", 1, "Close range: heavy shotguns", "axis", "SUPPORT");
+	add("gunner", "Gunner", 1, "Suppression: heavy machine guns", "axis", "ASSAULT");
+	add("shock", "Shock", 1, "Energy (weapons coming)", "axis", "SNIPER");
 }
 
-add(id, name, unlock, desc)
+add(id, name, unlock, desc, model_team, model_type)
 {
 	c = spawnStruct();
 	c.id = id;
 	c.name = name;
 	c.unlock = unlock;
 	c.desc = desc;
+	c.model_team = model_team;
+	c.model_type = model_type;
 	level.btd_classes[level.btd_classes.size] = c;
 }
 
@@ -77,6 +83,37 @@ get_class()
 	if(!isDefined(find_class(id)))
 		return "";
 	return id;
+}
+
+// Gives the player the model of their class (or of btd_preview_class, set by the class viewer in
+// _showcase.gsc). Returns false when there is none, so the caller keeps the stock model by weapon.
+// The caller detaches the old model (detachAll) first. Needs the model sets from _teams.gsc.
+apply_model()
+{
+	id = "";
+	if(isDefined(self.btd_preview_class))
+		id = self.btd_preview_class;
+	else
+		id = self get_class();
+
+	c = find_class(id);
+	if(!isDefined(c))
+		return false;
+	if(!isDefined(game[c.model_team + "_model"]) || !isDefined(game[c.model_team + "_model"][c.model_type]))
+		return false;
+
+	[[game[c.model_team + "_model"][c.model_type]]]();
+	return true;
+}
+
+// Puts the class model on a player who is alive right now (after picking a class).
+refresh_model()
+{
+	if(!isAlive(self) || self.sessionstate != "playing")
+		return;
+	self detachAll();
+	if(!self apply_model())
+		self maps\mp\gametypes\_teams::playerModelForWeapon(self.pers["primaryWeapon"]);
 }
 
 // True if the player may buy, hold and spawn with this shop weapon (a _weapon_table entry).
@@ -210,5 +247,6 @@ choose(c)
 	{
 		self btd_menus\buy_menu\_shop::take_restricted_weapons();
 		self btd_menus\buy_menu\_shop::give_saved_loadout();
+		self refresh_model();	// the class has its own player model
 	}
 }
