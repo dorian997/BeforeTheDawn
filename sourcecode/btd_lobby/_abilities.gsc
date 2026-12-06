@@ -752,7 +752,7 @@ hud_loop()
 		{
 			h = self.btd_ability_hud[slot];
 			a = self bound(slot);
-			if(!isDefined(a) || !self has(a.id) || self.sessionstate != "playing" || !isDefined(level.btd_ability_labels["key" + slot]))
+			if(!isDefined(a) || !self has(a.id) || self.sessionstate != "playing" || !isDefined(level.btd_ability_labels["key" + slot]) || emp_on())
 			{
 				h.alpha = 0;
 				continue;
@@ -838,6 +838,12 @@ use_ability(a)
 		return;
 	}
 
+	if(emp_on())
+	{
+		self iPrintLn("^5EMP Storm: ^7abilities are offline");
+		return;
+	}
+
 	left = self cd_left(a.id);
 	if(left > 0)
 	{
@@ -849,6 +855,12 @@ use_ability(a)
 		return;	// couldn't be used here (e.g. no room for the turret); no cooldown
 
 	self.btd_cd[a.id] = getTime() + a.cooldown * 1000;
+}
+
+// true during the EMP Storm event (btd_zombies\_ev_emp.gsc): abilities, turrets and tesla coils are off
+emp_on()
+{
+	return (isDefined(level.emp_active) && level.emp_active);
 }
 
 // Returns false when the ability could not be used.
@@ -1243,6 +1255,8 @@ turret_think(owner, dmg, t)
 			self notify("btd_turret_done");
 			return;
 		}
+		if(emp_on())
+			continue;
 
 		eye = self.origin + (0, 0, t.muzzle[2]);	// self is the gun, on the swivel
 		if(!isDefined(target) || !isDefined(target.health) || target.health <= 0 || distance(target.origin, eye) > t.range
@@ -2072,6 +2086,8 @@ tesla_think(owner)
 	while(1)
 	{
 		wait 1;
+		if(emp_on())
+			continue;
 		playFx(level.btd_fx_blink, top);
 		list = zombies_near(top, 320, true);
 		for(i = 0; i < list.size && i < 8; i++)
