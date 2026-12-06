@@ -473,7 +473,7 @@ update_menu_dvars()
 	lvl = self btd_lobby\_progress::get_level();
 	class_id = self get_class_id();
 
-	info = "Level " + lvl + "    Class: " + btd_lobby\_classes::class_name(class_id);
+	info = "Level " + self btd_lobby\_progress::get_display_level() + "    Class: " + btd_lobby\_classes::class_name(class_id);
 	if(btd_lobby\_common::is_lobby())
 		info = info + "    ^3(actives work in matches)";
 	self setClientDvar("ui_btd_abm_info", info);

@@ -792,7 +792,7 @@ update_ui()
 		if(index < level.btd_lobbies.size)
 		{
 			l = level.btd_lobbies[index];
-			text = "Lobby of " + l.leader.name + "^7   " + member_count(l) + "/" + l.slots + "   " + btd_lobby\_match_settings::summary(l.settings);
+			text = "Lobby of " + l.leader btd_lobby\_progress::prestige_tag() + l.leader.name + "^7   " + member_count(l) + "/" + l.slots + "   " + btd_lobby\_match_settings::summary(l.settings);
 			if(!l.allow_join)
 				text += "   (closed after start)";
 			if(l.starting)
@@ -862,7 +862,7 @@ update_ui()
 			for(i = 0; i < l.members.size; i++)
 			{
 				if(isDefined(l.members[i]))
-					names[names.size] = l.members[i].name;
+					names[names.size] = l.members[i] btd_lobby\_progress::prestige_tag() + l.members[i].name;
 			}
 			for(i = 0; i < l.remote.size; i++)
 				names[names.size] = "^5" + l.remote[i].name;

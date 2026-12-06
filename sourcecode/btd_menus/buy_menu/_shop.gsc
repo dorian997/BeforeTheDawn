@@ -63,7 +63,7 @@ open_shop()
 
 shop_info(lvl)
 {
-	info = "Level " + lvl + "    Currency " + btd_lobby\_progress::format_currency(self btd_lobby\_progress::get_currency());
+	info = "Level " + self btd_lobby\_progress::get_display_level() + "    Currency " + btd_lobby\_progress::format_currency(self btd_lobby\_progress::get_currency());
 	if(self btd_lobby\_progress::has_levels())
 		info = info + "    " + btd_lobby\_classes::class_name(self btd_lobby\_classes::get_class());
 	return info;
