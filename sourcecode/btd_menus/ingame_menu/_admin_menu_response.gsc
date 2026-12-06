@@ -87,7 +87,7 @@ onMenuResponse()
 				case "5":
 					if(self.isadmin && isDefined(self.btd_data))
 					{
-						self btd_lobby\_progress::add_currency(10000);
+						self btd_lobby\_progress::add_currency(10000, true);
 						self btd_lobby\_progress::save_currency();
 						if(isDefined(self.btd_match_earned))
 							self.btd_match_earned -= 10000;	// not earned in the match

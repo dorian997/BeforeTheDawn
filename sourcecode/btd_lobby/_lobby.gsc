@@ -26,6 +26,7 @@ main()
 	precacheMenu(game["menu_btd_upgrade"]);
 	game["menu_btd_class"] = "btd_class";	// class picker, btd_lobby\_classes.gsc
 	precacheMenu(game["menu_btd_class"]);
+	btd_lobby\_stats::init_menu();	// statistics and leaderboard, btd_lobby\_stats.gsc
 	precacheModel("body_trader");
 	precacheShader("waypoint_trader");
 	precacheShader("compass_waypoint_defend");
@@ -179,6 +180,7 @@ playerConnected()
 		self save_player();
 	}
 
+	self btd_lobby\_stats::on_connect();	// name for the leaderboard
 	self btd_lobby\_progress::create_level_hud();	// the currency HUD is the buy menu's, on every server
 	self thread btd_lobby\_progress::apply_prestige_badge();
 	self update_upgrade_dvars();
@@ -229,6 +231,10 @@ onMenuResponse()
 			self btd_lobby\_cosmetics::open_menu();	// name colors, titles, trails, skins
 		else if(menu == game["menu_btd_upgrade"] && response == "class")
 			self btd_lobby\_classes::open_menu();	// pick a class
+		else if(menu == game["menu_btd_upgrade"] && response == "stats")
+			self btd_lobby\_stats::open_menu();	// my statistics and the top lists
+		else if(menu == game["menu_btd_stats"])
+			self btd_lobby\_stats::on_menu_response(response);
 		else if(menu == game["menu_btd_class"] && response == "back")
 		{
 			self closeMenu();
