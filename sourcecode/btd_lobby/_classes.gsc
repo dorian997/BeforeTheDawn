@@ -1,21 +1,21 @@
 //================================================================================================
 // File Name  : _classes.gsc
-// File Info  : Professions (classes). A player picks one profession in the safe zone (upgrade
-//              bench, "Profession"); it is saved in the player's file as "class" and read again on
+// File Info  : Classes. A player picks one class in the safe zone (upgrade
+//              bench, "Class"); it is saved in the player's file as "class" and read again on
 //              game servers, so it follows the player into matches.
 //
-//              Some weapons in _weapon_table.gsc belong to one profession (add_class): only that
-//              profession can buy, equip, pick up or start a match with them. Everything else
+//              Some weapons in _weapon_table.gsc belong to one class (add_class): only that
+//              class can buy, equip, pick up or start a match with them. Everything else
 //              stays open to everyone. Owned class weapons stay owned when the player switches
-//              profession; they come back when the player switches back.
+//              class; they come back when the player switches back.
 //
-//              Like levels, professions only exist on lobby and game servers. On a normal server
+//              Like levels, classes only exist on lobby and game servers. On a normal server
 //              (btd_server_role "") every weapon is open to everyone.
 //
-//              Abilities (2 passives and 1 active per profession) are not part of this file yet;
+//              Abilities (2 passives and 1 active per class) are not part of this file yet;
 //              get_class() is the hook they will use.
 //
-// Dvars: btd_class_change_cost   currency to switch profession in the safe zone (0 = free)
+// Dvars: btd_class_change_cost   currency to switch class in the safe zone (0 = free)
 //================================================================================================
 
 #include btd_general\_dvardef;
@@ -26,6 +26,7 @@ setup()
 	level.btd_class_change_cost = createdvar("btd_class_change_cost", 0, 0, 1000000, "int");
 
 	level.btd_classes = [];
+	add("soldier", "Soldier", 1, "All-rounder: scoped and red dot assault rifles");
 	add("medic", "Medic", 1, "Support: silenced SMGs and pistol");
 	add("scout", "Scout", 5, "Fast: light SMGs and carbines");
 	add("assassin", "Assassin", 10, "Stealth (weapons coming)");
@@ -67,7 +68,7 @@ class_name(id)
 	return c.name;
 }
 
-// The player's profession id, "" when none is picked or the server has no levels.
+// The player's class id, "" when none is picked or the server has no levels.
 get_class()
 {
 	if(!self btd_lobby\_progress::has_levels())
@@ -89,7 +90,7 @@ can_use(w)
 }
 
 //================================================================================================
-// Safe zone menu (btd_class.menu): one button per profession, text from ui_btd_class0..8
+// Safe zone menu (btd_class.menu): one button per class, text from ui_btd_class0..9
 //================================================================================================
 
 open_menu()
@@ -116,12 +117,12 @@ update_menu_dvars()
 		self setClientDvar("ui_btd_class" + i, text);
 	}
 
-	info = "Level " + lvl + "    Profession: " + class_name(current);
+	info = "Level " + lvl + "    Class: " + class_name(current);
 	if(level.btd_class_change_cost > 0)
 		info = info + "    Switch: " + btd_lobby\_progress::format_currency(level.btd_class_change_cost);
 	self setClientDvar("ui_btd_class_info", info);
 
-	desc = "Pick a profession to unlock its weapons at the trader";
+	desc = "Pick a class to unlock its weapons at the trader";
 	c = find_class(current);
 	if(isDefined(c))
 		desc = c.name + ": " + c.desc;
@@ -144,11 +145,11 @@ on_menu_response(response)
 choose(c)
 {
 	if(!btd_lobby\_common::is_lobby())
-		return;	// professions are picked in the safe zone only
+		return;	// classes are picked in the safe zone only
 
 	if(!isDefined(self.btd_persist) || !self.btd_persist)
 	{
-		self iPrintLnBold("^1Your GUID is missing, a profession can't be saved.");
+		self iPrintLnBold("^1Your GUID is missing, a class can't be saved.");
 		return;
 	}
 
@@ -185,7 +186,7 @@ choose(c)
 	if(!saved)
 	{
 		self set_value("class", old);
-		self iPrintLnBold("^1Saving failed, your profession did not change.");
+		self iPrintLnBold("^1Saving failed, your class did not change.");
 		self playLocalSound("error_btd");
 		return;
 	}
@@ -194,7 +195,7 @@ choose(c)
 	self iPrintLnBold("You are now a ^3" + c.name);
 	self iPrintLn("^7" + c.desc);
 
-	// Swap the weapons in hand: drop the other profession's weapons, give the saved loadout again.
+	// Swap the weapons in hand: drop the other class's weapons, give the saved loadout again.
 	if(isAlive(self) && self.sessionstate == "playing")
 	{
 		self btd_menus\buy_menu\_shop::take_restricted_weapons();

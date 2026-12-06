@@ -2,7 +2,7 @@
 // File Name  : _lobby.gsc
 // File Info  : Safe zone (lobby) server. No zombies and no damage. Players buy weapons at the
 //              trader to try them, spend persistent currency at the upgrade bench (also where the
-//              profession is picked, btd_lobby\_classes.gsc), and open the
+//              class is picked, btd_lobby\_classes.gsc), and open the
 //              lobby browser at a gate to create or join a lobby, or join a running match
 //              (btd_lobby\_lobbies.gsc).
 //
@@ -24,7 +24,7 @@ main()
 
 	game["menu_btd_upgrade"] = "btd_upgrade";
 	precacheMenu(game["menu_btd_upgrade"]);
-	game["menu_btd_class"] = "btd_class";	// profession picker, btd_lobby\_classes.gsc
+	game["menu_btd_class"] = "btd_class";	// class picker, btd_lobby\_classes.gsc
 	precacheMenu(game["menu_btd_class"]);
 	precacheModel("body_trader");
 	precacheShader("waypoint_trader");
@@ -176,7 +176,7 @@ onMenuResponse()
 		if(menu == game["menu_btd_upgrade"] && response == "weapons")
 			self btd_menus\buy_menu\_shop::open_owned();	// pick from the unlocked weapons
 		else if(menu == game["menu_btd_upgrade"] && response == "class")
-			self btd_lobby\_classes::open_menu();	// pick a profession
+			self btd_lobby\_classes::open_menu();	// pick a class
 		else if(menu == game["menu_btd_class"] && response == "back")
 		{
 			self closeMenu();
