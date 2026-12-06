@@ -42,13 +42,8 @@ build()
 	add("skorpion_silencer_mp", "Skorpion Silenced", "smg", 1300, 31);
 	add("uzi_silencer_mp", "Mini-Uzi Silenced", "smg", 1350, 34);
 	add("p90_reflex_mp", "P90 Red Dot", "smg", 1400, 36);
-	add("mp5_acog_mp", "MP5 ACOG", "smg", 1500, 41);
 	add("ak74u_silencer_mp", "AK-74u Silenced", "smg", 1600, 44);
-	add("skorpion_acog_mp", "Skorpion ACOG", "smg", 1700, 47);
-	add("uzi_acog_mp", "Mini-Uzi ACOG", "smg", 1800, 53);
 	add_class("p90_silencer_mp", "P90 Silenced", "smg", 1900, 56, "medic");
-	add_class("ak74u_acog_mp", "AK-74u ACOG", "smg", 2000, 61, "scout");
-	add("p90_acog_mp", "P90 ACOG", "smg", 2200, 67);
 
 	// assault
 	add("m16_mp", "M16A4", "assault", 1000, 9);
@@ -68,20 +63,8 @@ build()
 	add("ak47_silencer_mp", "AK-47 Silenced", "assault", 2100, 52);
 	add("m14_reflex_mp", "M14 Red Dot", "assault", 2150, 54);
 	add("g3_silencer_mp", "G3 Silenced", "assault", 2200, 57);
-	add_class("m16_acog_mp", "M16A4 ACOG", "assault", 2300, 59, "soldier");
 	add("g36c_silencer_mp", "G36C Silenced", "assault", 2350, 62);
-	add_class("m4_acog_mp", "M4 Carbine ACOG", "assault", 2400, 64, "soldier");
 	add("m14_silencer_mp", "M14 Silenced", "assault", 2450, 66);
-	add_class("ak47_acog_mp", "AK-47 ACOG", "assault", 2500, 69, "soldier");
-	add("g3_acog_mp", "G3 ACOG", "assault", 2600, 72);
-	add_class("g36c_acog_mp", "G36C ACOG", "assault", 2650, 74, "soldier");
-	add("m14_acog_mp", "M14 ACOG", "assault", 2700, 77);
-	add("m16_gl_mp", "M16A4 Grenade Launcher", "assault", 2750, 78);
-	add("m4_gl_mp", "M4 Carbine Grenade Launcher", "assault", 2850, 82);
-	add("ak47_gl_mp", "AK-47 Grenade Launcher", "assault", 2900, 84);
-	add("g3_gl_mp", "G3 Grenade Launcher", "assault", 3000, 88);
-	add("g36c_gl_mp", "G36C Grenade Launcher", "assault", 3050, 90);
-	add("m14_gl_mp", "M14 Grenade Launcher", "assault", 3100, 92);
 
 	// shotgun
 	add("winchester1200_mp", "W1200", "shotgun", 500, 1);
@@ -100,22 +83,14 @@ build()
 	add("saw_grip_mp", "M249 SAW Grip", "lmg", 2600, 55);
 	add("m60e4_reflex_mp", "M60E4 Red Dot", "lmg", 2700, 60);
 	add("rpd_grip_mp", "RPD Grip", "lmg", 2800, 63);
-	add_class("saw_acog_mp", "M249 SAW ACOG", "lmg", 2900, 68, "gunner");
 	add_class("m60e4_grip_mp", "M60E4 Grip", "lmg", 3000, 71, "gunner");
-	add_class("rpd_acog_mp", "RPD ACOG", "lmg", 3100, 76, "gunner");
-	add_class("m60e4_acog_mp", "M60E4 ACOG", "lmg", 3200, 79, "gunner");
 
 	// sniper
 	add("m40a3_mp", "M40A3", "sniper", 1400, 15);
 	add("remington700_mp", "R700", "sniper", 1600, 24);
 	add("m21_mp", "M21", "sniper", 1800, 33);
 	add_class("dragunov_mp", "Dragunov", "sniper", 2050, 42, "sniper");
-	add("m40a3_acog_mp", "M40A3 ACOG", "sniper", 2250, 50);
-	add("remington700_acog_mp", "R700 ACOG", "sniper", 2450, 58);
-	add_class("m21_acog_mp", "M21 ACOG", "sniper", 2600, 65, "sniper");
-	add("dragunov_acog_mp", "Dragunov ACOG", "sniper", 2900, 75);
 	add_class("barrett_mp", "Barrett .50cal", "sniper", 3000, 80, "sniper");
-	add_class("barrett_acog_mp", "Barrett .50cal ACOG", "sniper", 3400, 95, "sniper");
 
 	// launcher
 	add("rpg_mp", "RPG-7", "launcher", 3300, 51);
