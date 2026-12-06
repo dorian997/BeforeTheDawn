@@ -58,6 +58,13 @@ Parametri pretvorbe (os cijevi, duljina u inčima, rukohvat h v, cijev h v), da 
 | Oružje (id) | Klasa | Argumenti za `meshy_class_weapon.py` |
 |---|---|---|
 | `capacitorrifle` | Shock | `+y 40 -0.24 -0.065 0.495 0.077` |
+| `arccaster` | Shock | `+x 34 -0.21 -0.06 0.495 0.086` |
+| `overloadrevolver` | Shock | `-x 12 0.36 -0.07 -0.495 0.2135` |
+| `chainlightninggun` | Shock | `-x 38 0.21 -0.06 -0.495 0.074` |
+| `ionsmg` | Shock | `-x 22 0.33 -0.07 -0.495 0.167` |
+| `thundercannon` | Shock | `-x 38 0.14 -0.08 -0.495 0.109` |
+| `stormpistol` | Shock | `-x 10 0.32 -0.08 -0.495 0.23` |
+| `voltaicshotgun` | Shock | `-y 34 0.18 -0.12 -0.495 0.03` |
 | `teslapistol` | Engineer | `-x 10 0.34 -0.10 -0.495 0.145` |
 | `drilllauncher` | Engineer | `-y 30 0.12 -0.10 -0.495 0.05` |
 | `boltthrower` | Engineer | `-x 30 0.14 -0.12 -0.495 0.10` |
@@ -67,4 +74,4 @@ Parametri pretvorbe (os cijevi, duljina u inčima, rukohvat h v, cijev h v), da 
 | `scrapcannon` | Engineer | `-x 36 0.24 -0.05 -0.495 0.039` |
 | `nailgunpro` | Engineer | `-x 24 0.18 0.00 -0.495 0.29` |
 
-Rukohvat i cijev su očitani sa slike bočne projekcije modela, bez rendera u igri, pa ih treba provjeriti u igri.
+Neki Meshy exporti nemaju normal map: tada skripta pravi ravnu (`_nml.tga`). Rukohvat i cijev su očitani sa slike bočne projekcije modela, bez rendera u igri, pa ih treba provjeriti u igri.

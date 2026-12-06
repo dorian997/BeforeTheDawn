@@ -140,8 +140,12 @@ build()
 	add_class_weapon("beltfedheavymg_mp", "Belt-Fed Heavy MG", "lmg", 1800, 37, "gunner");
 	add_class_weapon("gatlingminigun_mp", "Gatling Minigun", "lmg", 2400, 54, "gunner");
 	// shock
+	add_class_weapon("thundercannon_mp", "Thunder Cannon", "launcher", 900, 12, "shock");
 	add_class_weapon("voltaicshotgun_mp", "Voltaic Shotgun", "shotgun", 1200, 21, "shock");
 	add_class_weapon("stormpistol_mp", "Storm Pistol", "pistol", 1500, 29, "shock");
+	add_class_weapon("overloadrevolver_mp", "Overload Revolver", "pistol", 1800, 37, "shock");
+	add_class_weapon("ionsmg_mp", "Ion SMG", "smg", 2400, 54, "shock");
+	add_class_weapon("chainlightninggun_mp", "Chain Lightning Gun", "smg", 3000, 71, "shock");
 	add_class_weapon("capacitorrifle_mp", "Capacitor Rifle", "assault", 3300, 79, "shock");
 	add_class_weapon("arccaster_mp", "Arc Caster", "assault", 3600, 88, "shock");
 	// END class weapons

@@ -303,4 +303,95 @@
 		"normalMap" "texture_assets\\btd_weapons\\btd_capacitorrifle_nml.tga"
 		"surfaceType" "metal"
 	}
+	"weapon_btd_thundercannon" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\weapon_btd_thundercannon.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_thundercannon" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_thundercannon_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_thundercannon_nml.tga"
+		"surfaceType" "metal"
+	}
+	"weapon_btd_voltaicshotgun" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\weapon_btd_voltaicshotgun.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_voltaicshotgun" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_voltaicshotgun_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_voltaicshotgun_nml.tga"
+		"surfaceType" "metal"
+	}
+	"weapon_btd_stormpistol" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\weapon_btd_stormpistol.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_stormpistol" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_stormpistol_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_stormpistol_nml.tga"
+		"surfaceType" "metal"
+	}
+	"weapon_btd_overloadrevolver" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\weapon_btd_overloadrevolver.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_overloadrevolver" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_overloadrevolver_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_overloadrevolver_nml.tga"
+		"surfaceType" "metal"
+	}
+	"weapon_btd_ionsmg" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\weapon_btd_ionsmg.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_ionsmg" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_ionsmg_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_ionsmg_nml.tga"
+		"surfaceType" "metal"
+	}
+	"weapon_btd_chainlightninggun" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\weapon_btd_chainlightninggun.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_chainlightninggun" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_chainlightninggun_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_chainlightninggun_nml.tga"
+		"surfaceType" "metal"
+	}
+	"weapon_btd_arccaster" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\weapon_btd_arccaster.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_arccaster" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_arccaster_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_arccaster_nml.tga"
+		"surfaceType" "metal"
+	}
 }
