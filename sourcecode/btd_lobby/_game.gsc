@@ -109,9 +109,11 @@ playerConnected()
 	self.btd_match_earned = 0;	// currency from kills this match, for the end of match message
 	self thread btd_lobby\_progress::currency_save_loop();
 	self btd_lobby\_progress::create_level_hud();
+	self thread btd_lobby\_progress::apply_prestige_badge();
 	self thread apply_armor();
 	self thread btd_menus\buy_menu\_shop::saved_loadout_loop();	// weapons bought in the safe zone
 	self thread btd_lobby\_abilities::player_init();	// class abilities
+	self thread btd_lobby\_cosmetics::player_init();	// trail and title
 }
 
 admitted_count()
@@ -203,7 +205,7 @@ apply_armor()
 {
 	self endon("disconnect");
 
-	extra = self get_int("upg_armor") * 10;
+	extra = self get_int("upg_armor") * 10 + self btd_lobby\_progress::get_prestige() * level.btd_prestige_health;
 	if(extra <= 0)
 		return;
 

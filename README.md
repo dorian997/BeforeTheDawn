@@ -65,6 +65,7 @@ match to match.
 | 💰 | **One persistent currency** | Earned per kill and per wave, saved between matches, spent at the trader and the bench. |
 | 🏆 | **Stats and leaderboard** | Kills, best wave, matches and more are saved per player; top 10 lists and personal stats at the upgrade bench. See `docs/leaderboard-stats.md`. |
 | 📈 | **Levels 1 to 100** | Server-side XP, stored in the player file so it can not be edited on the client. |
+| ⭐ | **Prestige** | At level 100, reset your level at the bench for a permanent XP, currency and health bonus and a scoreboard icon. Purchases stay. |
 | 🎚️ | **Four difficulties** | Easy, Normal, Hard, Nightmare, with bigger rewards for harder runs. |
 | 🗺️ | **Custom maps from GameBanana** | Pick a map in the lobby and the supervisor downloads, scans, test-loads and installs it. |
 | 📊 | **Monitoring console** | A web page with live CPU, RAM and zombie cost per server. |
@@ -107,7 +108,8 @@ Players spawn in a calm hub where no zombies spawn and no damage is dealt. Here 
 | Zombie health, damage, speed | Tunable per match |
 | Break between waves | 10 to 300 s |
 | Night, ammo drops, trader in match | On / off |
-| Hardcore, pistols only | On / off |
+| Hardcore HUD (stock CoD4), pistols only | On / off |
+| **Hardcore mode** | On / off, see below |
 | Boss wave interval, boss health %, boss damage % | Tunable |
 
 ### Difficulty presets
@@ -121,6 +123,22 @@ Players spawn in a calm hub where no zombies spawn and no damage is dealt. Here 
 
 The reward follows the highest preset your actual settings reach, so lowering zombie health after picking
 "Hard" lowers your payout too.
+
+### Hardcore mode
+
+A separate on/off modifier the leader can add to any difficulty (not the stock CoD4 hardcore HUD, which stays its own
+setting). It turns on friendly fire, removes medpacks and all healing abilities, makes zombies tougher, cuts reserve
+ammo, and pays more. Every part has its own dvar in `btd_settings.cfg`, so a server can drop or tune one:
+
+| Dvar | Default | Effect |
+|---|---:|---|
+| `btd_hardcore` | 0 | Master switch (the lobby leader sets it per match) |
+| `btd_hc_friendlyfire` | 1 | Players damage each other |
+| `btd_hc_nohealing` | 1 | No medpacks, Medic regen, wards, Revive Pulse, Field Care, Rally heal |
+| `btd_hc_zomhealth_pct` | 150 | Zombie health, % of `btd_zombiehealth` |
+| `btd_hc_zomdmg_pct` | 150 | Zombie damage, % of `btd_zomdmg` |
+| `btd_hc_ammo_pct` | 50 | Reserve ammo from drops, trader and spawn weapons |
+| `btd_hc_reward_pct` | 150 | XP and currency, on top of the difficulty reward |
 
 ---
 

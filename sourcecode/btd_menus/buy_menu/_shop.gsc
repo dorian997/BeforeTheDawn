@@ -18,6 +18,7 @@ init()
 {
 	btd_lobby\_classes::setup();
 	btd_lobby\_abilities::setup();
+	btd_lobby\_cosmetics::setup();
 	btd_menus\buy_menu\_weapon_table::build();
 
 	for(i = 0; i < level.btd_weapons.size; i++)
@@ -62,7 +63,7 @@ open_shop()
 
 shop_info(lvl)
 {
-	info = "Level " + lvl + "    Currency " + btd_lobby\_progress::format_currency(self btd_lobby\_progress::get_currency());
+	info = "Level " + self btd_lobby\_progress::get_display_level() + "    Currency " + btd_lobby\_progress::format_currency(self btd_lobby\_progress::get_currency());
 	if(self btd_lobby\_progress::has_levels())
 		info = info + "    " + btd_lobby\_classes::class_name(self btd_lobby\_classes::get_class());
 	return info;
@@ -85,6 +86,8 @@ onMenuResponse()
 				self show_page();
 			}
 		}
+		else if(menu == game["menu_btd_shop_items"] && isDefined(self.btd_shop_cat) && self.btd_shop_cat == "cosmetic")
+			self btd_lobby\_cosmetics::on_response(response);	// opened from the upgrade bench
 		else if(menu == game["menu_btd_shop_items"])
 		{
 			if(response == "next")
@@ -272,7 +275,7 @@ buy_slot(slot)
 
 	if(self hasWeapon(w.weapon))
 	{
-		self giveMaxAmmo(w.weapon);
+		self btd_general\_hardcore::give_ammo(w.weapon);
 		self iPrintLn("You already have the " + w.name + ", ammo refilled.");
 		return;
 	}
@@ -299,7 +302,7 @@ buy_slot(slot)
 	self drop_for(w);
 
 	self giveWeapon(w.weapon);
-	self giveMaxAmmo(w.weapon);
+	self btd_general\_hardcore::give_ammo(w.weapon);
 	self switchToWeapon(w.weapon);
 	self playLocalSound("kaching");
 	self iPrintLn("Bought ^3" + w.name + " ^7for " + btd_lobby\_progress::format_currency(w.price) + " currency");
@@ -609,14 +612,14 @@ give_owned(w)
 {
 	if(self hasWeapon(w.weapon))
 	{
-		self giveMaxAmmo(w.weapon);
+		self btd_general\_hardcore::give_ammo(w.weapon);
 		return;
 	}
 
 	self drop_for(w);
 
 	self giveWeapon(w.weapon);
-	self giveMaxAmmo(w.weapon);
+	self btd_general\_hardcore::give_ammo(w.weapon);
 }
 
 //================================================================================================

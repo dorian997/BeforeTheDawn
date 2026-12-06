@@ -473,7 +473,7 @@ update_menu_dvars()
 	lvl = self btd_lobby\_progress::get_level();
 	class_id = self get_class_id();
 
-	info = "Level " + lvl + "    Class: " + btd_lobby\_classes::class_name(class_id);
+	info = "Level " + self btd_lobby\_progress::get_display_level() + "    Class: " + btd_lobby\_classes::class_name(class_id);
 	if(btd_lobby\_common::is_lobby())
 		info = info + "    ^3(actives work in matches)";
 	self setClientDvar("ui_btd_abm_info", info);
@@ -627,13 +627,15 @@ on_spawn()
 			last_belt = getTime();
 			w = btd_menus\buy_menu\_shop::find_weapon(self getCurrentWeapon());
 			if(isDefined(w) && w.category == "lmg")
-				self giveMaxAmmo(w.weapon);
+				self btd_general\_hardcore::give_ammo(w.weapon);
 		}
 	}
 }
 
 heal(amount)
 {
+	if(btd_general\_hardcore::no_healing())	// hardcore: nobody heals
+		return;
 	hp = self.health + amount;
 	if(hp > self.maxhealth)
 		hp = self.maxhealth;
@@ -979,7 +981,8 @@ rally()
 	list = players_near(self.origin, 400);
 	for(i = 0; i < list.size; i++)
 	{
-		list[i].health = list[i].maxhealth;
+		if(!btd_general\_hardcore::no_healing())
+			list[i].health = list[i].maxhealth;
 		list[i].btd_rally_until = getTime() + 10000;
 		list[i] iPrintLnBold("^2Rally! ^7+20% damage for 10 s");
 	}
@@ -990,6 +993,11 @@ rally()
 // take medpacks (up to 2 carried), then use them with key 7.
 medkit()
 {
+	if(btd_general\_hardcore::no_healing())
+	{
+		self iPrintLn("^1Hardcore: no medpacks in this match");
+		return false;
+	}
 	spot = self place_spot(40);
 	if(!isDefined(spot))
 		spot = self.origin;
@@ -1039,6 +1047,11 @@ give_medpacks(n)
 // Key 7: use a medpack, healing to full.
 use_medpack()
 {
+	if(btd_general\_hardcore::no_healing())
+	{
+		self iPrintLn("^1Hardcore: no medpacks in this match");
+		return;
+	}
 	if(!isAlive(self) || self.sessionstate != "playing")
 		return;
 	if(btd_lobby\_common::is_lobby())
@@ -1412,7 +1425,7 @@ ammo_crate(owner, life)
 
 			weapons = p getWeaponsList();
 			for(j = 0; j < weapons.size; j++)
-				p giveMaxAmmo(weapons[j]);
+				p btd_general\_hardcore::give_ammo(weapons[j]);
 			p playLocalSound("weap_pickup");
 			if(isDefined(owner) && p != owner)
 				p iPrintLn("^2Ammo refilled ^7from " + owner.name + "'s crate");
