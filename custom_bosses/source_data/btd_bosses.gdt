@@ -64,4 +64,17 @@
 		"normalMap" "texture_assets\\btd_bosses\\btd_behemoth_nml.tga"
 		"surfaceType" "metal"
 	}
+	"btd_servant" ( "xmodel.gdf" )
+	{
+		"filename" "btd_bosses\\btd_servant.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_servant" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_bosses\\btd_servant_col.tga"
+		"normalMap" "texture_assets\\btd_bosses\\btd_servant_nml.tga"
+		"surfaceType" "flesh"
+	}
 }

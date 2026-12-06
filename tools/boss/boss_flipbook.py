@@ -4,7 +4,7 @@
 # bone: tag_walk_1 .. (both legs in one pose), tag_axe_1 .., tag_saw_1 .., and the script shows one after
 # another with showPart / hidePart (see _boss.gsc). The converter allows 32 surfaces (bones with geometry)
 # per model, so the body + walk + gun + sword poses together must stay below that (checked at the end).
-#   python3 boss_flipbook.py <warlord|behemoth|brood> <Meshy folder with the .png files> <folder with boss_poses.npz> <output folder>
+#   python3 boss_flipbook.py <warlord|behemoth|brood|servant> <Meshy folder with the .png files> <folder with boss_poses.npz> <output folder>
 # Writes xmodel_export (game units, x forward, y left, z up, feet on z=0), the TGA textures, {NAME}_anim.json
 # (the poses for the web preview).
 import sys, os, glob, json, base64
@@ -18,6 +18,8 @@ BOSSES = {
                     groups=[('tag_walk_', ['legA_{n}', 'legB_{n}'], ['legA', 'legB']), ('tag_claw_', ['claw_{n}'], ['claw']), ('tag_cannon_', ['cannon_{n}'], ['cannon'])]),
     'behemoth': dict(scale=360.0, lift=0.0, poses='behemoth_poses.npz', flash='plasma_4', front=True,
                      groups=[('tag_walk_', ['legA_{n}', 'legB_{n}'], ['legA', 'legB']), ('tag_punch_', ['punch_{n}'], ['fist']), ('tag_plasma_', ['plasma_{n}'], ['fist']), ('tag_summon_', ['summon_{n}'], ['wing'])]),
+    # small brain servant: one static surface (the script bobs it), 0.35 model units -> about 40 CoD units, floats 20 up
+    'servant': dict(scale=115.0, lift=20.0, poses='servant_poses.npz', flash=None, groups=[]),
     'brood': dict(scale=150.0, lift=100.0, poses='brood_poses.npz', flash=None,
                   groups=[('tag_walk_', ['tent_{n}'], ['tent']), ('tag_summon_', ['summon_{n}'], ['tent'])]),
 }
@@ -102,9 +104,10 @@ open(f'{OUT}/model_export/btd_bosses/{MODEL}.xmodel_export', 'w').write('\n'.joi
 
 # ---- textures
 pngs = glob.glob(f'{SRC}/*.png') + glob.glob(f'{SRC}/*/*.png')
-col = [p for p in pngs if p.endswith(('_tri.png', '_texture.png'))][0]; nrm = [p for p in pngs if p.endswith('_normal.png')][0]
+col = [p for p in pngs if p.endswith(('_tri.png', '_texture.png'))][0]; nrm = [p for p in pngs if p.endswith('_normal.png')]
 Image.open(col).convert('RGB').resize((1024, 1024), Image.LANCZOS).save(f'{OUT}/texture_assets/btd_bosses/{MODEL}_col.tga')
-Image.open(nrm).convert('RGB').resize((1024, 1024), Image.LANCZOS).save(f'{OUT}/texture_assets/btd_bosses/{MODEL}_nml.tga')
+# a Meshy export without a normal map (the servant) gets a flat one, so the material still has its _nml.tga
+(Image.open(nrm[0]).convert('RGB').resize((1024, 1024), Image.LANCZOS) if nrm else Image.new('RGB', (1024, 1024), (128, 128, 255))).save(f'{OUT}/texture_assets/btd_bosses/{MODEL}_nml.tga')
 
 # ---- preview data for the web page: int16 positions per pose (cod units * 20), uv once per part
 def b64(a): return base64.b64encode(a.tobytes()).decode()

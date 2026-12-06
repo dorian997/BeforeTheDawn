@@ -697,6 +697,8 @@ update_speed()
 		scale = 1.5;
 	if(isDefined(self.btd_fortress))
 		scale = 0;
+	if(isDefined(self.btd_infected))
+		scale = scale * level.infect_slow / 100.0;	// Brain Servant infection (btd_zombies\_servant.gsc)
 	self setMoveSpeedScale(scale);
 }
 

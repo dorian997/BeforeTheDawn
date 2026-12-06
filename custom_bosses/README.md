@@ -5,6 +5,7 @@
 | Butcher (mehanički div, sjekira + pila) | `btd_butcher` | hod 12 (obje noge zajedno), sjekira 8, pila 8 | sjekira izbliza, pila udara u tlo (slam) |
 | Warlord (visoki cyborg demon, kandža + raketni top) | `btd_warlord` | hod 12 (obje noge), kandža 8, top 8 | kandža izbliza, podiže top i ispaljuje rakete |
 | Brood Mother (lebdeći mozak s tentaklima) | `btd_brood` | lebdenje (tentakli) 8, prizivanje 6 | lebdi 100 iznad tla, drži distancu 650, priziva zombije |
+| Brain Servant (mali mozak koji Brood Mother ispušta, nije boss) | `btd_servant` | jedna statična površina, skripta ga njiše i vodi | leti na najbližeg igrača, pri dodiru puca i zarazi ga (10 s: 3 štete/s, 80 % brzine, mutan ekran) |
 | Behemoth (završni boss, šestoruki demon) | `btd_behemoth` | hod 10, udarac 8, plazma 6, prizivanje 6 | udarac šakom o tlo s udarnim valom, plazma rafal, prizivanje zombija, enrage ispod 30 % |
 | Reaper (mehanički pauk) | `btd_reaper` | hod 12 (sve 4 noge zajedno), strojnica 4, mač 10 | rafal iz daljine, zamah mačem izbliza |
 
@@ -30,6 +31,11 @@ Brood Mother: nema udova pa je bez kostura, tentakli se savijaju valnom funkcijo
 (PeZBOT) ide po tlu, a ona lebdi; kad igrač priđe bliže od 650, uzmiče (`boss_keepdist` u `_boss.gsc`).
 Oba se izvoze s `python3 tools/boss/boss_flipbook.py <warlord|brood|behemoth> <Meshy folder> <radni folder> custom_bosses`.
 
+Brain Servant: Meshy mozak od 4.667 trokuta, visok 40 (lebdi 20 iznad tla), 1 površina. Izvoz:
+`python3 tools/boss/servant_rig.py <Meshy folder> <radni folder>` pa `python3 tools/boss/boss_flipbook.py servant <Meshy folder> <radni folder> custom_bosses`
+(Meshy export nema normal mapu, pa se za `_nml.tga` pravi ravna). Brood Mother ga ispušta svakih `btd_servant_step` (15) primljene štete
+(`_servant.gsc`), ne više od `btd_servant_max` (24) odjednom i ne preko limita od 250 zombija.
+
 Behemoth: 5.500 trokuta, visok 360 (5x igrač), spor (brzina 4, u enrageu 6), 31 površina. Kostur i animacije
 `tools/boss/final_rig.py` (`behemoth.blend`): noge, par kandžastih ruku (udarac i plazma) i par raširenih gornjih
 ruku (prizivanje). Udarni val su prstenovi koji idu od šake prema van, pogađaju samo igrača na tlu, pa ih se preskoči
@@ -49,8 +55,8 @@ treba ponoviti u skripti ili ispeći poze iz svog .blenda.
 ## Build (isto kao custom_weapons)
 
 1. Kopiraj sadržaj ovog foldera u korijen CoD4 instalacije (uz `custom_weapons`).
-2. `bin\asset_manager.exe`, otvori `source_data\btd_bosses.gdt`, Convert za `btd_reaper`, `btd_butcher`, `btd_warlord`, `btd_brood`, `btd_behemoth` i njihove `mtl_` materijale.
-3. Dodaj redove `xmodel,btd_reaper`, `xmodel,btd_butcher`, `xmodel,btd_warlord`, `xmodel,btd_brood` i `xmodel,btd_behemoth` u `mod.csv` i izgradi `mod.ff` i iwd kao i inače.
+2. `bin\asset_manager.exe`, otvori `source_data\btd_bosses.gdt`, Convert za `btd_servant`, `btd_reaper`, `btd_butcher`, `btd_warlord`, `btd_brood`, `btd_behemoth` i njihove `mtl_` materijale.
+3. Dodaj redove `xmodel,btd_servant`, `xmodel,btd_reaper`, `xmodel,btd_butcher`, `xmodel,btd_warlord`, `xmodel,btd_brood` i `xmodel,btd_behemoth` u `mod.csv` i izgradi `mod.ff` i iwd kao i inače.
 4. Tek tada u `btd_settings.cfg` stavi `btd_custom_bosses "1"`. Po defaultu je 0 (bossovi su zombi model),
    jer server sa `mod.ff` bez modela pada na precacheu.
 
