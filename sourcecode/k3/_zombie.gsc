@@ -76,6 +76,7 @@ precache()
 	btd_zombies\_flyer::init();
 	btd_zombies\_servant::init();
 	btd_zombies\_eyebrain::init();
+	btd_zombies\_events::init();
 	setDvar("scr_killcam_time",10);
 	setDvar("scr_killcam_posttime",2);
 }
