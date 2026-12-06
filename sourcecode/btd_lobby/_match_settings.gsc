@@ -9,6 +9,9 @@
 //              It comes from the difficulty tier the settings really reach: the highest preset
 //              whose zombie health, damage and speed are all at or below the chosen values.
 //              Picking "Hard" and then lowering zombie health therefore lowers the reward.
+//              Hardcore mode (btd_hardcore) is a separate on/off modifier on top of the difficulty:
+//              friendly fire, no healing, stronger zombies, less ammo, and a bigger reward
+//              (btd_hc_reward_pct, applied on the game server). See btd_general\_hardcore.gsc.
 //
 // Dvars: btd_match_maps        maps the leader can pick, separated by spaces ("" = all stock
 //                              CoD4 multiplayer maps)
@@ -33,11 +36,13 @@ init()
 	add_setting("night",      "Night",                 "btd_night",        "bool", 0,   1,    1,   1);
 	add_setting("ammo",       "Ammo drops",            "btd_ammo_drops",   "bool", 0,   1,    1,   1);
 	add_setting("trader",     "Trader in match",       "btd_trader",       "bool", 0,   1,    1,   1);
-	add_setting("hardcore",   "Hardcore",              "scr_hardcore",     "bool", 0,   1,    1,   0);
+	add_setting("hardcore",   "Hardcore HUD (stock)",  "scr_hardcore",     "bool", 0,   1,    1,   0);
 	add_setting("pistols",    "Pistols only",          "scr_pistolonly",   "bool", 0,   1,    1,   0);
 	add_setting("boss",       "Boss wave every",       "btd_boss_interval","int",  0,   10,   1,   3);
 	add_setting("bosshealth", "Boss health %",         "btd_boss_health",  "int",  50,  500,  25,  100);
 	add_setting("bossdmg",    "Boss damage %",         "btd_boss_dmg",     "int",  50,  500,  25,  100);
+	// Last on purpose: the menu rows follow this order, and this one is new. See btd_general\_hardcore.gsc.
+	add_setting("hcmode",     "Hardcore mode",         "btd_hardcore",     "bool", 0,   1,    1,   0);
 
 	// Difficulty presets: zombie health, damage, speed, and the reward in percent.
 	level.btd_diff = [];
@@ -314,7 +319,17 @@ reward_text(values)
 	pct = d.reward;
 	whole = int(pct / 100);
 	rest = int((pct - whole * 100) / 10);
-	return "Rewards: x" + whole + "." + rest + " (" + d.name + ")";
+	text = "Rewards: x" + whole + "." + rest + " (" + d.name + ")";
+	if(get_value(values, "hcmode"))
+	{
+		// The game server applies btd_hc_reward_pct on top; it is read here from the lobby's own config.
+		hc = getDvarInt("btd_hc_reward_pct");
+		if(hc < 100)
+			hc = 150;
+		total = int(pct * hc / 100);
+		text = "Rewards: x" + int(total / 100) + "." + int((total - int(total / 100) * 100) / 10) + " (" + d.name + " + Hardcore)";
+	}
+	return text;
 }
 
 value_text(values, index)
@@ -362,6 +377,8 @@ row_text(values, index)
 summary(values)
 {
 	text = level.btd_diff[get_value(values, "difficulty")].name + ", " + get_value(values, "waves") + " waves";
+	if(get_value(values, "hcmode"))
+		text += ", Hardcore";
 	if(level.btd_maps.size)
 		text = map_name(level.btd_maps[map_value(values)]) + ", " + text;
 	return text;
