@@ -111,6 +111,7 @@ playerConnected()
 	self thread apply_armor();
 	self thread btd_menus\buy_menu\_shop::saved_loadout_loop();	// weapons bought in the safe zone
 	self thread btd_lobby\_abilities::player_init();	// class abilities
+	self thread btd_lobby\_cosmetics::player_init();	// trail and title
 }
 
 admitted_count()
