@@ -122,6 +122,9 @@ xmodel,btd_sentry2_base
 xmodel,btd_sentry2_gun
 xmodel,btd_sentry3_base
 xmodel,btd_sentry3_gun
+xmodel,btd_ward1
+xmodel,btd_ward2
+xmodel,btd_ward3
 weapon,mp/tommygun_mp
 weapon,mp/plasmarifle_mp
 weapon,mp/laserrifle_mp

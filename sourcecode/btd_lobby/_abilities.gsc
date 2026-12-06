@@ -42,15 +42,15 @@ setup()
 	level.btd_crate_model = "com_bomb_objective";
 	precacheModel(level.btd_crate_model);
 
-	// Medic healing wards, three models by Medic level (one piece each, nothing turns). The Meshy
-	// models btd_ward1..3 are not in mod.ff yet: set btd_custom_wards 1 once they are, until then
-	// every tier is an ammo crate.
+	// Medic healing wards, three Meshy models by Medic level (one piece each, nothing turns). They
+	// live in mod.ff like the custom weapons, so a server with btd_custom_weapons 0 (old mod.ff)
+	// uses an ammo crate for every tier. A weaker ward lasts longer: 2 min, 1.5 min, 1 min.
 	level.btd_ward_tiers = [];
-	wards = (getDvar("btd_custom_wards") == "1");
+	wards = (getDvar("btd_custom_weapons") != "0");
 	//        unlock  model        radius  heal/s  life  name
-	add_ward(10, "btd_ward1", wards, 250, 4, 20, "Healing Ward");
-	add_ward(30, "btd_ward2", wards, 350, 8, 30, "Healing Ward Mk II");
-	add_ward(70, "btd_ward3", wards, 450, 15, 40, "Healing Beacon");
+	add_ward(10, "btd_ward1", wards, 250, 4, 120, "Healing Ward");
+	add_ward(30, "btd_ward2", wards, 350, 8, 90, "Healing Ward Mk II");
+	add_ward(70, "btd_ward3", wards, 450, 15, 60, "Healing Beacon");
 
 	level.btd_fx_muzzle = loadfx("muzzleflashes/saw_flash_wv");
 	level.btd_fx_blast = loadfx("explosions/artilleryExp_dirt_brown");

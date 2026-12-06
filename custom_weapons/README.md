@@ -13,7 +13,8 @@ Pet oružja napravljenih u Meshyju i pretvorenih za CoD4:
 Uz njih su tu i tri Engineerova turreta (Meshy sentry gun), svaki razrezan na dva modela da se strojnica
 okreće, a tronožac stoji: `<ime>_base` (tronožac, ishodište na podu) i `<ime>_gun` (strojnica, ishodište na osi
 okretanja, cijev gleda u +X). `btd_sentry` je turret za Engineer level 10 (~40 inča), `btd_sentry2` za level 30
-(~47 inča) i `btd_sentry3` za level 70 (~60 inča). Nisu oružja nego script modeli, pa ne troše mjesto u limitu
+(~47 inča) i `btd_sentry3` za level 70 (~60 inča). Medicovi healing wardovi su `btd_ward1` (level 10), `btd_ward2` (30) i `btd_ward3` (70), svaki jedan komad
+(`tools/weapons/meshy_ward_to_xmodel.py`). Nisu oružja nego script modeli, pa ne troše mjesto u limitu
 od 128 oružja. Pretvara se s `tools/weapons/meshy_sentry_to_xmodel.py`.
 
 Cijene i leveli su u `sourcecode/btd_menus/buy_menu/_weapon_table.gsc`, a stats (damage, metci, brzina) u
@@ -32,10 +33,10 @@ Folder je složen kao korijen CoD4 instalacije, pa se cijeli kopira u `Call of D
 ## Build
 
 1. Kopiraj sadržaj ovog foldera u korijen CoD4 instalacije.
-2. Pokreni `bin\asset_manager.exe`, otvori `source_data\btd_weapons.gdt` i za svih 19 zapisa klikni Convert
+2. Pokreni `bin\asset_manager.exe`, otvori `source_data\btd_weapons.gdt` i za svih 25 zapisa klikni Convert
    (ili `bin\converter.exe` za cijeli GDT). Nastaju `raw\xmodel\weapon_btd_*`, `raw\materials\mtl_btd_*` i
    `raw\images\btd_*`.
-3. Mod Builder (Launcher): build mod.ff s ovim `mod.csv` (zadnjih 22 reda su custom oružja i turreti) i iwd kao i
+3. Mod Builder (Launcher): build mod.ff s ovim `mod.csv` (zadnjih 25 redova su custom oružja i turreti) i iwd kao i
    inače.
 4. `btd_custom_weapons` je po defaultu 1 (u `btd_settings.cfg`). Na serveru koji još ima stari mod.ff bez
    modela stavi 0, inače se server sruši na precacheu.

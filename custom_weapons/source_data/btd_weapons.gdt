@@ -121,4 +121,43 @@
 		"normalMap" "texture_assets\\btd_weapons\\btd_sentry3_nml.tga"
 		"surfaceType" "metal"
 	}
+	"btd_ward1" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\btd_ward1.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_ward1" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_ward1_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_ward1_nml.tga"
+		"surfaceType" "metal"
+	}
+	"btd_ward2" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\btd_ward2.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_ward2" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_ward2_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_ward2_nml.tga"
+		"surfaceType" "metal"
+	}
+	"btd_ward3" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\btd_ward3.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_ward3" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_ward3_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_ward3_nml.tga"
+		"surfaceType" "metal"
+	}
 }
