@@ -160,6 +160,7 @@ build()
 	// shock
 	add_class_weapon("voltaicshotgun_mp", "Voltaic Shotgun", "shotgun", 1200, 21, "shock");
 	add_class_weapon("stormpistol_mp", "Storm Pistol", "pistol", 1500, 29, "shock");
+	add_class_weapon("capacitorrifle_mp", "Capacitor Rifle", "assault", 3300, 79, "shock");
 	add_class_weapon("arccaster_mp", "Arc Caster", "assault", 3600, 88, "shock");
 	// END class weapons
 }

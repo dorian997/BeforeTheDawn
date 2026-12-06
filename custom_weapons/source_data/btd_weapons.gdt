@@ -160,4 +160,17 @@
 		"normalMap" "texture_assets\\btd_weapons\\btd_ward3_nml.tga"
 		"surfaceType" "metal"
 	}
+	"weapon_btd_capacitorrifle" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\weapon_btd_capacitorrifle.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_capacitorrifle" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_capacitorrifle_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_capacitorrifle_nml.tga"
+		"surfaceType" "metal"
+	}
 }

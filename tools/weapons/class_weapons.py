@@ -3,6 +3,7 @@
 #
 #   python3 tools/weapons/class_weapons.py [--tier N]      (run from the repo root)
 #
+# A weapon whose own model exists in custom_weapons/model_export is included whatever the tier.
 # --tier 1 = the first three weapons of every class (30 weapon files), 2 = first six (60), 3 = all twelve (120).
 # CoD4 loads at most 128 weapon files, so raise the tier only after counting what is free.
 #
@@ -100,9 +101,10 @@ def build():
     return weapons
 
 def main():
-    weapons = [w for w in build() if w['tier'] <= TIER]
-    wdir = os.path.join(ROOT, BASE)
     mdir = os.path.join(ROOT, 'custom_weapons/model_export/btd_weapons')
+    # a weapon whose own model exists is always included, whatever the tier
+    weapons = [w for w in build() if w['tier'] <= TIER or os.path.exists(os.path.join(mdir, 'weapon_btd_' + w['id'] + '.xmodel_export'))]
+    wdir = os.path.join(ROOT, BASE)
     models = []
     for w in weapons:
         dmg, mn, clip, ammo, ft, rl, r1, r2, donor_name = A[w['arch']]

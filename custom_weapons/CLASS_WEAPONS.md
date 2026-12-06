@@ -30,13 +30,15 @@ Tihi (`tihi`) oružja koriste donor s prigušivačem.
 
 ## Zamjena placeholdera pravim Meshy modelom
 
-Za svako oružje ime modela je `weapon_btd_<id>`, gdje je `<id>` ime weapon filea bez `_mp` (npr. `vanguardrifle`).
+Oružje čiji model postoji ulazi u mod bez obzira na tier. Za svako oružje ime modela je `weapon_btd_<id>`, gdje je `<id>` ime weapon filea bez `_mp` (npr. `vanguardrifle`).
 
 1. Generiraj model u Meshyju, FBX i teksture (kao dosadašnji zipovi).
-2. Pretvori ga s `tools/weapons/meshy_to_xmodel.py`: dodaj redak u tablicu `W` (ime = `<id>`, mapa, smjer cijevi, duljina u inčima,
-   rukohvat i cijev) i pokreni. Nastaju `custom_weapons/model_export/btd_weapons/weapon_btd_<id>.xmodel_export`
-   i `custom_weapons/texture_assets/btd_weapons/btd_<id>_col.tga` i `_nml.tga`. Ako ne sjedi u ruci:
-   `tools/weapons/adjust_xmodel.py <export> <scale> <dx> <dy> <dz>`.
+2. Raspakiraj zip i pretvori model s `tools/weapons/meshy_class_weapon.py` (treba samo `pip install bpy pillow`, bez PyCoD).
+   Argumenti: mapa, id oružja, os cijevi (`-x`, `-y` ili `+y`), duljina u inčima, rukohvat (h, v) i cijev (h, v) u Meshy
+   jedinicama s bočnog rendera. Primjer (Capacitor Rifle):
+   `python3 tools/weapons/meshy_class_weapon.py <mapa> capacitorrifle +y 40 -0.24 -0.065 0.495 0.077`.
+   Nastaju `custom_weapons/model_export/btd_weapons/weapon_btd_<id>.xmodel_export` i `btd_<id>_col.tga` / `_nml.tga` u
+   `custom_weapons/texture_assets/btd_weapons`. Ako ne sjedi u ruci: `tools/weapons/adjust_xmodel.py <export> <scale> <dx> <dy> <dz>`.
 3. Ponovno pokreni `python3 tools/weapons/class_weapons.py --tier 1`. Čim postoji `weapon_btd_<id>.xmodel_export`, skripta
    postavlja `gunModel` i `worldModel` na taj model, dodaje `xmodel,weapon_btd_<id>` u `mod.csv` i zapise u `btd_weapons.gdt`.
 4. Build kao i za ostale custom modele (README.md u ovom folderu, koraci Build): Asset Manager Convert za nove zapise,

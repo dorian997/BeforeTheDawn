@@ -112,6 +112,7 @@ fx,misc/flashlight
 sound,zombies,,,
 sound,menu
 localize,btdweapon
+xmodel,weapon_btd_capacitorrifle
 xmodel,btd_sentry_base
 xmodel,btd_sentry_gun
 xmodel,btd_sentry2_base
@@ -156,4 +157,5 @@ weapon,mp/beltfedheavymg_mp
 weapon,mp/gatlingminigun_mp
 weapon,mp/voltaicshotgun_mp
 weapon,mp/stormpistol_mp
+weapon,mp/capacitorrifle_mp
 weapon,mp/arccaster_mp
