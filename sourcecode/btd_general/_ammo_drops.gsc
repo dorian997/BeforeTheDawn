@@ -113,7 +113,7 @@ ammodrop()
 				if(weapList[w] == "none")
 					continue;
 					
-				player giveMaxAmmo(weapList[w]);
+				player btd_general\_hardcore::give_ammo(weapList[w]);
 					
 				if(player HasPerk("specialty_extraammo"))
 				{

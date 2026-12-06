@@ -77,6 +77,7 @@ precache()
 	btd_zombies\_servant::init();
 	btd_zombies\_eyebrain::init();
 	btd_zombies\_events::init();
+	btd_general\_hardcore::init();	// after the zombie dvars: it scales health and damage
 	setDvar("scr_killcam_time",10);
 	setDvar("scr_killcam_posttime",2);
 }
@@ -587,6 +588,7 @@ onPlayerKilled()
 
 playerKilled_threads()
 {
+	self btd_lobby\_stats::on_death();
 
 }
 
