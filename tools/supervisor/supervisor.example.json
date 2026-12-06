@@ -162,7 +162,20 @@
         "host": "127.0.0.1",
         "port": 28960
       }
-    ]
+    ],
+    "admin": {
+      "enabled": false,
+      "rcon_password": "change_me",
+      "users": [
+        {"user": "darijari", "password": "pbkdf2$... (python3 btd_modtools.py hash)", "role": "admin"},
+        {"user": "moderator1", "password": "pbkdf2$...", "role": "moderator"}
+      ],
+      "session_minutes": 60,
+      "mod_max_ban_minutes": 1440,
+      "log_files": {"games_mp": "/home/cod4/server/mods/btd/games_mp.log"},
+      "alerts": {"cpu": 90, "mem": 90, "disk_free_gb": 5, "hold": 20, "cooldown": 300},
+      "discord": {"webhook": "", "alerts": true, "actions": true, "summary_minutes": 0, "mention": ""}
+    }
   },
   "safezone": {
     "enabled": false,

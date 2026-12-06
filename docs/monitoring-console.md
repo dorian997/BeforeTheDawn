@@ -3,8 +3,7 @@
 Supervisor može servirati web stranicu koja pokazuje sve što radi na računalu: CPU, RAM, mrežu i disk
 računala, safe zonu (online, mapa, igrači s pingom), svaki game server (stanje, val, igrači, uptime,
 heartbeat, CPU i RAM procesa), otvorene lobije, mečeve u tijeku i zadnjih 100 linija loga supervisora.
-Stranica se osvježava svake 2 sekunde i ima grafove za zadnjih 10 minuta. Konzola samo čita, ne može
-pokretati ni gasiti servere.
+Stranica se osvježava svake 2 sekunde i ima grafove za zadnjih 10 minuta. Bez `console.admin` konzola samo čita; admin i moderacija su opcionalni (vidi dolje).
 
 ## Uključivanje
 
@@ -74,3 +73,59 @@ Za brzu kalibraciju odigraj jedan meč kroz nekoliko valova. RAM po zombiju je g
 memoriju većinom zauzme unaprijed.
 
 Testovi: `python3 tools/supervisor/test_console.py`
+
+
+## Admin i moderacija
+
+Isti web ima i admin dio. Uključuje se u `console.admin` (primjer u `supervisor.example.json`) i radi
+preko **rcon**a CoD4 servera, a ne preko GSC-a, pa ne treba novi build moda.
+
+```json
+"admin": {
+  "enabled": true,
+  "rcon_password": "tvoj rcon",
+  "users": [{"user": "darijari", "password": "pbkdf2$...", "role": "admin"},
+            {"user": "mod1", "password": "pbkdf2$...", "role": "moderator"}],
+  "discord": {"webhook": "https://discord.com/api/webhooks/..."}
+}
+```
+
+- `rcon_password` mora biti isti kao `rcon_password` u `server.cfg` (game serveri) i `server_lobby.cfg`
+  (safe zona). **Promijeni default `btd_admin`**, bez razmaka u lozinci. Za safe zonu s drugom lozinkom:
+  `"zones": {"28960": "druga"}` u `admin` ili `rcon_password` u zapisu zone.
+- Lozinke: `python3 tools/supervisor/btd_modtools.py hash` ispiše hash za `password`. Običan tekst radi, ali ga ne koristi.
+- Konzola s `bind` različitim od `127.0.0.1` ne uključuje admin dok ne postaviš `"allow_remote": true`
+  (stranica je običan HTTP: ispred stavi HTTPS ili koristi SSH tunel). Postojeći HTTP Basic `password`
+  za gledanje i dalje vrijedi uz admin prijavu.
+
+Što rade uloge (sve ide u `btd_data/audit.log` s korisnikom, vremenom i adresom):
+
+| radnja | moderator | admin |
+|---|---|---|
+| popis igrača po serverima (slot, ime, GUID, IP, ping) | da | da |
+| kick, poruka svima na serveru, poruka jednom igraču | da | da |
+| privremeni ban (do `mod_max_ban_minutes`, default 1440) | da | da |
+| trajni ban, skidanje bana | ne | da |
+| restart meča (`map_restart`), gašenje game servera | ne | da |
+
+Banovi se čuvaju u `btd_data/bans.json` i vrijede na svim serverima: konzola svakih `poll_interval` (5 s)
+pita servere `status` i kicka banirane GUID-ove (opcija `ban_match_ip` dodaje i IP). Radnje nad igračem
+prije izvršenja ponovno provjere slot i GUID, pa se ne može pogoditi pogrešan igrač. Tekst poruka se
+čisti od `;`, navodnika i novih redova da se kroz rcon ne može ubaciti druga naredba.
+Prijava: nakon 5 pogrešnih pokušaja s iste adrese blokada 5 minuta; sesija je HttpOnly SameSite=Strict
+kolačić, a POST zahtjevi traže i zaglavlje `X-BTD-Admin` i JSON.
+
+**Upozorenja:** konzola prati CPU, RAM i disk računala, safe zone offline, game server u grešci ili bez
+heartbeata, te `ERROR` linije u logu supervisora. Upozorenje se pojavi kad uvjet traje `hold` sekundi
+(20) i riješi se kad nestane; vidi se na stranici svima.
+
+**Discord (opcionalno):** `discord.webhook` šalje upozorenja i njihovo rješenje (`alerts`), moderatorske
+radnje (`actions`) i, ako je `summary_minutes` > 0, povremeni broj igrača. Prazan webhook = ništa se ne šalje.
+`mention` je npr. `<@&ID_ROLE>` za oznaku role kod upozorenja.
+
+**Logovi:** `log_files` je popis imena i putanja (npr. `games_mp.log`) koje admin smije pročitati na stranici
+(zadnjih 200 linija). Nema čitanja proizvoljnih datoteka.
+
+Nije uključeno: mute (CoD4 nema hook za chat bez promjene u GSC/CoD4X pluginu) i restart samog supervisora.
+
+Testovi: `python3 tools/supervisor/test_modtools.py`
