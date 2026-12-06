@@ -77,4 +77,30 @@
 		"normalMap" "texture_assets\\btd_bosses\\btd_servant_nml.tga"
 		"surfaceType" "flesh"
 	}
+	"btd_eyebrain" ( "xmodel.gdf" )
+	{
+		"filename" "btd_bosses\\btd_eyebrain.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_eyebrain" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_bosses\\btd_eyebrain_col.tga"
+		"normalMap" "texture_assets\\btd_bosses\\btd_eyebrain_nml.tga"
+		"surfaceType" "flesh"
+	}
+	"btd_ray" ( "xmodel.gdf" )
+	{
+		"filename" "btd_bosses\\btd_ray.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_ray" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_bosses\\btd_ray_col.tga"
+		"normalMap" "texture_assets\\btd_bosses\\btd_ray_nml.tga"
+		"surfaceType" "metal"
+	}
 }

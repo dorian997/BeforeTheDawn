@@ -165,6 +165,7 @@ define_bosses()
 	}
 	add_ability(b, "summon", 18);
 	b.summon_count = 3;	// + 1 per player
+	b.eyes = true;		// an Eye Brain with a red ray for every 10 % of her health lost (_eyebrain.gsc)
 	b.servants = true;	// releases a Brain Servant for every btd_servant_step damage taken (_servant.gsc)
 	if(level.boss_custom)
 	{
@@ -506,6 +507,8 @@ boss_damage(health)
 			self.health = self.health - attacker btd_lobby\_abilities::bonus_damage(self, iDamage, sMeansOfDeath, partName);	// class abilities
 		}
 
+		if(isDefined(self.def.eyes) && self.health > 0)
+			btd_zombies\_eyebrain::boss_hit(self);
 		if(isDefined(self.def.servants) && self.health > 0)
 			btd_zombies\_servant::boss_hit(self, oldhealth - self.health);
 
