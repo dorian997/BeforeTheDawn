@@ -18,6 +18,7 @@ init()
 {
 	btd_lobby\_classes::setup();
 	btd_lobby\_abilities::setup();
+	btd_lobby\_cosmetics::setup();
 	btd_menus\buy_menu\_weapon_table::build();
 
 	for(i = 0; i < level.btd_weapons.size; i++)
@@ -62,7 +63,7 @@ open_shop()
 
 shop_info(lvl)
 {
-	info = "Level " + lvl + "    Currency " + btd_lobby\_progress::format_currency(self btd_lobby\_progress::get_currency());
+	info = "Level " + self btd_lobby\_progress::get_display_level() + "    Currency " + btd_lobby\_progress::format_currency(self btd_lobby\_progress::get_currency());
 	if(self btd_lobby\_progress::has_levels())
 		info = info + "    " + btd_lobby\_classes::class_name(self btd_lobby\_classes::get_class());
 	return info;
@@ -85,6 +86,8 @@ onMenuResponse()
 				self show_page();
 			}
 		}
+		else if(menu == game["menu_btd_shop_items"] && isDefined(self.btd_shop_cat) && self.btd_shop_cat == "cosmetic")
+			self btd_lobby\_cosmetics::on_response(response);	// opened from the upgrade bench
 		else if(menu == game["menu_btd_shop_items"])
 		{
 			if(response == "next")

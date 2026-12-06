@@ -71,6 +71,7 @@
 		}
 
 		BTD_TEXT_LINE( 30, "Currency: " + dvarString( "ui_btd_currency" ) )
+		BTD_TEXT_LINE( 42, dvarString( "ui_btd_prestige" ) )
 		BTD_TEXT_LINE( 55, dvarString( "ui_btd_upg0" ) )
 		BTD_TEXT_LINE( 75, dvarString( "ui_btd_upg1" ) )
 		BTD_TEXT_LINE( 95, dvarString( "ui_btd_upg2" ) )
@@ -81,6 +82,9 @@
 		CHOICE_BUTTON( 4, "^1[^7My Weapons^1]", scriptMenuResponse "weapons"; )
 		CHOICE_BUTTON( 5, "^5[^7Class^5]", scriptMenuResponse "class"; )
 
-		CHOICE_BUTTON( 6, "^1[^7Exit Menu^1]", close self; )
+		CHOICE_BUTTON( 6, "^3[^7Prestige^3]", scriptMenuResponse "prestige"; )
+		CHOICE_BUTTON( 7, "^5[^7Cosmetics^5]", scriptMenuResponse "cosmetics"; )
+
+		CHOICE_BUTTON( 8, "^1[^7Exit Menu^1]", close self; )
 	}
 }

@@ -64,6 +64,7 @@ match to match.
 | 🏚️ | **Safe zone hub** | A zombie-free lobby with a trader, an upgrade bench, class selection and lobby gates. |
 | 💰 | **One persistent currency** | Earned per kill and per wave, saved between matches, spent at the trader and the bench. |
 | 📈 | **Levels 1 to 100** | Server-side XP, stored in the player file so it can not be edited on the client. |
+| ⭐ | **Prestige** | At level 100, reset your level at the bench for a permanent XP, currency and health bonus and a scoreboard icon. Purchases stay. |
 | 🎚️ | **Four difficulties** | Easy, Normal, Hard, Nightmare, with bigger rewards for harder runs. |
 | 🗺️ | **Custom maps from GameBanana** | Pick a map in the lobby and the supervisor downloads, scans, test-loads and installs it. |
 | 📊 | **Monitoring console** | A web page with live CPU, RAM and zombie cost per server. |

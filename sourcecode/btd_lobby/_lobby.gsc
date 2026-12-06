@@ -129,6 +129,7 @@ buy_upgrade(id)
 update_upgrade_dvars()
 {
 	self setClientDvar("ui_btd_currency", btd_lobby\_progress::format_currency(self btd_lobby\_progress::get_currency()));
+	self setClientDvar("ui_btd_prestige", self btd_lobby\_progress::prestige_status());
 	for(i = 0; i < level.btd_upgrades.size; i++)
 	{
 		u = level.btd_upgrades[i];
@@ -179,10 +180,12 @@ playerConnected()
 	}
 
 	self btd_lobby\_progress::create_level_hud();	// the currency HUD is the buy menu's, on every server
+	self thread btd_lobby\_progress::apply_prestige_badge();
 	self update_upgrade_dvars();
 	self thread onMenuResponse();
 	self thread btd_menus\buy_menu\_shop::saved_loadout_loop();	// weapons bought earlier
 	self thread btd_lobby\_abilities::player_init();	// class ability keys and HUD
+	self thread btd_lobby\_cosmetics::player_init();	// trail and title
 
 	if(!self.btd_persist)
 		self iPrintLnBold("^1No valid GUID: you can look around, but upgrades and matches need one.");
@@ -222,6 +225,8 @@ onMenuResponse()
 		self waittill("menuresponse", menu, response);
 		if(menu == game["menu_btd_upgrade"] && response == "weapons")
 			self btd_menus\buy_menu\_shop::open_owned();	// pick from the unlocked weapons
+		else if(menu == game["menu_btd_upgrade"] && response == "cosmetics")
+			self btd_lobby\_cosmetics::open_menu();	// name colors, titles, trails, skins
 		else if(menu == game["menu_btd_upgrade"] && response == "class")
 			self btd_lobby\_classes::open_menu();	// pick a class
 		else if(menu == game["menu_btd_class"] && response == "back")
@@ -231,6 +236,11 @@ onMenuResponse()
 		}
 		else if(menu == game["menu_btd_class"])
 			self btd_lobby\_classes::on_menu_response(response);
+		else if(menu == game["menu_btd_upgrade"] && response == "prestige")
+		{
+			self btd_lobby\_progress::prestige_request();
+			self update_upgrade_dvars();
+		}
 		else if(menu == game["menu_btd_upgrade"])
 			self buy_upgrade(response);
 		else if(menu == game["menu_btd_lobbies"])
