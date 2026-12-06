@@ -37,10 +37,10 @@ setup()
 	// mod.ff) uses a SAW on an ammo crate for every tier.
 	level.btd_turret_tiers = [];
 	custom = (getDvar("btd_custom_weapons") != "0");
-	//         unlock  models                   height  muzzle (fwd, up)  damage  life  shot gap  range  name
-	add_turret(10, "btd_sentry",  custom, 16.4, 25.5, 14.3, 20, 30, 0.15, 1200, "Sentry Turret");
-	add_turret(30, "btd_sentry2", custom, 23.0, 15.8, 11.2, 35, 40, 0.12, 1400, "Sentry Turret Mk II");
-	add_turret(70, "btd_sentry3", custom, 22.8, 25.0, 15.2, 55, 50, 0.09, 1600, "Heavy Sentry");
+	//         unlock  models                   height  muzzle (fwd, up)  damage  life  shot gap  range  cooldown  name
+	add_turret(10, "btd_sentry",  custom, 16.4, 25.5, 14.3, 20, 30, 0.15, 1200, 240, "Sentry Turret");
+	add_turret(30, "btd_sentry2", custom, 23.0, 15.8, 11.2, 35, 40, 0.12, 1400, 300, "Sentry Turret Mk II");
+	add_turret(70, "btd_sentry3", custom, 22.8, 25.0, 15.2, 55, 50, 0.09, 1600, 480, "Heavy Sentry");
 	level.btd_crate_model = "com_bomb_objective";
 	precacheModel(level.btd_crate_model);
 
@@ -49,10 +49,10 @@ setup()
 	// uses an ammo crate for every tier. A weaker ward lasts longer: 2 min, 1.5 min, 1 min.
 	level.btd_ward_tiers = [];
 	wards = (getDvar("btd_custom_weapons") != "0");
-	//        unlock  model        radius  heal/s  life  name
-	add_ward(10, "btd_ward1", wards, 250, 4, 120, "Healing Ward");
-	add_ward(30, "btd_ward2", wards, 350, 8, 90, "Healing Ward Mk II");
-	add_ward(70, "btd_ward3", wards, 450, 15, 60, "Healing Beacon");
+	//        unlock  model        radius  heal/s  life  cooldown  name
+	add_ward(10, "btd_ward1", wards, 250, 4, 120, 240, "Healing Ward");
+	add_ward(30, "btd_ward2", wards, 350, 8, 90, 300, "Healing Ward Mk II");
+	add_ward(70, "btd_ward3", wards, 450, 15, 60, 480, "Healing Beacon");
 
 	level.btd_fx_muzzle = loadfx("muzzleflashes/saw_flash_wv");
 	level.btd_fx_blast = loadfx("explosions/artilleryExp_dirt_brown");
@@ -78,7 +78,7 @@ define_abilities()
 
 	add("medic", "regen", "Regeneration", "passive", 0, 1, 0, "Heal 2 health per second");
 	add("medic", "medkit", "Medkit", "active", 1, 5, 40, "Heals you and allies nearby to full");
-	add("medic", "ward", "Healing Ward", "active", 2, 10, 50, "Places a ward that heals everyone near it (bigger, stronger at level 30 and 70)");
+	add("medic", "ward", "Healing Ward", "active", 2, 10, 240, "Places a ward that heals everyone near it (bigger, stronger at level 30 and 70)");
 	add("medic", "fieldcare", "Field Care", "passive", 0, 15, 0, "Allies near you heal 2 health per second");
 
 	add("scout", "lightfeet", "Light Feet", "passive", 0, 1, 0, "Move 12% faster");
@@ -94,7 +94,7 @@ define_abilities()
 	add("sniper", "heavyrounds", "Heavy Rounds", "passive", 0, 15, 0, "+25% damage with sniper rifles");
 
 	add("engineer", "thrifty", "Thrifty", "passive", 0, 1, 0, "Upgrades at the bench cost 20% less");
-	add("engineer", "turret", "Sentry Turret", "active", 1, 10, 60, "Places a turret that shoots zombies (bigger, stronger models at level 30 and 70)");
+	add("engineer", "turret", "Sentry Turret", "active", 1, 10, 240, "Places a turret that shoots zombies (bigger, stronger models at level 30 and 70)");
 	add("engineer", "ammodrop", "Ammo Drop", "active", 2, 5, 45, "Drops an ammo crate that refills everyone");
 	add("engineer", "overclock", "Overclock", "passive", 0, 15, 0, "Turret deals 50% more damage and lasts 15 s longer");
 
@@ -130,7 +130,7 @@ define_abilities()
 	label("lightning", &"[5] Lightning: ");
 }
 
-add_turret(unlock, model, custom, height, fwd, up, dmg, life, gap, range, name)
+add_turret(unlock, model, custom, height, fwd, up, dmg, life, gap, range, cooldown, name)
 {
 	t = spawnStruct();
 	t.unlock = unlock;
@@ -153,12 +153,13 @@ add_turret(unlock, model, custom, height, fwd, up, dmg, life, gap, range, name)
 	t.life = life;
 	t.gap = gap;
 	t.range = range;
+	t.cooldown = cooldown;
 	precacheModel(t.base_model);
 	precacheModel(t.gun_model);
 	level.btd_turret_tiers[level.btd_turret_tiers.size] = t;
 }
 
-add_ward(unlock, model, custom, radius, heal, life, name)
+add_ward(unlock, model, custom, radius, heal, life, cooldown, name)
 {
 	w = spawnStruct();
 	w.unlock = unlock;
@@ -169,6 +170,7 @@ add_ward(unlock, model, custom, radius, heal, life, name)
 	w.radius = radius;
 	w.heal = heal;
 	w.life = life;
+	w.cooldown = cooldown;
 	precacheModel(w.model);
 	level.btd_ward_tiers[level.btd_ward_tiers.size] = w;
 }
@@ -598,7 +600,13 @@ use_active(slot)
 	if(!self do_active(a.id))
 		return;	// couldn't be used here (e.g. no room for the turret); no cooldown
 
-	self.btd_cd[slot] = getTime() + a.cooldown * 1000;
+	// Turrets and wards: the cooldown depends on the tier, 4 / 5 / 8 min.
+	cooldown = a.cooldown;
+	if(a.id == "turret")
+		cooldown = self turret_tier().cooldown;
+	else if(a.id == "ward")
+		cooldown = self ward_tier().cooldown;
+	self.btd_cd[slot] = getTime() + cooldown * 1000;
 }
 
 // Returns false when the ability could not be used.
