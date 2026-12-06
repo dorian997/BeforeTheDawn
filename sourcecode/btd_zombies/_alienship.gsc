@@ -69,6 +69,7 @@ init()
 
 run(wave)
 {
+	iPrintlnBold("^5ALIEN MOTHERSHIP ^7APPROACHING!");
 	wait level.alien_delay;
 	if(level.status != "play")
 		return;	// the wave was already cleared
@@ -80,12 +81,15 @@ run(wave)
 		return;
 
 	level.alien_gone = false;
-	level thread leave_timer();
+	if(!isDefined(level.alien_id))
+		level.alien_id = 0;
+	level.alien_id++;
+	level thread leave_timer(level.alien_id);
 
 	mother = spawn_ship(true, undefined);
 	if(!isDefined(mother))
 		return;
-	iPrintlnBold("^5ALIEN MOTHERSHIP ^7is above you!");
+	iPrintlnBold("^5ALIEN MOTHERSHIP ^7has arrived! Shoot down its ships!");
 
 	n = level.alien_min;
 	if(level.alien_max > level.alien_min)
@@ -110,11 +114,19 @@ run(wave)
 	// the event is over when the ships are dead or gone
 	while(!level.alien_gone && count_ships() > 0)
 		wait 0.5;
+
+	if(level.alien_gone)
+		iPrintlnBold("^5The alien ships have retreated.");
+	else
+		iPrintlnBold("^2The alien ships have been destroyed!");
+	level.alien_id++;	// the leave timer of this event must not hit the next one
 }
 
-leave_timer()
+leave_timer(id)
 {
 	wait level.alien_stay;
+	if(level.alien_id != id)
+		return;
 	level.alien_gone = true;
 	for(i = 0; i < level.zombies.size; i++)
 	{
