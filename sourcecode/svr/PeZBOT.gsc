@@ -1252,7 +1252,11 @@ TargetBestEnemy()
 
 				if(isdefined(player.sessionstate) && player.sessionstate == "playing")
 				{
-					tempDist = DistanceSquared(self.origin, player.origin);
+					// BTD class abilities: Vanish (0 = ignored), Taunt (counts as nearer), Shadow (further)
+					weight = player btd_lobby\_abilities::target_weight();
+					if(weight <= 0)
+						continue;
+					tempDist = DistanceSquared(self.origin, player.origin) * weight;
 					if(tempDist < nearestDistance)
 					{
 						nearestDistance = tempDist;
@@ -1265,7 +1269,7 @@ TargetBestEnemy()
 		}
 
 		// target may have died or left since the last search
-		if(isDefined(self.bestTarget) && (!isDefined(self.bestTarget.sessionstate) || self.bestTarget.sessionstate != "playing"))
+		if(isDefined(self.bestTarget) && (!isDefined(self.bestTarget.sessionstate) || self.bestTarget.sessionstate != "playing" || isDefined(self.bestTarget.btd_invisible)))
 		{
 			self.bestTarget = undefined;
 			nextRetarget = 0;

@@ -12,8 +12,8 @@
 //              Like levels, classes only exist on lobby and game servers. On a normal server
 //              (btd_server_role "") every weapon is open to everyone.
 //
-//              Abilities (2 passives and 1 active per class) are not part of this file yet;
-//              get_class() is the hook they will use.
+//              Every class can be picked from level 1; its abilities (btd_lobby\_abilities.gsc)
+//              unlock one by one with the player's level.
 //
 // Dvars: btd_class_change_cost   currency to switch class in the safe zone (0 = free)
 //================================================================================================
@@ -28,14 +28,14 @@ setup()
 	level.btd_classes = [];
 	add("soldier", "Soldier", 1, "All-rounder: scoped and red dot assault rifles");
 	add("medic", "Medic", 1, "Support: silenced SMGs and pistol");
-	add("scout", "Scout", 5, "Fast: light SMGs and carbines");
-	add("assassin", "Assassin", 10, "Stealth (weapons coming)");
-	add("sniper", "Sniper", 15, "Long range: heavy and semi-auto rifles");
-	add("engineer", "Engineer", 20, "Builder (weapons coming)");
-	add("demolisher", "Demolisher", 25, "Explosives (weapons coming)");
-	add("tank", "Tank", 30, "Close range: heavy shotguns");
-	add("gunner", "Gunner", 40, "Suppression: heavy machine guns");
-	add("shock", "Shock", 50, "Energy (weapons coming)");
+	add("scout", "Scout", 1, "Fast: light SMGs and carbines");
+	add("assassin", "Assassin", 1, "Stealth (weapons coming)");
+	add("sniper", "Sniper", 1, "Long range: heavy and semi-auto rifles");
+	add("engineer", "Engineer", 1, "Builder (weapons coming)");
+	add("demolisher", "Demolisher", 1, "Explosives (weapons coming)");
+	add("tank", "Tank", 1, "Close range: heavy shotguns");
+	add("gunner", "Gunner", 1, "Suppression: heavy machine guns");
+	add("shock", "Shock", 1, "Energy (weapons coming)");
 }
 
 add(id, name, unlock, desc)
@@ -127,6 +127,16 @@ update_menu_dvars()
 	if(isDefined(c))
 		desc = c.name + ": " + c.desc;
 	self setClientDvar("ui_btd_class_desc", desc);
+
+	// Abilities of the current class, with the level each unlocks at (btd_lobby\_abilities.gsc).
+	lines = btd_lobby\_abilities::describe(current, lvl);
+	for(i = 0; i < 4; i++)
+	{
+		text = "";
+		if(i < lines.size)
+			text = lines[i];
+		self setClientDvar("ui_btd_class_ab" + i, text);
+	}
 }
 
 // Menu response "class<n>".

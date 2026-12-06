@@ -1,0 +1,26 @@
+// Class ability keys (btd_lobby\_abilities.gsc). Opened once per connection by the server: binds
+// 5 and 6 to the two active abilities and closes again. Key presses come back to the server as
+// menu responses "active1" / "active2" of this menu (openscriptmenu btd_ability ...).
+#include "ui/menudef.h"
+
+{
+	menuDef
+	{
+		name "btd_ability"
+		visible 0
+		fullscreen 0
+		rect 0 0 1 1 0 0
+		style WINDOW_STYLE_EMPTY
+		popup
+		onOpen
+		{
+			exec "bind 5 openscriptmenu btd_ability active1";
+			exec "bind 6 openscriptmenu btd_ability active2";
+			close btd_ability;
+		}
+		onEsc
+		{
+			close self;
+		}
+	}
+}

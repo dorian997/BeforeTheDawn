@@ -93,7 +93,7 @@ buy_upgrade(id)
 		return;
 	}
 
-	price = u.cost * (current + 1);
+	price = self btd_lobby\_abilities::upgrade_price(u.cost * (current + 1));	// Engineer: Thrifty
 	if(self btd_lobby\_progress::get_currency() < price)
 	{
 		self iPrintLnBold("^1Not enough currency. ^7" + u.name + " costs " + btd_lobby\_progress::format_currency(price) + ".");
@@ -124,7 +124,7 @@ update_upgrade_dvars()
 		if(lvl >= u.maxlevel)
 			text = u.name + ": level " + lvl + " (max)";
 		else
-			text = u.name + ": level " + lvl + ", next costs " + btd_lobby\_progress::format_currency(u.cost * (lvl + 1));
+			text = u.name + ": level " + lvl + ", next costs " + btd_lobby\_progress::format_currency(self btd_lobby\_abilities::upgrade_price(u.cost * (lvl + 1)));
 		self setClientDvar("ui_btd_upg" + i, text);
 	}
 }
@@ -161,6 +161,7 @@ playerConnected()
 	self update_upgrade_dvars();
 	self thread onMenuResponse();
 	self thread btd_menus\buy_menu\_shop::saved_loadout_loop();	// weapons bought earlier
+	self thread btd_lobby\_abilities::player_init();	// class ability keys and HUD
 
 	if(!self.btd_persist)
 		self iPrintLnBold("^1No valid GUID: you can look around, but upgrades and matches need one.");

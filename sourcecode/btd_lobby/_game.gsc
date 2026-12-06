@@ -110,6 +110,7 @@ playerConnected()
 	self btd_lobby\_progress::create_level_hud();
 	self thread apply_armor();
 	self thread btd_menus\buy_menu\_shop::saved_loadout_loop();	// weapons bought in the safe zone
+	self thread btd_lobby\_abilities::player_init();	// class abilities
 }
 
 admitted_count()

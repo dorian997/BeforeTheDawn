@@ -1,6 +1,6 @@
 // Safe zone class picker (upgrade bench, "Class"). Same layout as btd_shop_items.menu.
 // Text comes from client dvars set by btd_lobby\_classes.gsc: ui_btd_class0..9, ui_btd_class_info,
-// ui_btd_class_desc. Buttons send "class<n>".
+// ui_btd_class_desc, ui_btd_class_ab0..3. Buttons send "class<n>".
 #include "ui/menudef.h"
 #include "ui_mp/common_macro.inc"
 
@@ -18,7 +18,7 @@
 		{ \
 			style WINDOW_STYLE_EMPTY \
 			textscale TEXTSIZE_SMALL \
-			rect 10 y 280 20 0 0 \
+			rect 10 y 400 20 0 0 \
 			textalign ITEM_ALIGN_LEFT \
 			textfont UI_FONT_NORMAL \
 			forecolor 1 1 1 1 \
@@ -37,7 +37,7 @@
 		name "btd_class"
 		visible 0
 		fullscreen 0
-		rect 0 40 300 340 0 0
+		rect 0 40 420 340 0 0
 		focusColor COLOR_FOCUSED
 		style WINDOW_STYLE_FILLED
 		border 1
@@ -46,7 +46,7 @@
 		itemDef
 		{
 			name window
-			rect 0 -20 300 440 0 0
+			rect 0 -20 420 440 0 0
 			style WINDOW_STYLE_FILLED
 			border 1
 			bordercolor .1 .1 .1 .1
@@ -62,7 +62,7 @@
 			text "Class"
 			style WINDOW_STYLE_EMPTY
 			textscale TEXTSIZE_DEFAULT
-			rect 10 0 280 24 0 0
+			rect 10 0 400 24 0 0
 			textalign ITEM_ALIGN_LEFT
 			textaligny 20
 			textfont UI_FONT_NORMAL
@@ -86,5 +86,10 @@
 		CHOICE_BUTTON_VIS( 10, dvarString( ui_btd_class9 ), play "mouse_click"; scriptMenuResponse "class9";, when( dvarString( ui_btd_class9 ) != "" ); )
 
 		CHOICE_BUTTON( 12, "^1[^7Back^1]", scriptMenuResponse "back"; )
+
+		BTD_TEXT_LINE( 330, dvarString( "ui_btd_class_ab0" ) )
+		BTD_TEXT_LINE( 346, dvarString( "ui_btd_class_ab1" ) )
+		BTD_TEXT_LINE( 362, dvarString( "ui_btd_class_ab2" ) )
+		BTD_TEXT_LINE( 378, dvarString( "ui_btd_class_ab3" ) )
 	}
 }

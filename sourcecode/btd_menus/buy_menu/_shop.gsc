@@ -17,6 +17,7 @@
 init()
 {
 	btd_lobby\_classes::setup();
+	btd_lobby\_abilities::setup();
 	btd_menus\buy_menu\_weapon_table::build();
 
 	for(i = 0; i < level.btd_weapons.size; i++)

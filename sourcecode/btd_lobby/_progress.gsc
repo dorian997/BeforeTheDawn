@@ -184,6 +184,7 @@ earn_kill_currency(killmult)
 	amount = scaled(level.btd_currency_per_kill * killmult);
 	if(isDefined(self.btd_data))
 		amount = int(amount * (100 + 10 * self get_int("upg_cash")) / 100);
+	amount = int(amount * self btd_lobby\_abilities::currency_pct() / 100);	// Scout: Scavenger
 	self add_currency(amount);
 }
 

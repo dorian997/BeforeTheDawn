@@ -313,6 +313,7 @@ dmg(health)
 
 			extradmg = int(extradmg - iDamage);
 			self.health = self.health - extradmg;
+			self.health = self.health - attacker btd_lobby\_abilities::bonus_damage(self, iDamage, sMeansOfDeath, partName);	// class abilities
 		}
 
 		oldhealth = self.health;
