@@ -1,5 +1,5 @@
-// Safe zone profession picker (upgrade bench, "Profession"). Same layout as btd_shop_items.menu.
-// Text comes from client dvars set by btd_lobby\_classes.gsc: ui_btd_class0..8, ui_btd_class_info,
+// Safe zone class picker (upgrade bench, "Class"). Same layout as btd_shop_items.menu.
+// Text comes from client dvars set by btd_lobby\_classes.gsc: ui_btd_class0..9, ui_btd_class_info,
 // ui_btd_class_desc. Buttons send "class<n>".
 #include "ui/menudef.h"
 #include "ui_mp/common_macro.inc"
@@ -59,7 +59,7 @@
 		itemDef
 		{
 			name title
-			text "Profession"
+			text "Class"
 			style WINDOW_STYLE_EMPTY
 			textscale TEXTSIZE_DEFAULT
 			rect 10 0 280 24 0 0
@@ -83,7 +83,8 @@
 		CHOICE_BUTTON_VIS( 7, dvarString( ui_btd_class6 ), play "mouse_click"; scriptMenuResponse "class6";, when( dvarString( ui_btd_class6 ) != "" ); )
 		CHOICE_BUTTON_VIS( 8, dvarString( ui_btd_class7 ), play "mouse_click"; scriptMenuResponse "class7";, when( dvarString( ui_btd_class7 ) != "" ); )
 		CHOICE_BUTTON_VIS( 9, dvarString( ui_btd_class8 ), play "mouse_click"; scriptMenuResponse "class8";, when( dvarString( ui_btd_class8 ) != "" ); )
+		CHOICE_BUTTON_VIS( 10, dvarString( ui_btd_class9 ), play "mouse_click"; scriptMenuResponse "class9";, when( dvarString( ui_btd_class9 ) != "" ); )
 
-		CHOICE_BUTTON( 11, "^1[^7Back^1]", scriptMenuResponse "back"; )
+		CHOICE_BUTTON( 12, "^1[^7Back^1]", scriptMenuResponse "back"; )
 	}
 }

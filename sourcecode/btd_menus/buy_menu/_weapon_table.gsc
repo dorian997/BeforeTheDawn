@@ -8,7 +8,7 @@
 //              (Tommy Gun, Plasma Rifle, Flamethrower, Laser Rifle, Nuke Launcher) need their models
 //              in mod.ff, see custom_weapons/README.md. They are sold unless btd_custom_weapons is 0; set it to 0
 //              on a server whose mod.ff lacks them, because precaching a missing weapon crashes it.
-//              Profession weapons (add_class) can only be bought and used by that profession, see
+//              Class weapons (add_class) can only be bought and used by that class, see
 //              btd_lobby\_classes.gsc. They are stock or existing custom weapons moved out of the
 //              open shop on purpose: CoD4 loads at most 128 weapon files, so new weapon files are
 //              not free.
@@ -56,7 +56,7 @@ build()
 	add("m4_mp", "M4 Carbine", "assault", 1100, 13);
 	add("mp44_mp", "MP44", "assault", 1200, 16);
 	add("ak47_mp", "AK-47", "assault", 1300, 21);
-	add("m16_reflex_mp", "M16A4 Red Dot", "assault", 1400, 23);
+	add_class("m16_reflex_mp", "M16A4 Red Dot", "assault", 1400, 23, "soldier");
 	add("g3_mp", "G3", "assault", 1500, 27);
 	add_class("m4_reflex_mp", "M4 Carbine Red Dot", "assault", 1500, 29, "scout");
 	add("g36c_mp", "G36C", "assault", 1600, 32);
@@ -69,13 +69,13 @@ build()
 	add("ak47_silencer_mp", "AK-47 Silenced", "assault", 2100, 52);
 	add("m14_reflex_mp", "M14 Red Dot", "assault", 2150, 54);
 	add("g3_silencer_mp", "G3 Silenced", "assault", 2200, 57);
-	add("m16_acog_mp", "M16A4 ACOG", "assault", 2300, 59);
+	add_class("m16_acog_mp", "M16A4 ACOG", "assault", 2300, 59, "soldier");
 	add("g36c_silencer_mp", "G36C Silenced", "assault", 2350, 62);
-	add("m4_acog_mp", "M4 Carbine ACOG", "assault", 2400, 64);
+	add_class("m4_acog_mp", "M4 Carbine ACOG", "assault", 2400, 64, "soldier");
 	add("m14_silencer_mp", "M14 Silenced", "assault", 2450, 66);
-	add("ak47_acog_mp", "AK-47 ACOG", "assault", 2500, 69);
+	add_class("ak47_acog_mp", "AK-47 ACOG", "assault", 2500, 69, "soldier");
 	add("g3_acog_mp", "G3 ACOG", "assault", 2600, 72);
-	add("g36c_acog_mp", "G36C ACOG", "assault", 2650, 74);
+	add_class("g36c_acog_mp", "G36C ACOG", "assault", 2650, 74, "soldier");
 	add("m14_acog_mp", "M14 ACOG", "assault", 2700, 77);
 	add("m16_gl_mp", "M16A4 Grenade Launcher", "assault", 2750, 78);
 	add("m4_gl_mp", "M4 Carbine Grenade Launcher", "assault", 2850, 82);
@@ -145,7 +145,7 @@ add(weapon, name, category, price, unlock_level)
 	add_class(weapon, name, category, price, unlock_level, "");
 }
 
-// class_id: profession id from btd_lobby\_classes.gsc, or "" for a weapon everyone can buy.
+// class_id: class id from btd_lobby\_classes.gsc, or "" for a weapon everyone can buy.
 add_class(weapon, name, category, price, unlock_level, class_id)
 {
 	w = spawnStruct();
