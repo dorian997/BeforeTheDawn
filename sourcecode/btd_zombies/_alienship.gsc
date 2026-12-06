@@ -29,11 +29,12 @@
 //   btd_alien_range          farthest ray distance                                          default 1800
 //   btd_alien_custom_models  1 = use the Meshy models below (must be in the mod)            default 0
 //
-// Models to replace the placeholders ("zombie" model + glowing dots), tag_flash on the small ship
-// is where the ray comes out:
-//   btd_alien_mothership   large saucer / mothership, about 600 units wide
-//   btd_alien_scout        small fighter, about 90 units long, tag_flash at the nose
+// Models (Meshy, built by tools/boss/boss_flipbook.py alien_mothership / alien_scout, in custom_bosses/):
+//   btd_alien_mothership   saucer, 500 units wide, 340 high, origin in the middle
+//   btd_alien_scout        fighter, 90 long, 143 wide, tag_flash at the nose is where the ray comes out
 //   btd_ray                existing ray bar (used by the Eye Brain)
+// With btd_alien_custom_models 0 both are the placeholder "zombie" model (a server whose mod.ff does not
+// have the models crashes on precache, so only turn it on after the models are built into mod.ff).
 //================================================================================================
 
 #include btd_general\_dvardef;
@@ -148,7 +149,7 @@ spawn_ship(ismother, from)
 	}
 	else
 	{
-		origin = from + (0,0,-60);
+		origin = from + (0,0,-180);	// under the saucer
 		model = level.alien_scout_model;
 		health = level.zommaxhealth * level.alien_scout_pct / 100.0;
 	}
