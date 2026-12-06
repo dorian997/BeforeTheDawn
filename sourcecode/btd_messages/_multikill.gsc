@@ -15,7 +15,7 @@ multikill()
 		wait 0.2;
 		if(self.multi > 1)
 		{
-			iprintln(self.name + " ^2got a multikill with ^1" + self.multi + " ^2kills!");
+			iprintln(btd_lobby\_cosmetics::display_name(self) + " ^2got a multikill with ^1" + self.multi + " ^2kills!");
 			self dohud("^2You got a multikill with ^1" + self.multi + " ^2kills.", "multikill", 1, 0);
 		}
 		self.multi = 0;

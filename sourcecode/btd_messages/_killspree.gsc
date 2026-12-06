@@ -16,49 +16,49 @@ check_for_rampage(victim)
 		if(self.kill_spree == 5)
 		{
 			wait 0.9;
-			iprintln(self.name +"^2 is on a ^1KILLING SPREE^2 with ^15 ^2kills in a row!");
+			iprintln(btd_lobby\_cosmetics::display_name(self) +"^2 is on a ^1KILLING SPREE^2 with ^15 ^2kills in a row!");
 			self thread dohud("^2You're on a ^1KILLING SPREE!", "killingspree");
 		}
 		else if(self.kill_spree == 10)
 		{ 
 			wait 0.9;
-			iprintln(self.name +"^2 is on a ^1RAMPAGE^2 with ^110 ^2kills in a row!");
+			iprintln(btd_lobby\_cosmetics::display_name(self) +"^2 is on a ^1RAMPAGE^2 with ^110 ^2kills in a row!");
 			self thread dohud("^2You're on a ^1RAMPAGE!", "rampage");
 		}
 		else if(self.kill_spree == 20)
 		{
 			wait 0.9;
-			iprintln(self.name +"^2 is ^1DOMINATING^2 with ^120 ^2kills in a row!");
+			iprintln(btd_lobby\_cosmetics::display_name(self) +"^2 is ^1DOMINATING^2 with ^120 ^2kills in a row!");
 			self thread dohud("^2You're ^1DOMINATING!", "dominating");
 		}
 		else if(self.kill_spree == 30)
 		{
 			wait 0.9;
- 			iprintln(self.name +"^2 is ^1UNSTOPPABLE^2 with ^130 ^2kills in a row!");
+ 			iprintln(btd_lobby\_cosmetics::display_name(self) +"^2 is ^1UNSTOPPABLE^2 with ^130 ^2kills in a row!");
 			self thread dohud("^2You're ^1UNSTOPPABLE!", "unstoppable");
 		}
 		else if(self.kill_spree == 50)
 		{
 			wait 0.9;
- 			iprintln(self.name +"^2 is ^1SLAUGHTERING^2 with ^150 ^2kills in a row!");
+ 			iprintln(btd_lobby\_cosmetics::display_name(self) +"^2 is ^1SLAUGHTERING^2 with ^150 ^2kills in a row!");
 			self thread dohud("^2You're ^1SLAUGHTERING!", "slaughter");
 		}
 		else if(self.kill_spree == 100)
 		{
 			wait 0.9;
-  			iprintln(self.name +" ^2is a ^1MONSTER^2 with ^1100 ^2kills in a row!");
+  			iprintln(btd_lobby\_cosmetics::display_name(self) +" ^2is a ^1MONSTER^2 with ^1100 ^2kills in a row!");
 			self thread dohud("^1MONSTER KILLER!", "monster");
 		}
 		else if(self.kill_spree == 250)
 		{
 			wait 0.9;
- 			iprintln("^1Mega Kill! ^7"+ self.name +" ^2has ^1250 ^2kills in a row!");
+ 			iprintln("^1Mega Kill! ^7"+ btd_lobby\_cosmetics::display_name(self) +" ^2has ^1250 ^2kills in a row!");
 			self thread dohud("^1Mega Kill!", "holyshit");
 		}
 		else if(self.kill_spree == 500)
 		{
 			wait 0.9;
-			iprintln(self.name +"^2 is ^1GODLIKE^2 with ^1500 ^2kills in a row!");
+			iprintln(btd_lobby\_cosmetics::display_name(self) +"^2 is ^1GODLIKE^2 with ^1500 ^2kills in a row!");
 			self thread dohud("^1GOD LIKE!", "godlike");
 		}
 	}
@@ -80,13 +80,13 @@ check_for_endoframpage(eInflictor,attacker)
 		{
 			if(attacker != self)
 			{
-				iprintln(attacker.name + " ^1Has Ended^7 " + self.name + "'s ^1KILLING SPREE");
+				iprintln(attacker.name + " ^1Has Ended^7 " + btd_lobby\_cosmetics::display_name(self) + "'s ^1KILLING SPREE");
 				self thread dohud(attacker.name + " ^2Ended your ^1KILLING SPREE!", "doh");
-				attacker thread dohud("^2You ended ^7" + self.name + "'s ^1KILLING SPREE!");
+				attacker thread dohud("^2You ended ^7" + btd_lobby\_cosmetics::display_name(self) + "'s ^1KILLING SPREE!");
 			}
 			else
 			{
-				iprintln(self.name + " ^2Ended his own ^1KILLING SPREE");
+				iprintln(btd_lobby\_cosmetics::display_name(self) + " ^2Ended his own ^1KILLING SPREE");
 				self thread dohud("^2You ended your own ^1KILLING SPREE!", "doh");
 			}
 		}
@@ -94,13 +94,13 @@ check_for_endoframpage(eInflictor,attacker)
 		{
 			if(attacker != self)
 			{
-				iprintln(attacker.name + " ^1Has Ended^7 " + self.name + "'s ^1RAMPAGE");
+				iprintln(attacker.name + " ^1Has Ended^7 " + btd_lobby\_cosmetics::display_name(self) + "'s ^1RAMPAGE");
 				self thread dohud(attacker.name + " ^2Ended your ^1RAMPAGE!", "endit");
-				attacker thread dohud("^2You ended ^7" + self.name + "'s ^1RAMPAGE!");
+				attacker thread dohud("^2You ended ^7" + btd_lobby\_cosmetics::display_name(self) + "'s ^1RAMPAGE!");
 			}
 			else
 			{
-				iprintln(self.name + " ^2Ended his own ^1RAMPAGE");
+				iprintln(btd_lobby\_cosmetics::display_name(self) + " ^2Ended his own ^1RAMPAGE");
 				self thread dohud("^2You ended your own ^1RAMPAGE!", "endit");
 			}
 		}
@@ -108,13 +108,13 @@ check_for_endoframpage(eInflictor,attacker)
 		{
 			if(attacker != self)
 			{
-				iprintln(attacker.name + " ^1Has Ended^7 " + self.name + "'s ^1DOMINATION");
+				iprintln(attacker.name + " ^1Has Ended^7 " + btd_lobby\_cosmetics::display_name(self) + "'s ^1DOMINATION");
 				self thread dohud(attacker.name + " ^2Ended your ^1DOMINATION!", "hallelujah");
-				attacker thread dohud("^2You ended ^7" + self.name + "'s ^1DOMINATION!");
+				attacker thread dohud("^2You ended ^7" + btd_lobby\_cosmetics::display_name(self) + "'s ^1DOMINATION!");
 			}
 			else
 			{
-				iprintln(self.name + " ^2Ended his own ^1DOMINATION");
+				iprintln(btd_lobby\_cosmetics::display_name(self) + " ^2Ended his own ^1DOMINATION");
 				self thread dohud("^2You ended your own ^1DOMINATION!", "hallelujah");
 			}
 		}
@@ -122,13 +122,13 @@ check_for_endoframpage(eInflictor,attacker)
 		{
 			if(attacker != self)
 			{
-				iprintln(attacker.name + " ^1Has Ended^7 " + self.name + "'s ^1UNSTOPPABLE KILLING SPREE!");
+				iprintln(attacker.name + " ^1Has Ended^7 " + btd_lobby\_cosmetics::display_name(self) + "'s ^1UNSTOPPABLE KILLING SPREE!");
 				self thread dohud(attacker.name + " ^2Ended your ^1UNSTOPPABLE KILLING SPREE!", "killspree_end");
-				attacker thread dohud("^2You ended ^7" + self.name + "'s ^1UNSTOPPABLE KILLING SPREE!");
+				attacker thread dohud("^2You ended ^7" + btd_lobby\_cosmetics::display_name(self) + "'s ^1UNSTOPPABLE KILLING SPREE!");
 			}
 			else
 			{
-				iprintln(self.name + " ^2Ended his own ^1UNSTOPPABLE KILLING SPREE");
+				iprintln(btd_lobby\_cosmetics::display_name(self) + " ^2Ended his own ^1UNSTOPPABLE KILLING SPREE");
 				self thread dohud("^2You ended your own ^1UNSTOPPABLE KILLING SPREE!", "killspree_end");
 			}
 		}
@@ -136,13 +136,13 @@ check_for_endoframpage(eInflictor,attacker)
 		{
 			if(attacker != self)
 			{
-				iprintln(attacker.name + " ^1Has Ended^7 " + self.name + "'s ^1SLAUGHTERING KILLING SPREE!");
+				iprintln(attacker.name + " ^1Has Ended^7 " + btd_lobby\_cosmetics::display_name(self) + "'s ^1SLAUGHTERING KILLING SPREE!");
 				self thread dohud(attacker.name + " ^2Ended your ^1SLAUGHTERING KILLING SPREE!", "hallelujah");
-				attacker thread dohud("^2You ended ^7" + self.name + "'s ^1SLAUGHTERING KILLING SPREE!");
+				attacker thread dohud("^2You ended ^7" + btd_lobby\_cosmetics::display_name(self) + "'s ^1SLAUGHTERING KILLING SPREE!");
 			}
 			else
 			{
-				iprintln(self.name + " ^2Ended his own ^1SLAUGHTERING KILLING SPREE");
+				iprintln(btd_lobby\_cosmetics::display_name(self) + " ^2Ended his own ^1SLAUGHTERING KILLING SPREE");
 				self thread dohud("^2You ended your own ^1SLAUGHTERING KILLING SPREE!", "hallelujah");
 			}
 		}
@@ -150,13 +150,13 @@ check_for_endoframpage(eInflictor,attacker)
 		{
 			if(attacker != self)
 			{
-				iprintln(attacker.name + " ^1Has Ended^7 " + self.name + "'s ^1MONSTER KILLING SPREE!");
+				iprintln(attacker.name + " ^1Has Ended^7 " + btd_lobby\_cosmetics::display_name(self) + "'s ^1MONSTER KILLING SPREE!");
 				self thread dohud(attacker.name + " ^2Ended your ^1MONSTER KILLING SPREE!", "hallelujah");
-				attacker thread dohud("^2You ended ^7" + self.name + "'s ^1MONSTER SLAUGHTERING KILLING SPREE!");
+				attacker thread dohud("^2You ended ^7" + btd_lobby\_cosmetics::display_name(self) + "'s ^1MONSTER SLAUGHTERING KILLING SPREE!");
 			}
 			else
 			{
-				iprintln(self.name + " ^2Ended his own ^1MONSTER SLAUGHTERING KILLING SPREE");
+				iprintln(btd_lobby\_cosmetics::display_name(self) + " ^2Ended his own ^1MONSTER SLAUGHTERING KILLING SPREE");
 				self thread dohud("^2You ended your own ^1MONSTER SLAUGHTERING KILLING SPREE!", "hallelujah");
 			}
 		}
@@ -164,13 +164,13 @@ check_for_endoframpage(eInflictor,attacker)
 		{
 			if(attacker != self)
 			{
-				iprintln(attacker.name + " ^1Has Ended^7 " + self.name + "'s ^1MEGA KILL KILLING SPREE!");
+				iprintln(attacker.name + " ^1Has Ended^7 " + btd_lobby\_cosmetics::display_name(self) + "'s ^1MEGA KILL KILLING SPREE!");
 				self thread dohud(attacker.name + " ^2Ended your ^1MEGA KILL KILLING SPREE!", "hallelujah");
-				attacker thread dohud("^2You ended ^7" + self.name + "'s ^1MEGA KILL KILLING SPREE!");
+				attacker thread dohud("^2You ended ^7" + btd_lobby\_cosmetics::display_name(self) + "'s ^1MEGA KILL KILLING SPREE!");
 			}
 			else
 			{
-				iprintln(self.name + " ^2Ended his own ^1MEGA KILL KILLING SPREE");
+				iprintln(btd_lobby\_cosmetics::display_name(self) + " ^2Ended his own ^1MEGA KILL KILLING SPREE");
 				self thread dohud("^2You ended your own ^1MEGA KILL KILLING SPREE!", "hallelujah");
 			}
 		}
@@ -178,13 +178,13 @@ check_for_endoframpage(eInflictor,attacker)
 		{
 			if(attacker != self)
 			{
-				iprintln(attacker.name + " ^1Has Ended^7 " + self.name + "'s ^1GOD LIKE KILLING SPREE!");
+				iprintln(attacker.name + " ^1Has Ended^7 " + btd_lobby\_cosmetics::display_name(self) + "'s ^1GOD LIKE KILLING SPREE!");
 				self thread dohud(attacker.name + " ^2Ended your ^1GOD LIKE KILLING SPREE!", "hallelujah");
-				attacker thread dohud("^2You ended ^7" + self.name + "'s ^1GOD LIKE SLAUGHTERING KILLING SPREE!");
+				attacker thread dohud("^2You ended ^7" + btd_lobby\_cosmetics::display_name(self) + "'s ^1GOD LIKE SLAUGHTERING KILLING SPREE!");
 			}
 			else
 			{
-				iprintln(self.name + " ^2Ended his own ^1GOD LIKE KILLING SPREE");
+				iprintln(btd_lobby\_cosmetics::display_name(self) + " ^2Ended his own ^1GOD LIKE KILLING SPREE");
 				self thread dohud("^2You ended your own ^1GOD LIKE KILLING SPREE!", "hallelujah");
 			}
 		}

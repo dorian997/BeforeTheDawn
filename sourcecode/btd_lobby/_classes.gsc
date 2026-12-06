@@ -90,6 +90,10 @@ get_class()
 // The caller detaches the old model (detachAll) first. Needs the model sets from _teams.gsc.
 apply_model()
 {
+	// A bought skin (btd_lobby\_cosmetics.gsc) wins over the class model, except in the class preview.
+	if(!isDefined(self.btd_preview_class) && self btd_lobby\_cosmetics::apply_skin())
+		return true;
+
 	id = "";
 	if(isDefined(self.btd_preview_class))
 		id = self.btd_preview_class;
