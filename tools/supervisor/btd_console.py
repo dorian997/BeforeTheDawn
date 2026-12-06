@@ -65,6 +65,9 @@ import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse
+
+import btd_modtools
 
 try:
     import psutil  # optional
@@ -588,6 +591,7 @@ class Console:
         self.last_cost_write = 0.0
         self.log_handler = RingLogHandler(int(cfg["log_lines"]))
         self.httpd = None
+        self.admin = None       # btd_modtools.AdminService when console.admin.enabled
 
     # --------------------------------------------------------------- samples
 
@@ -749,6 +753,9 @@ class Console:
         point = {"t": int(now), "cpu": host["cpu"],
                  "mem": (host["mem_used"] / host["mem_total"] * 100) if host["mem_total"] else None,
                  "net_in": host["net_in"], "net_out": host["net_out"], "players": players_total}
+        snap["admin"] = {"enabled": self.admin is not None}
+        if self.admin is not None:
+            self.admin.on_snapshot(snap)
         with self.lock:
             self.history.append(point)
             snap["history"] = list(self.history)
@@ -823,21 +830,113 @@ class Console:
                 self.end_headers()
                 self.wfile.write(body)
 
+            def unauthorized(self):
+                self.send_response(401)
+                self.send_header("WWW-Authenticate", 'Basic realm="BTD console"')
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            def token(self):
+                for part in (self.headers.get("Cookie") or "").split(";"):
+                    k, _, v = part.strip().partition("=")
+                    if k == "btd_session":
+                        return v
+                return ""
+
+            def reply_json(self, code, obj, cookie=None):
+                body = json.dumps(obj).encode("utf-8")
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
+                if cookie:
+                    self.send_header("Set-Cookie", cookie)
+                self.end_headers()
+                self.wfile.write(body)
+
             def do_GET(self):
                 if not console.check_auth(self.headers.get("Authorization")):
-                    self.send_response(401)
-                    self.send_header("WWW-Authenticate", 'Basic realm="BTD console"')
-                    self.send_header("Content-Length", "0")
-                    self.end_headers()
-                    return
-                path = self.path.split("?", 1)[0]
+                    return self.unauthorized()
+                path, _, query = self.path.partition("?")
                 if path == "/":
                     self.send(200, PAGE.encode("utf-8"), "text/html; charset=utf-8")
                 elif path == "/api/status":
                     body = json.dumps(console.get_snapshot()).encode("utf-8")
                     self.send(200, body, "application/json")
+                elif path.startswith("/api/admin/"):
+                    self.admin_get(path, query)
                 else:
                     self.send(404, b"not found", "text/plain")
+
+            def admin_session(self):
+                """The login session, or None after sending an error reply."""
+                if console.admin is None:
+                    self.reply_json(404, {"error": "admin nije uključen"})
+                    return None
+                sess = console.admin.session(self.token())
+                if sess is None:
+                    self.reply_json(401, {"error": "nisi prijavljen"})
+                return sess
+
+            def admin_get(self, path, query):
+                if path == "/api/admin/state":
+                    sess = self.admin_session()
+                    if sess:
+                        self.reply_json(200, console.admin.state(sess))
+                elif path == "/api/admin/log":
+                    sess = self.admin_session()
+                    if sess:
+                        from urllib.parse import parse_qs
+                        name = (parse_qs(query).get("name") or [""])[0]
+                        try:
+                            self.reply_json(200, {"text": console.admin.read_log(name)})
+                        except btd_modtools.AdminError as e:
+                            self.reply_json(e.code, {"error": str(e)})
+                else:
+                    self.send(404, b"not found", "text/plain")
+
+            def do_POST(self):
+                if not console.check_auth(self.headers.get("Authorization")):
+                    return self.unauthorized()
+                path = self.path.split("?", 1)[0]
+                if not path.startswith("/api/admin/") or console.admin is None:
+                    return self.send(404, b"not found", "text/plain")
+                # CSRF: a custom header only our own page can set (cross-site forms cannot), JSON only,
+                # and the Origin, when the browser sends one, must be this very host.
+                origin = self.headers.get("Origin")
+                if (self.headers.get("X-BTD-Admin") != "1" or
+                        not (self.headers.get("Content-Type") or "").startswith("application/json") or
+                        (origin and urlparse(origin).netloc != (self.headers.get("Host") or ""))):
+                    return self.reply_json(403, {"error": "zahtjev odbijen"})
+                try:
+                    length = int(self.headers.get("Content-Length") or 0)
+                    if length > 8192:
+                        return self.reply_json(413, {"error": "zahtjev je prevelik"})
+                    req = json.loads(self.rfile.read(length) or b"{}")
+                    if not isinstance(req, dict):
+                        raise ValueError
+                except ValueError:
+                    return self.reply_json(400, {"error": "neispravan JSON"})
+                addr = self.client_address[0]
+                try:
+                    if path == "/api/admin/login":
+                        token, who = console.admin.login(str(req.get("user", "")), str(req.get("password", "")), addr)
+                        cookie = "btd_session=%s; Path=/; HttpOnly; SameSite=Strict; Max-Age=%d" % (
+                            token, int(float(console.admin.cfg["session_minutes"]) * 60))
+                        return self.reply_json(200, who, cookie)
+                    if path == "/api/admin/logout":
+                        console.admin.logout(self.token())
+                        return self.reply_json(200, {"ok": True}, "btd_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0")
+                    sess = self.admin_session()
+                    if sess is None:
+                        return
+                    if path == "/api/admin/action":
+                        return self.reply_json(200, {"ok": True, "detail": console.admin.act(sess, req, addr)})
+                    self.send(404, b"not found", "text/plain")
+                except btd_modtools.AdminError as e:
+                    self.reply_json(e.code, {"error": str(e)})
 
         return Handler
 
@@ -848,6 +947,19 @@ class Console:
                       "or use bind 127.0.0.1", bind)
             return False
         logging.getLogger().addHandler(self.log_handler)
+        admin_cfg = self.cfg.get("admin") or {}
+        if admin_cfg.get("enabled"):
+            if bind not in LOCAL_BINDS and not admin_cfg.get("allow_remote"):
+                log.error("console: admin tools stay off: the console listens on %s. Use bind 127.0.0.1 "
+                          "(with an SSH tunnel or HTTPS proxy) or set console.admin.allow_remote", bind)
+            elif not admin_cfg.get("users"):
+                log.error("console: admin tools stay off: console.admin.users is empty")
+            else:
+                self.admin = btd_modtools.AdminService(self, admin_cfg)
+                if not self.admin.cfg["rcon_password"]:
+                    log.warning("console: console.admin.rcon_password is empty, kick, ban and messages will not work")
+                self.admin.start()
+                log.info("console: admin tools on for %s", ", ".join(sorted(self.admin.users)))
         self.collect()
         threading.Thread(target=self.collect_loop, name="btd-console-collect", daemon=True).start()
         class Server(ThreadingHTTPServer):
@@ -925,10 +1037,18 @@ td.num,th.num{text-align:right}
 .players{color:var(--text-secondary);font-size:12px}
 pre.log{margin:0;max-height:260px;overflow:auto;font:12px/1.5 ui-monospace,Consolas,monospace;color:var(--text-secondary);white-space:pre-wrap}
 .err{color:var(--critical)}
+button,input,select{font:inherit;color:var(--text-primary);background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:4px 10px}
+button{cursor:pointer} button:hover{border-color:var(--text-secondary)}
+button.danger{border-color:var(--critical);color:var(--critical)}
+button:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.alert{padding:6px 10px;border-left:3px solid var(--critical);background:var(--surface-2);margin-bottom:6px;border-radius:4px}
+.alert.ok{border-color:var(--good)}
+.adm-msg{min-height:1.4em}
 </style>
 </head>
 <body>
-<header><h1>Before The Dawn: konzola servera</h1><span class="meta" id="meta">učitavam...</span></header>
+<header><h1>Before The Dawn: konzola servera</h1><span class="meta" id="meta">učitavam...</span><span style="flex:1"></span><button id="adm-toggle" style="display:none">Admin</button></header>
 <main>
   <section class="tiles" id="tiles"></section>
   <section class="charts">
@@ -938,6 +1058,31 @@ pre.log{margin:0;max-height:260px;overflow:auto;font:12px/1.5 ui-monospace,Conso
       <div class="legend"><span><i style="background:var(--series-1)"></i>ulaz</span><span><i style="background:var(--series-2)"></i>izlaz</span></div>
       <svg class="spark" id="ch-net" style="height:74px"></svg></div>
     <div class="card"><h2>Igrači ukupno <span class="now" id="now-players"></span></h2><svg class="spark" id="ch-players"></svg></div>
+  </section>
+  <section class="card" id="alerts-card" style="display:none"><h2>Upozorenja</h2><div id="alerts"></div></section>
+  <section class="card" id="admin" style="display:none">
+    <h2>Admin i moderacija</h2>
+    <form id="adm-login" class="row" autocomplete="off">
+      <input id="adm-user" placeholder="korisnik" autocomplete="username">
+      <input id="adm-pass" type="password" placeholder="lozinka" autocomplete="current-password">
+      <button type="submit">Prijava</button>
+    </form>
+    <div class="adm-msg" id="adm-msg"></div>
+    <div id="adm-panel" style="display:none">
+      <div class="row"><span id="adm-who" class="muted"></span><button id="adm-logout">Odjava</button></div>
+      <div class="row">
+        <input id="adm-reason" placeholder="razlog (kick / ban)" size="30" maxlength="80">
+        <label class="muted">ban minuta <input id="adm-minutes" type="number" min="0" value="60" style="width:80px"></label>
+        <span class="muted" id="adm-hint"></span>
+      </div>
+      <h2>Serveri</h2><div id="adm-servers"></div>
+      <h2 style="margin-top:12px">Igrači</h2><div id="adm-players"></div>
+      <h2 style="margin-top:12px">Banovi</h2><div id="adm-bans"></div>
+      <h2 style="margin-top:12px">Audit log</h2><div id="adm-audit"></div>
+      <h2 style="margin-top:12px">Logovi</h2>
+      <div class="row"><select id="adm-logsel"></select><button id="adm-logload">Učitaj</button></div>
+      <pre class="log" id="adm-logtext"></pre>
+    </div>
   </section>
   <section class="card"><h2>Safe zone</h2><div id="zones"></div></section>
   <section class="card"><h2>Game serveri</h2><div id="games"></div></section>
@@ -1069,11 +1214,85 @@ async function tick(){
   try{
     const r = await fetch("api/status", {cache:"no-store"});
     if(!r.ok) throw new Error("HTTP "+r.status);
-    render(await r.json());
+    const d = await r.json(); render(d); admInit(d);
   }catch(e){
     $("meta").innerHTML = '<span class="err">Supervisor ne odgovara ('+esc(e.message)+'). Pokušavam ponovno...</span>';
   }
 }
+
+// ---- admin and moderation (only when the supervisor has console.admin enabled)
+let adminOn = false, adminOpen = false, me = null;
+async function api(path, body){
+  const opt = body===undefined ? {cache:"no-store"} :
+    {method:"POST", headers:{"Content-Type":"application/json","X-BTD-Admin":"1"}, body:JSON.stringify(body)};
+  const r = await fetch(path, opt), j = await r.json().catch(()=>({}));
+  if(!r.ok){ const e=new Error(j.error||("HTTP "+r.status)); e.code=r.status; throw e; }
+  return j;
+}
+function admMsg(text, bad){ $("adm-msg").innerHTML = text ? '<span class="'+(bad?"err":"")+'">'+esc(text)+'</span>' : ""; }
+const btn = (label, data, cls) => '<button class="'+(cls||"")+'" data-a="'+esc(JSON.stringify(data))+'">'+label+'</button> ';
+
+function admRender(st){
+  me = st;
+  $("adm-login").style.display = "none"; $("adm-panel").style.display = "";
+  $("adm-who").textContent = "Prijavljen: "+st.user+" ("+(st.role==="admin"?"admin":"moderator")+")";
+  $("adm-hint").textContent = st.role==="admin" ? "ban minuta 0 = trajno" : "moderator: ban do "+st.mod_max_ban_minutes+" min";
+  const adm = st.role==="admin";
+  $("adm-servers").innerHTML = table([["Server"],["Igrača",1],["Radnje"]], st.servers.map(s=>[
+    esc(s.name)+' <span class="muted">'+esc(s.id)+'</span>'+(s.error?'<div class="err">'+esc(s.error)+'</div>':""),
+    s.players.length,
+    btn("Poruka svima",{action:"say",server:s.id}) + (adm ? btn("Restart meča",{action:"restart_match",server:s.id},"danger") +
+      (s.kind==="game" ? btn("Ugasi server",{action:"stop_server",server:s.id},"danger") : "") : "")]), "Nema servera.");
+  const rows=[]; st.servers.forEach(s=>s.players.forEach(p=>rows.push([esc(s.name), p.slot, esc(p.name), esc(p.guid), esc(p.ip), p.ping,
+    btn("Poruka",{action:"tell",server:s.id,slot:p.slot,guid:p.guid}) + btn("Kick",{action:"kick",server:s.id,slot:p.slot,guid:p.guid},"danger") +
+    btn("Ban",{action:"ban",server:s.id,slot:p.slot,guid:p.guid},"danger")])));
+  $("adm-players").innerHTML = table([["Server"],["Slot",1],["Ime"],["GUID"],["IP"],["Ping",1],["Radnje"]], rows, "Nema igrača.");
+  const when = t => new Date(t*1000).toLocaleString();
+  $("adm-bans").innerHTML = table([["Igrač"],["GUID"],["Razlog"],["Banirao"],["Ističe"],["Radnje"]], st.bans.map(b=>[
+    esc(b.name), esc(b.guid), esc(b.reason), esc(b.by), b.until?when(b.until):"trajno",
+    adm ? btn("Skini ban",{action:"unban",guid:b.guid}) : ""]), "Nema aktivnih banova.");
+  $("adm-audit").innerHTML = table([["Vrijeme"],["Tko"],["Radnja"],["Detalji"]], st.audit.slice().reverse().map(a=>[
+    when(a.t), esc(a.user), (a.ok?"":'<span class="err">neuspjelo </span>')+esc(a.action), esc(a.detail)]), "Prazno.");
+  const sel=$("adm-logsel"); if(sel.options.length!==st.log_files.length)
+    sel.innerHTML = st.log_files.map(n=>'<option>'+esc(n)+'</option>').join("");
+}
+async function admRefresh(){
+  if(!adminOn || !adminOpen) return;
+  try{ admRender(await api("api/admin/state")); }
+  catch(e){ if(e.code===401){ me=null; $("adm-login").style.display=""; $("adm-panel").style.display="none"; } else admMsg(e.message,true); }
+}
+async function admAction(data){
+  const d = Object.assign({}, data);
+  const reason = $("adm-reason").value;
+  if(d.action==="kick"||d.action==="ban") d.reason = reason;
+  if(d.action==="ban"){ d.minutes = parseInt($("adm-minutes").value||"0",10);
+    if(!confirm("Banirati igrača "+(d.minutes?d.minutes+" min":"TRAJNO")+"?")) return; }
+  if(d.action==="say"||d.action==="tell"){ d.message = prompt(d.action==="say"?"Poruka svim igračima na serveru:":"Poruka igraču:"); if(!d.message) return; }
+  if(d.action==="restart_match" && !confirm("Restartati meč na "+d.server+"? Igrači gube trenutni val.")) return;
+  if(d.action==="stop_server" && !confirm("Ugasiti game server "+d.server+"? Igrači će biti izbačeni.")) return;
+  try{ const r = await api("api/admin/action", d); admMsg("Gotovo: "+r.detail); admRefresh(); }
+  catch(e){ admMsg(e.message, true); }
+}
+function admInit(d){
+  adminOn = !!(d.admin && d.admin.enabled);
+  $("adm-toggle").style.display = adminOn ? "" : "none";
+  if(!adminOn){ $("admin").style.display="none"; adminOpen=false; }
+  const al=d.alerts||{active:[],history:[]};
+  $("alerts-card").style.display = (al.active.length||al.history.length) ? "" : "none";
+  $("alerts").innerHTML = al.active.map(a=>'<div class="alert">'+esc(a.text)+' <span class="muted">od '+new Date(a.since*1000).toLocaleTimeString()+'</span></div>').join("") +
+    (al.active.length ? "" : '<div class="alert ok">Nema aktivnih upozorenja.</div>') +
+    '<div class="players">'+al.history.slice().reverse().slice(0,8).map(e=>new Date(e.t*1000).toLocaleTimeString()+" "+esc(e.text)).join("<br>")+'</div>';
+}
+document.addEventListener("DOMContentLoaded", ()=>{
+  $("adm-toggle").onclick = ()=>{ adminOpen=!adminOpen; $("admin").style.display = adminOpen?"":"none"; if(adminOpen) admRefresh(); };
+  $("adm-login").onsubmit = async e=>{ e.preventDefault();
+    try{ await api("api/admin/login", {user:$("adm-user").value, password:$("adm-pass").value}); $("adm-pass").value=""; admMsg(""); admRefresh(); }
+    catch(err){ admMsg(err.message,true); } };
+  $("adm-logout").onclick = async ()=>{ try{ await api("api/admin/logout",{}); }catch(e){} me=null; $("adm-login").style.display=""; $("adm-panel").style.display="none"; };
+  $("admin").addEventListener("click", e=>{ const b=e.target.closest("button[data-a]"); if(b) admAction(JSON.parse(b.dataset.a)); });
+  $("adm-logload").onclick = async ()=>{ try{ const r=await api("api/admin/log?name="+encodeURIComponent($("adm-logsel").value)); const el=$("adm-logtext"); el.textContent=r.text; el.scrollTop=el.scrollHeight; }catch(e){ admMsg(e.message,true); } };
+  setInterval(admRefresh, 3000);
+});
 tick(); setInterval(tick, 2000);
 </script>
 </body>

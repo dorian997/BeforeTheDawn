@@ -1,0 +1,655 @@
+#!/usr/bin/env python3
+"""
+Before The Dawn - admin and moderation tools for the monitoring console.
+
+Used by btd_console.py. Everything here is optional and off unless supervisor.json has
+console.admin.enabled = true. Only the Python standard library is needed.
+
+  console.admin:
+    "enabled": true,
+    "rcon_password": "...",       rcon_password of the CoD4 servers (server.cfg). No spaces in it.
+    "users": [                    who may log in. role "admin" or "moderator".
+        {"user": "darijari", "password": "pbkdf2$...", "role": "admin"},
+        {"user": "mod1",     "password": "pbkdf2$...", "role": "moderator"}
+    ],
+    "session_minutes": 60,        a login stays valid this long
+    "poll_interval": 5,           seconds between rcon "status" queries (player list, ban enforcement)
+    "mod_max_ban_minutes": 1440,  longest ban a moderator may give (admins may also ban permanently)
+    "allow_remote": false,        true = allow admin login when the console is not on 127.0.0.1.
+                                  The page is plain HTTP, so put HTTPS (nginx) or an SSH tunnel in front.
+    "log_files": {"games_mp": "/home/cod4/server/mods/btd/games_mp.log"},   logs admins may read
+    "zones": {"28960": "other rcon password"}      optional rcon password per safe zone port
+    "alerts": {"cpu": 90, "mem": 90, "disk_free_gb": 5, "hold": 20, "cooldown": 300},
+    "discord": {"webhook": "https://discord.com/api/webhooks/...", "alerts": true, "actions": true,
+                "summary_minutes": 0, "mention": ""}
+
+Make a password hash with:  python3 btd_modtools.py hash
+
+What an admin can do (everything is written to btd_data/audit.log with who, when, what):
+  moderator: see players on every server, kick, temporary ban (up to mod_max_ban_minutes),
+             say to a whole server, tell to one player
+  admin:     all of that, plus permanent ban, unban, restart the match (map_restart),
+             stop a game server (the supervisor starts a new one when a lobby asks for it)
+Bans are kept by the console (btd_data/bans.json), not by the game servers, so one ban holds on
+every server of this host: a banned player is kicked within poll_interval seconds of joining any
+server the console can reach by rcon.
+"""
+
+import base64
+import collections
+import hashlib
+import hmac
+import json
+import logging
+import os
+import re
+import secrets
+import socket
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+
+log = logging.getLogger("btd_modtools")
+
+ROLES = {"moderator": 1, "admin": 2}
+PBKDF2_ITERATIONS = 200000
+
+ADMIN_DEFAULTS = {
+    "enabled": False,
+    "rcon_password": "",
+    "users": [],
+    "session_minutes": 60,
+    "poll_interval": 5.0,
+    "mod_max_ban_minutes": 1440,
+    "allow_remote": False,
+    "log_files": {},
+    "zones": {},
+    "ban_match_ip": False,
+    "max_login_failures": 5,        # per address, then locked out for lockout_seconds
+    "lockout_seconds": 300,
+    "alerts": {"cpu": 90, "mem": 90, "disk_free_gb": 5, "hold": 20, "cooldown": 300},
+    "discord": {"webhook": "", "alerts": True, "actions": True, "summary_minutes": 0, "mention": ""},
+}
+
+
+# =============================================================================== passwords
+
+def hash_password(password, iterations=PBKDF2_ITERATIONS):
+    salt = secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
+    return "pbkdf2$%d$%s$%s" % (iterations, base64.b64encode(salt).decode(), base64.b64encode(digest).decode())
+
+
+def verify_password(stored, given):
+    """stored is a pbkdf2$ hash (recommended) or, for a quick start, a plain text password."""
+    stored = stored or ""
+    if stored.startswith("pbkdf2$"):
+        try:
+            _, it, salt, digest = stored.split("$")
+            test = hashlib.pbkdf2_hmac("sha256", given.encode("utf-8"), base64.b64decode(salt), int(it))
+            return hmac.compare_digest(test, base64.b64decode(digest))
+        except (ValueError, TypeError):
+            return False
+    return bool(stored) and hmac.compare_digest(stored.encode("utf-8"), given.encode("utf-8"))
+
+
+# =============================================================================== input hygiene
+
+_BAD = re.compile(r'[\x00-\x1f\x7f;"\\]')
+
+
+def clean_text(text, limit=100):
+    """Text that goes into an rcon command: no ';' (would start another command), no quotes,
+    backslashes or control characters (a newline would start another command too)."""
+    return _BAD.sub(" ", str(text or "")).strip()[:limit]
+
+
+# =============================================================================== audit log
+
+class AuditLog:
+    """Append-only JSON lines: who did what, when, from where."""
+
+    def __init__(self, path, keep=200):
+        self.path = path
+        self.recent = collections.deque(maxlen=keep)
+        self.lock = threading.Lock()
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                for line in f.readlines()[-keep:]:
+                    try:
+                        self.recent.append(json.loads(line))
+                    except ValueError:
+                        pass
+        except OSError:
+            pass
+
+    def add(self, user, action, detail="", ok=True, addr=""):
+        entry = {"t": int(time.time()), "user": user, "action": action, "detail": detail, "ok": bool(ok), "addr": addr}
+        with self.lock:
+            self.recent.append(entry)
+            try:
+                with open(self.path, "a", encoding="utf-8") as f:
+                    f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+            except OSError as e:
+                log.warning("admin: could not write the audit log: %s", e)
+        return entry
+
+    def tail(self, n=100):
+        with self.lock:
+            return list(self.recent)[-n:]
+
+
+# =============================================================================== rcon
+
+class RconError(Exception):
+    pass
+
+
+def rcon(host, port, password, command, timeout=1.5, quiet=0.35):
+    """Sends one rcon command over UDP and returns the text the server prints back."""
+    if not password:
+        raise RconError("rcon lozinka nije podešena")
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        sock.settimeout(timeout)
+        ip = socket.gethostbyname(host)
+        sock.sendto(b"\xff\xff\xff\xffrcon " + password.encode("utf-8") + b" " + command.encode("utf-8"), (ip, port))
+        parts = []
+        wait = timeout
+        while True:
+            sock.settimeout(wait)
+            try:
+                data, addr = sock.recvfrom(65535)
+            except socket.timeout:
+                break
+            except OSError as e:
+                raise RconError(str(e))
+            if addr[0] != ip or not data.startswith(b"\xff\xff\xff\xff"):
+                continue
+            text = data[4:].decode("latin-1", "replace")
+            if text.startswith("print"):
+                text = text[5:].lstrip("\n") if text[5:6] == "\n" else text[5:]
+            parts.append(text)
+            wait = quiet     # more packets follow quickly, otherwise we are done
+        out = "".join(parts)
+    finally:
+        sock.close()
+    low = out.lower()
+    if "invalid password" in low or "bad rcon" in low or "no rconpassword" in low:
+        raise RconError("server je odbio rcon lozinku")
+    if not parts:
+        raise RconError("server ne odgovara na rcon")
+    return out
+
+
+_STATUS_LINE = re.compile(r"^\s*(\d+)\s+(-?\d+|CNCT|ZMBI)\s+(\d+|CNCT|ZMBI)\s+(\S+)\s+(.*?)\s+(-?\d+)\s+(\S+)\s+(\d+)\s+(\d+)\s*$")
+_COLOR = re.compile(r"\^[0-9:;]")
+
+
+def parse_rcon_status(text):
+    """Players from the rcon "status" output: [{slot, score, ping, guid, name, ip, bot}]."""
+    players = []
+    for line in text.splitlines():
+        m = _STATUS_LINE.match(line)
+        if not m:
+            continue
+        slot, score, ping, guid, name, _lastmsg, addr, _qport, _rate = m.groups()
+        bot = addr.lower() == "bot"
+        players.append({"slot": int(slot), "score": int(score) if score.lstrip("-").isdigit() else 0,
+                        "ping": int(ping) if ping.isdigit() else 999, "guid": guid,
+                        "name": _COLOR.sub("", name).strip(), "ip": addr.rsplit(":", 1)[0] if not bot else "",
+                        "bot": bot})
+    return players
+
+
+# =============================================================================== bans
+
+class BanList:
+    def __init__(self, path):
+        self.path = path
+        self.lock = threading.Lock()
+        self.bans = []
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                self.bans = json.load(f)
+        except (OSError, ValueError):
+            self.bans = []
+
+    def _save(self):
+        tmp = self.path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(self.bans, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, self.path)
+
+    def active(self, now=None):
+        now = now or time.time()
+        with self.lock:
+            live = [b for b in self.bans if not b.get("until") or b["until"] > now]
+            if len(live) != len(self.bans):
+                self.bans = live
+                try:
+                    self._save()
+                except OSError as e:
+                    log.warning("admin: could not save bans.json: %s", e)
+            return list(live)
+
+    def add(self, guid, ip, name, reason, by, minutes=0):
+        now = time.time()
+        entry = {"guid": guid, "ip": ip, "name": name, "reason": reason, "by": by, "t": int(now),
+                 "until": int(now + minutes * 60) if minutes else 0}
+        with self.lock:
+            self.bans = [b for b in self.bans if b["guid"] != guid]
+            self.bans.append(entry)
+            self._save()
+        return entry
+
+    def remove(self, guid):
+        with self.lock:
+            before = len(self.bans)
+            self.bans = [b for b in self.bans if b["guid"] != guid]
+            if len(self.bans) != before:
+                self._save()
+            return len(self.bans) != before
+
+    def match(self, player, match_ip=False, now=None):
+        for b in self.active(now):
+            if player["guid"] not in ("0", "", "BOT") and b["guid"] == player["guid"]:
+                return b
+            if match_ip and player.get("ip") and b.get("ip") and b["ip"] == player["ip"]:
+                return b
+        return None
+
+
+# =============================================================================== discord
+
+class Discord:
+    """Posts to a Discord webhook from a background thread, so a slow Discord never slows the console."""
+
+    def __init__(self, cfg, opener=urllib.request.urlopen):
+        self.cfg = cfg
+        self.opener = opener
+        self.queue = collections.deque(maxlen=50)
+        self.wake = threading.Event()
+        self.thread = None
+        self.sent = 0
+
+    @property
+    def enabled(self):
+        return bool(self.cfg.get("webhook"))
+
+    def send(self, text, kind="alerts"):
+        if not self.enabled or not self.cfg.get(kind, True):
+            return False
+        mention = self.cfg.get("mention") if kind == "alerts" else ""
+        self.queue.append(((mention + " " if mention else "") + text)[:1900])
+        if self.thread is None:
+            self.thread = threading.Thread(target=self._run, name="btd-discord", daemon=True)
+            self.thread.start()
+        self.wake.set()
+        return True
+
+    def _run(self):
+        while True:
+            self.wake.wait()
+            self.wake.clear()
+            while self.queue:
+                self.post(self.queue.popleft())
+                time.sleep(1.0)    # stay far below Discord's rate limit
+
+    def post(self, text):
+        body = json.dumps({"content": text, "allowed_mentions": {"parse": ["roles", "users"]}}).encode("utf-8")
+        req = urllib.request.Request(self.cfg["webhook"], data=body, method="POST",
+                                     headers={"Content-Type": "application/json", "User-Agent": "BTDConsole/1"})
+        try:
+            with self.opener(req, timeout=10) as r:
+                r.read()
+            self.sent += 1
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            # warning, not error: error lines raise alerts, which would send to Discord again
+            log.warning("admin: Discord webhook failed: %s", getattr(e, "reason", e))
+
+
+# =============================================================================== alerts
+
+class Alerts:
+    """Turns each console snapshot into alerts: raised when a condition holds for `hold` seconds,
+    resolved when it clears. Each change goes to the history and (optionally) to Discord."""
+
+    def __init__(self, cfg, discord=None):
+        self.cfg = cfg
+        self.discord = discord
+        self.since = {}                 # key -> time the condition started
+        self.active = {}                # key -> {"key", "text", "since"}
+        self.history = collections.deque(maxlen=100)
+        self.last_log_alert = 0.0
+        self.told = collections.deque(maxlen=200)    # error lines already reported
+        self.last_summary = time.time()
+
+    def conditions(self, snap):
+        c, out = self.cfg, {}
+        h = snap["host"]
+        if h.get("cpu") is not None and h["cpu"] >= c["cpu"]:
+            out["cpu"] = "CPU računala %.0f %%" % h["cpu"]
+        if h.get("mem_total") and h["mem_used"] / h["mem_total"] * 100 >= c["mem"]:
+            out["mem"] = "RAM računala %.0f %%" % (h["mem_used"] / h["mem_total"] * 100)
+        if h.get("disk_free") is not None and h["disk_free"] < c["disk_free_gb"] * 1024 ** 3:
+            out["disk"] = "Na disku je slobodno samo %.1f GB" % (h["disk_free"] / 1024 ** 3)
+        for z in snap["zones"]:
+            if not z["online"]:
+                out["zone:" + z["address"]] = "Safe zona %s je offline" % z["name"]
+        for g in snap["games"]:
+            if g["state"] == "failed":
+                out["game:" + g["id"]] = "Game server %s je u grešci" % g["id"]
+            elif g["heartbeat_ago"] is not None and g["heartbeat_ago"] > 30 and g["state"] != "starting":
+                out["game:" + g["id"]] = "Game server %s se ne javlja %d s" % (g["id"], g["heartbeat_ago"])
+        return out
+
+    def update(self, snap, now=None):
+        now = now or time.time()
+        cond = self.conditions(snap)
+        hold = float(self.cfg.get("hold", 20))
+        for key, text in cond.items():
+            self.since.setdefault(key, now)
+            if key not in self.active and now - self.since[key] >= hold:
+                self.active[key] = {"key": key, "text": text, "since": int(now)}
+                self._event("raised", text, now)
+        for key in list(self.since):
+            if key not in cond:
+                del self.since[key]
+                if key in self.active:
+                    self._event("resolved", self.active.pop(key)["text"], now)
+        # error lines in the supervisor log: one message per cooldown, with the newest new line
+        fresh = [l for l in (snap.get("log") or []) if (" ERROR " in l or " CRITICAL " in l) and l not in self.told]
+        for l in fresh:
+            self.told.append(l)
+        if fresh and now - self.last_log_alert >= float(self.cfg.get("cooldown", 300)):
+            self.last_log_alert = now
+            self._event("log", "Greška u logu: " + fresh[-1][:300], now)
+        return list(self.active.values())
+
+    def _event(self, kind, text, now):
+        self.history.append({"t": int(now), "kind": kind, "text": text})
+        icon = {"raised": "🔴", "resolved": "🟢", "log": "🟠"}.get(kind, "")
+        log.info("alert %s: %s", kind, text)
+        if self.discord:
+            self.discord.send("%s **BTD** %s" % (icon, text) + (" (riješeno)" if kind == "resolved" else ""))
+
+    def summary(self, snap, minutes, now=None):
+        """Periodic player count message for Discord. Returns True when one was sent."""
+        now = now or time.time()
+        if not minutes or not self.discord or now - self.last_summary < minutes * 60:
+            return False
+        self.last_summary = now
+        s = snap["summary"]
+        return self.discord.send("📊 **BTD** igrači: %d · mečevi: %d · game serveri: %d · safe zone online: %d/%d" % (
+            s["players"], s["matches"], s["games"], s["zones_online"], s["zones"]), "alerts")
+
+
+# =============================================================================== service
+
+class AdminError(Exception):
+    def __init__(self, message, code=400):
+        super().__init__(message)
+        self.code = code
+
+
+class AdminService:
+    """Login sessions, the rcon player list, moderation actions, bans, audit log, alerts."""
+
+    def __init__(self, console, cfg):
+        self.console = console
+        c = dict(ADMIN_DEFAULTS)
+        c.update(cfg or {})
+        for k in ("alerts", "discord"):
+            merged = dict(ADMIN_DEFAULTS[k])
+            merged.update((cfg or {}).get(k) or {})
+            c[k] = merged
+        self.cfg = c
+        data_dir = console.sup.cfg["data_dir"]
+        self.audit = AuditLog(c.get("audit_file") or os.path.join(data_dir, "audit.log"))
+        self.bans = BanList(c.get("bans_file") or os.path.join(data_dir, "bans.json"))
+        self.discord = Discord(c["discord"])
+        self.alerts = Alerts(c["alerts"], self.discord)
+        self.sessions = {}              # token -> {"user", "role", "expires", "addr"}
+        self.failures = {}              # address -> (count, locked until)
+        self.players = {}               # target id -> {"name", "kind", "players": [...], "error", "time"}
+        self.lock = threading.Lock()
+        self.last_kick = {}             # guid -> time of the last enforcement kick
+        self.users = {u["user"]: u for u in c["users"] if u.get("user") and u.get("role") in ROLES}
+
+    # --------------------------------------------------------------- login
+
+    def login(self, user, password, addr):
+        now = time.time()
+        count, until = self.failures.get(addr, (0, 0))
+        if until > now:
+            raise AdminError("previše neuspjelih prijava, pokušaj kasnije", 429)
+        rec = self.users.get(user)
+        # always verify something, so a wrong user name takes as long as a wrong password
+        ok = verify_password(rec["password"] if rec else hash_password("x", 1000), password) and rec is not None
+        if not ok:
+            count += 1
+            locked = now + float(self.cfg["lockout_seconds"]) if count >= int(self.cfg["max_login_failures"]) else 0
+            self.failures[addr] = (0 if locked else count, locked)
+            self.audit.add(clean_text(user, 40), "login", "neuspjela prijava", False, addr)
+            raise AdminError("pogrešno korisničko ime ili lozinka", 401)
+        self.failures.pop(addr, None)
+        token = secrets.token_urlsafe(32)
+        with self.lock:
+            self.sessions = {t: s for t, s in self.sessions.items() if s["expires"] > now}
+            self.sessions[token] = {"user": user, "role": rec["role"], "addr": addr,
+                                    "expires": now + float(self.cfg["session_minutes"]) * 60}
+        self.audit.add(user, "login", "", True, addr)
+        return token, {"user": user, "role": rec["role"]}
+
+    def session(self, token):
+        s = self.sessions.get(token or "")
+        if s and s["expires"] > time.time():
+            return s
+        self.sessions.pop(token or "", None)
+        return None
+
+    def logout(self, token):
+        s = self.sessions.pop(token or "", None)
+        if s:
+            self.audit.add(s["user"], "logout", "", True, s["addr"])
+
+    # --------------------------------------------------------------- targets and players
+
+    def targets(self):
+        """{target id: {"name", "kind", "host", "port", "password"}} for every server we can reach."""
+        out = {}
+        qhost = self.console.cfg["query_host"]
+        for s in list(self.console.sup.servers.values()):
+            out[s.server_id] = {"name": s.server_id, "kind": "game", "host": qhost, "port": s.port,
+                                "password": self.cfg["rcon_password"]}
+        for z in self.console.cfg.get("zones") or []:
+            if not z.get("port"):
+                continue
+            port = int(z["port"])
+            out["z%d" % port] = {"name": z.get("name") or "Safe zone", "kind": "zone",
+                                 "host": z.get("host", "127.0.0.1"), "port": port,
+                                 "password": z.get("rcon_password") or self.cfg["zones"].get(str(port)) or self.cfg["rcon_password"]}
+        return out
+
+    def poll(self):
+        """rcon status of every server: refreshes the player list and kicks banned players."""
+        targets = self.targets()
+        result = {}
+        for tid, t in targets.items():
+            entry = {"name": t["name"], "kind": t["kind"], "port": t["port"], "players": [], "error": "", "time": time.time()}
+            try:
+                entry["players"] = [p for p in parse_rcon_status(rcon(t["host"], t["port"], t["password"], "status")) if not p["bot"]]
+            except RconError as e:
+                entry["error"] = str(e)
+            except OSError as e:
+                entry["error"] = str(e)
+            result[tid] = entry
+            for p in entry["players"]:
+                ban = self.bans.match(p, self.cfg["ban_match_ip"])
+                if ban and time.time() - self.last_kick.get(p["guid"], 0) > 30:
+                    self.last_kick[p["guid"]] = time.time()
+                    self._kick_slot(t, p["slot"], "Ban: " + (ban.get("reason") or "-"))
+                    self.audit.add("sustav", "ban_enforce", "%s (%s) na %s" % (p["name"], p["guid"], t["name"]))
+        with self.lock:
+            self.players = result
+        return result
+
+    def poll_loop(self):
+        while True:
+            try:
+                self.poll()
+            except Exception:
+                log.exception("admin: polling failed")
+            time.sleep(float(self.cfg["poll_interval"]))
+
+    def on_snapshot(self, snap):
+        """Called by the console after every sample."""
+        active = self.alerts.update(snap)
+        snap["alerts"] = {"active": active, "history": list(self.alerts.history)[-20:]}
+        self.alerts.summary(snap, float(self.cfg["discord"].get("summary_minutes") or 0))
+
+    # --------------------------------------------------------------- actions
+
+    def _kick_slot(self, target, slot, reason):
+        reason = clean_text(reason, 80) or "Kick"
+        return rcon(target["host"], target["port"], target["password"], 'clientkick %d "%s"' % (int(slot), reason))
+
+    def _find_player(self, tid, slot, guid):
+        """Looks the player up with a fresh rcon status, so a slot that changed hands is never hit."""
+        target = self.targets().get(tid)
+        if target is None:
+            raise AdminError("server ne postoji (više)", 404)
+        try:
+            players = parse_rcon_status(rcon(target["host"], target["port"], target["password"], "status"))
+        except RconError as e:
+            raise AdminError("rcon: %s" % e, 502)
+        for p in players:
+            if p["slot"] == int(slot) and (str(guid) == p["guid"]):
+                return target, p
+        raise AdminError("igrač više nije na tom serveru", 404)
+
+    def act(self, sess, req, addr=""):
+        """Runs one moderation action. sess is the login session, req the JSON body."""
+        action = str(req.get("action", ""))
+        user, role = sess["user"], ROLES[sess["role"]]
+        need = {"kick": 1, "ban": 1, "say": 1, "tell": 1, "unban": 2, "restart_match": 2, "stop_server": 2}
+        if action not in need:
+            raise AdminError("nepoznata radnja")
+        if role < need[action]:
+            self.audit.add(user, action, "odbijeno: nedovoljna prava", False, addr)
+            raise AdminError("nemaš prava za tu radnju", 403)
+        tid = str(req.get("server", ""))
+        reason = clean_text(req.get("reason"), 80)
+        try:
+            detail = self._run(action, user, role, tid, req, reason)
+        except AdminError as e:
+            self.audit.add(user, action, "%s: %s" % (tid, e), False, addr)
+            raise
+        self.audit.add(user, action, detail, True, addr)
+        self.discord.send("🛡️ **%s**: %s" % (user, detail), "actions")
+        return detail
+
+    def _run(self, action, user, role, tid, req, reason):
+        if action == "unban":
+            guid = str(req.get("guid", ""))
+            if not self.bans.remove(guid):
+                raise AdminError("ban ne postoji", 404)
+            return "unban %s" % guid
+        if action == "stop_server":
+            server = self.console.sup.servers.get(tid)
+            if server is None:
+                raise AdminError("game server ne postoji", 404)
+            self.console.sup.admin_stop.add(tid)    # the supervisor stops it in its own thread
+            return "ugasio game server %s" % tid
+        target = self.targets().get(tid)
+        if target is None:
+            raise AdminError("server ne postoji", 404)
+        try:
+            if action == "say":
+                msg = clean_text(req.get("message"), 120)
+                if not msg:
+                    raise AdminError("poruka je prazna")
+                rcon(target["host"], target["port"], target["password"], 'say "%s"' % msg)
+                return "poruka svima na %s: %s" % (target["name"], msg)
+            if action == "restart_match":
+                rcon(target["host"], target["port"], target["password"], "map_restart")
+                return "restart meča na %s" % target["name"]
+            # kick, ban and tell need a player
+            tgt, p = self._find_player(tid, req.get("slot", -1), req.get("guid", ""))
+            if action == "tell":
+                msg = clean_text(req.get("message"), 120)
+                if not msg:
+                    raise AdminError("poruka je prazna")
+                rcon(tgt["host"], tgt["port"], tgt["password"], 'tell %d "%s"' % (p["slot"], msg))
+                return "poruka igraču %s: %s" % (p["name"], msg)
+            if action == "kick":
+                self._kick_slot(tgt, p["slot"], reason or "Kick")
+                return "kick %s (%s) s %s: %s" % (p["name"], p["guid"], tgt["name"], reason or "-")
+            # ban
+            if p["guid"] in ("0", "", "BOT"):
+                raise AdminError("igrač nema GUID, ban nije moguć (koristi kick)")
+            try:
+                minutes = int(req.get("minutes", 0))
+            except (TypeError, ValueError):
+                raise AdminError("trajanje bana mora biti broj minuta")
+            if minutes < 0:
+                raise AdminError("trajanje bana mora biti broj minuta")
+            if role < 2:
+                limit = int(self.cfg["mod_max_ban_minutes"])
+                if minutes <= 0 or minutes > limit:
+                    raise AdminError("moderator smije banati najviše %d minuta" % limit, 403)
+            self.bans.add(p["guid"], p["ip"], p["name"], reason or "-", user, minutes)
+            self._kick_slot(tgt, p["slot"], "Ban: %s" % (reason or "-"))
+            return "ban %s (%s) %s: %s" % (p["name"], p["guid"], ("%d min" % minutes) if minutes else "trajno", reason or "-")
+        except RconError as e:
+            raise AdminError("rcon: %s" % e, 502)
+
+    # --------------------------------------------------------------- views
+
+    def state(self, sess):
+        now = time.time()
+        with self.lock:
+            servers = [{"id": tid, **{k: v for k, v in e.items() if k != "time"}, "age": int(now - e["time"])}
+                       for tid, e in self.players.items()]
+        return {"user": sess["user"], "role": sess["role"], "servers": servers,
+                "bans": self.bans.active(), "audit": self.audit.tail(60),
+                "log_files": sorted(self.cfg["log_files"]),
+                "discord": self.discord.enabled, "mod_max_ban_minutes": int(self.cfg["mod_max_ban_minutes"])}
+
+    def read_log(self, name, lines=200):
+        path = self.cfg["log_files"].get(name)
+        if not path:
+            raise AdminError("log nije podešen", 404)
+        try:
+            with open(path, "rb") as f:
+                f.seek(0, os.SEEK_END)
+                size = f.tell()
+                f.seek(max(0, size - 256 * 1024))
+                data = f.read().decode("utf-8", "replace")
+        except OSError as e:
+            raise AdminError("ne mogu čitati log: %s" % e.strerror, 404)
+        return "\n".join(data.splitlines()[-int(lines):])
+
+    def start(self):
+        threading.Thread(target=self.poll_loop, name="btd-admin-poll", daemon=True).start()
+
+
+def main(argv=None):
+    argv = argv or sys.argv[1:]
+    if argv[:1] == ["hash"]:
+        import getpass
+        pw = getpass.getpass("Lozinka: ")
+        if pw != getpass.getpass("Ponovi: "):
+            print("Lozinke se ne podudaraju.")
+            return 1
+        print(hash_password(pw))
+        return 0
+    print("Korištenje: python3 btd_modtools.py hash")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

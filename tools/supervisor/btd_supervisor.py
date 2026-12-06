@@ -212,6 +212,7 @@ class Supervisor:
         self.popen = popen
         self.clock = clock
         self.servers = {}   # server_id -> GameServer
+        self.admin_stop = set()     # server ids the console (another thread) asks us to stop
         self.last_running = None
         self.retry_after = {}   # request name -> clock time before which we don't retry
         self.first_seen = {}    # request name -> clock time it was first seen (queue order)
@@ -502,6 +503,11 @@ class Supervisor:
     def tick(self):
         now = self.clock()
         requests = self.list_requests()
+
+        while self.admin_stop:
+            server = self.servers.get(self.admin_stop.pop())
+            if server is not None:
+                self.stop_server(server, "stopped by an admin from the console")
 
         self.sample_resources()
 
