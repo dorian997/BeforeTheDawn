@@ -117,9 +117,16 @@ build()
 	add_class_weapon("stormbreakerrailgun_mp", "Stormbreaker Railgun", "sniper", 3300, 79, "sniper");
 	add_class_weapon("longshotamr_mp", "Longshot AMR", "sniper", 3600, 88, "sniper");
 	// engineer
+	add_class_weapon("drilllauncher_mp", "Drill Launcher", "launcher", 600, 4, "engineer");
+	add_class_weapon("scrapcannon_mp", "Scrap Cannon", "shotgun", 900, 12, "engineer");
+	add_class_weapon("wrenchpistol_mp", "Wrench Pistol", "pistol", 1200, 21, "engineer");
 	add_class_weapon("rivetgun_mp", "Rivet Gun", "smg", 1500, 29, "engineer");
 	add_class_weapon("nailgunpro_mp", "Nail Gun Pro", "smg", 1800, 37, "engineer");
+	add_class_weapon("teslapistol_mp", "Tesla Pistol", "smg", 2400, 54, "engineer");
+	add_class_weapon("gearrifle_mp", "Gear Rifle", "assault", 2700, 63, "engineer");
 	add_class_weapon("arcwelderrifle_mp", "Arc Welder Rifle", "assault", 3000, 71, "engineer");
+	add_class_weapon("pneumaticcarbine_mp", "Pneumatic Carbine", "assault", 3300, 79, "engineer");
+	add_class_weapon("boltthrower_mp", "Bolt Thrower", "sniper", 3900, 96, "engineer");
 	// demolisher
 	add_class_weapon("grenademachinegun_mp", "Grenade Machine Gun", "launcher", 600, 4, "demolisher");
 	add_class_weapon("rocketbarragepod_mp", "Rocket Barrage Pod", "launcher", 1500, 29, "demolisher");

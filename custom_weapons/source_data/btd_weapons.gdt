@@ -186,4 +186,121 @@
 		"normalMap" "texture_assets\\btd_weapons\\btd_medcrate_nml.tga"
 		"surfaceType" "metal"
 	}
+	"weapon_btd_drilllauncher" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\weapon_btd_drilllauncher.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_drilllauncher" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_drilllauncher_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_drilllauncher_nml.tga"
+		"surfaceType" "metal"
+	}
+	"weapon_btd_scrapcannon" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\weapon_btd_scrapcannon.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_scrapcannon" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_scrapcannon_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_scrapcannon_nml.tga"
+		"surfaceType" "metal"
+	}
+	"weapon_btd_wrenchpistol" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\weapon_btd_wrenchpistol.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_wrenchpistol" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_wrenchpistol_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_wrenchpistol_nml.tga"
+		"surfaceType" "metal"
+	}
+	"weapon_btd_nailgunpro" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\weapon_btd_nailgunpro.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_nailgunpro" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_nailgunpro_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_nailgunpro_nml.tga"
+		"surfaceType" "metal"
+	}
+	"weapon_btd_teslapistol" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\weapon_btd_teslapistol.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_teslapistol" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_teslapistol_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_teslapistol_nml.tga"
+		"surfaceType" "metal"
+	}
+	"weapon_btd_gearrifle" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\weapon_btd_gearrifle.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_gearrifle" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_gearrifle_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_gearrifle_nml.tga"
+		"surfaceType" "metal"
+	}
+	"weapon_btd_pneumaticcarbine" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\weapon_btd_pneumaticcarbine.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_pneumaticcarbine" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_pneumaticcarbine_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_pneumaticcarbine_nml.tga"
+		"surfaceType" "metal"
+	}
+	"weapon_btd_boltthrower" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\weapon_btd_boltthrower.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_boltthrower" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_boltthrower_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_boltthrower_nml.tga"
+		"surfaceType" "metal"
+	}
+	"weapon_btd_capacitorrifle" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\weapon_btd_capacitorrifle.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_capacitorrifle" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_capacitorrifle_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_capacitorrifle_nml.tga"
+		"surfaceType" "metal"
+	}
 }

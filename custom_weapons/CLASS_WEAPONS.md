@@ -50,3 +50,21 @@ Animacije ostaju od donora, pa se rukohvat možda treba doteći (vidi "Poznata o
 
 `btd_class_weapons 0` u `btd_settings.cfg` isključuje sva ova oružja (kao `btd_custom_weapons 0` za stara). Nužno na serveru
 čiji mod.ff nema ove weapon fileove, inače server padne pri precacheu.
+
+## Oružja s pravim Meshy modelom
+
+Parametri pretvorbe (os cijevi, duljina u inčima, rukohvat h v, cijev h v), da se isti model može ponovno pretvoriti s drugim vrijednostima:
+
+| Oružje (id) | Klasa | Argumenti za `meshy_class_weapon.py` |
+|---|---|---|
+| `capacitorrifle` | Shock | `+y 40 -0.24 -0.065 0.495 0.077` |
+| `teslapistol` | Engineer | `-x 10 0.34 -0.10 -0.495 0.145` |
+| `drilllauncher` | Engineer | `-y 30 0.12 -0.10 -0.495 0.05` |
+| `boltthrower` | Engineer | `-x 30 0.14 -0.12 -0.495 0.10` |
+| `gearrifle` | Engineer | `-x 38 0.27 -0.14 -0.495 0.04` |
+| `pneumaticcarbine` | Engineer | `-x 34 0.20 -0.05 -0.495 0.081` |
+| `wrenchpistol` | Engineer | `-x 11 0.36 -0.08 -0.495 0.154` |
+| `scrapcannon` | Engineer | `-x 36 0.24 -0.05 -0.495 0.039` |
+| `nailgunpro` | Engineer | `-x 24 0.18 0.00 -0.495 0.29` |
+
+Rukohvat i cijev su očitani sa slike bočne projekcije modela, bez rendera u igri, pa ih treba provjeriti u igri.

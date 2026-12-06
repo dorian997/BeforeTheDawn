@@ -62,14 +62,35 @@ LANG_ENGLISH        "Stormbreaker Railgun"
 REFERENCE           LONGSHOTAMR
 LANG_ENGLISH        "Longshot AMR"
 
+REFERENCE           DRILLLAUNCHER
+LANG_ENGLISH        "Drill Launcher"
+
+REFERENCE           SCRAPCANNON
+LANG_ENGLISH        "Scrap Cannon"
+
+REFERENCE           WRENCHPISTOL
+LANG_ENGLISH        "Wrench Pistol"
+
 REFERENCE           RIVETGUN
 LANG_ENGLISH        "Rivet Gun"
 
 REFERENCE           NAILGUNPRO
 LANG_ENGLISH        "Nail Gun Pro"
 
+REFERENCE           TESLAPISTOL
+LANG_ENGLISH        "Tesla Pistol"
+
+REFERENCE           GEARRIFLE
+LANG_ENGLISH        "Gear Rifle"
+
 REFERENCE           ARCWELDERRIFLE
 LANG_ENGLISH        "Arc Welder Rifle"
+
+REFERENCE           PNEUMATICCARBINE
+LANG_ENGLISH        "Pneumatic Carbine"
+
+REFERENCE           BOLTTHROWER
+LANG_ENGLISH        "Bolt Thrower"
 
 REFERENCE           GRENADEMACHINEGUN
 LANG_ENGLISH        "Grenade Machine Gun"
