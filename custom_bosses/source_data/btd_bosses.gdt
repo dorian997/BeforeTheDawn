@@ -103,4 +103,30 @@
 		"normalMap" "texture_assets\\btd_bosses\\btd_ray_nml.tga"
 		"surfaceType" "metal"
 	}
+	"btd_alien_mothership" ( "xmodel.gdf" )
+	{
+		"filename" "btd_bosses\\btd_alien_mothership.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_alien_mothership" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_bosses\\btd_alien_mothership_col.tga"
+		"normalMap" "texture_assets\\btd_bosses\\btd_alien_mothership_nml.tga"
+		"surfaceType" "metal"
+	}
+	"btd_alien_scout" ( "xmodel.gdf" )
+	{
+		"filename" "btd_bosses\\btd_alien_scout.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_alien_scout" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_bosses\\btd_alien_scout_col.tga"
+		"normalMap" "texture_assets\\btd_bosses\\btd_alien_scout_nml.tga"
+		"surfaceType" "metal"
+	}
 }

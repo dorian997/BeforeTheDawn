@@ -185,6 +185,7 @@ startsurvival()
 
 			iPrintlnBold("^1" + wave_num_zoms + " ^2INCOMMING ^1ZOMBIES!!!");
 			level notify("wave_start");
+			btd_zombies\_events::wave_begin(w + 1);
 			while(1)
 			{	
 				// spawn however many zoms are in the wave

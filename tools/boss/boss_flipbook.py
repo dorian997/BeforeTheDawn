@@ -4,7 +4,7 @@
 # bone: tag_walk_1 .. (both legs in one pose), tag_axe_1 .., tag_saw_1 .., and the script shows one after
 # another with showPart / hidePart (see _boss.gsc). The converter allows 32 surfaces (bones with geometry)
 # per model, so the body + walk + gun + sword poses together must stay below that (checked at the end).
-#   python3 boss_flipbook.py <warlord|behemoth|brood|servant|eyebrain> <Meshy folder with the .png files> <folder with boss_poses.npz> <output folder>
+#   python3 boss_flipbook.py <warlord|behemoth|brood|servant|eyebrain|alien_mothership|alien_scout> <Meshy folder with the .png files> <folder with boss_poses.npz> <output folder>
 # Writes xmodel_export (game units, x forward, y left, z up, feet on z=0), the TGA textures, {NAME}_anim.json
 # (the poses for the web preview).
 import sys, os, glob, json, base64
@@ -23,6 +23,10 @@ BOSSES = {
     # Eye Brain: static, 0.6 model units -> 72 CoD units (a player), floats 40 up. eye = where the red eye is in Meshy units
     # (x right, y back, z up; the face looks to -y), tag_flash is put there and the ray starts at it
     'eyebrain': dict(scale=120.0, lift=40.0, poses='eyebrain_poses.npz', flash=None, eye=(0.0, -0.27, 0.39), groups=[]),
+    # Alien ships (random event, _alienship.gsc). Their Meshy FBX is y up with the nose to +z (axes='yup'). center puts the
+    # origin in the middle of the model, nose = tag_flash is the tip of the nose (where the ray comes out)
+    'alien_mothership': dict(scale=500.0, lift=0.0, poses='alien_mothership_poses.npz', flash=None, axes='yup', center=True, groups=[]),
+    'alien_scout': dict(scale=143.0, lift=0.0, poses='alien_scout_poses.npz', flash=None, axes='yup', center=True, nose=True, groups=[]),
     'brood': dict(scale=150.0, lift=100.0, poses='brood_poses.npz', flash=None,
                   groups=[('tag_walk_', ['tent_{n}'], ['tent']), ('tag_summon_', ['summon_{n}'], ['tent'])]),
 }
@@ -47,8 +51,11 @@ pos = d['body']
 
 # meshy (x right, y back, z up) -> cod (x forward, y left, z up); feet on the floor; scaled
 zmin = min(t[:, :, 2].min() for _, t, _ in poses)
+zmid = (min(t[:, :, 1].min() for _, t, _ in poses) + max(t[:, :, 1].max() for _, t, _ in poses)) / 2   # yup models: the middle of the height
 def to_cod(t):
     t = t.reshape(-1, 3).copy(); x, y, z = t[:, 0].copy(), t[:, 1].copy(), t[:, 2].copy()
+    if CFG.get('axes') == 'yup':     # y up, nose to +z: cod forward = z, left = x, up = y
+        return np.stack([z, x, y - zmid], 1).reshape(-1, 3, 3) * SCALE + np.array([0, 0, CFG['lift']])
     return np.stack([-y, x, z - zmin], 1).reshape(-1, 3, 3) * SCALE + np.array([0, 0, CFG['lift']])
 if CFG['flash'] and CFG.get('front'):
     P = to_cod(d[CFG['flash']]).reshape(-1, 3); tip = P[P[:, 0] >= P[:, 0].max() - 3].mean(0); tip[1] = 0.0   # in front, between both barrels
@@ -56,6 +63,8 @@ elif CFG['flash']:
     R = to_cod(d[CFG['flash'].replace('_4', '_1')]).reshape(-1, 3); sh = R[R[:, 2] >= R[:, 2].max() - 5].mean(0)   # shoulder, does not move
     P = to_cod(d[CFG['flash']]).reshape(-1, 3)
     far = np.linalg.norm(P - sh, axis=1); tip = P[far >= far.max() * 0.97].mean(0)   # the end of the barrel in the firing pose
+elif CFG.get('nose'):
+    P = to_cod(d['body']).reshape(-1, 3); tip = P[P[:, 0] >= P[:, 0].max() - 4].mean(0)   # tip of the nose, in the middle
 elif CFG.get('eye'):
     e = np.array(CFG['eye'], dtype=float); tip = to_cod(np.array([[e, e, e]])).reshape(-1, 3)[0]
 else:
