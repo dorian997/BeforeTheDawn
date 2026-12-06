@@ -30,7 +30,7 @@ setup()
 	// assets). The allies set is the survivors' own soldier type of the map, the axis set gives
 	// the other five looks.
 	level.btd_classes = [];
-	add("soldier", "Soldier", 1, "All-rounder: scoped and red dot assault rifles", "allies", "ASSAULT");
+	add("soldier", "Soldier", 1, "All-rounder: red dot assault rifles", "allies", "ASSAULT");
 	add("medic", "Medic", 1, "Support: silenced SMGs and pistol", "allies", "SUPPORT");
 	add("scout", "Scout", 1, "Fast: light SMGs and carbines", "allies", "SPECOPS");
 	add("assassin", "Assassin", 1, "Stealth: silenced pistols and SMGs", "axis", "SPECOPS");

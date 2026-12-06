@@ -4,10 +4,6 @@
 
 init()
 {
-	precacheItem( "radar_mp" );
-	precacheItem( "airstrike_mp" );
-	precacheItem( "helicopter_mp" );
-	precacheItem( "artillery_mp" );	
 	
 	makeDvarServerInfo( "ui_uav_allies", 0 );
 	makeDvarServerInfo( "ui_uav_axis", 0 );
@@ -852,6 +848,8 @@ playSoundinSpace (alias, origin, master)
 
 giveHardpointItemForStreak()
 {
+	// Killstreak weapons (radar, airstrike, helicopter) are not loaded, they would use weapon slots.
+	return;
 	streak = self.cur_kill_streak;
 	
 	if ( streak < 3 )

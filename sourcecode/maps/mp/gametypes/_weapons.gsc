@@ -69,11 +69,22 @@ init()
   //svr\PeZBOT::PreCache();
 
 	// based on weaponList array, precache weapons in list
+	// Weapon slots: CoD4 loads at most 128 weapon files, so ACOG and grenade launcher
+	// variants (and their gl_ files) and the killstreak weapons are not precached.
+	// Stock attachment-less and red dot, silenced and grip weapons stay.
+	precached = 0;
 	for ( index = 0; index < level.weaponList.size; index++ )
 	{
-		precacheItem( level.weaponList[index] );
-		println( "Precached weapon: " + level.weaponList[index] );	
+		w = level.weaponList[index];
+		if ( isSubStr( w, "_acog_" ) || isSubStr( w, "_gl_" ) || isStrStart( w, "gl_" ) )
+			continue;
+		if ( w == "radar_mp" || w == "airstrike_mp" || w == "helicopter_mp" || w == "artillery_mp" )
+			continue;
+		precacheItem( w );
+		precached++;
+		println( "Precached weapon " + precached + ": " + w );
 	}
+	println( "Precached weapons from statstable: " + precached + " (limit 128 weapon files in total)" );
 
 	precacheItem( "frag_grenade_short_mp" );
 	
