@@ -74,7 +74,10 @@ precache()
 	level.painsounds = createdvar("btd_painsounds",75,0,100,"int");
 	level.deathsounds = createdvar("btd_deathsounds",75,0,100,"int");
 	level.zomdifficulty = createdvar("btd_difficulty",2,1,5,"int");
-	level.maxzombies = createdvar("btd_maxzombies",50,20,70,"int");
+	level.zombie_safety_limit = 250;	// see k3\_zombie.gsc
+	level.maxzombies = createdvar("btd_maxzombies",0,0,level.zombie_safety_limit,"int");
+	if(level.maxzombies <= 0)
+		level.maxzombies = level.zombie_safety_limit;
 	level.markernum = createdvar("btd_numzomsmarker",6,1,1024,"int");
 	level.zombiehealth = createdvar("btd_zombiehealth",150,1,10000,"int");
 	level.zomwaves = createdvar("btd_zombiewaves",15,1,50,"int");
