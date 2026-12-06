@@ -1265,11 +1265,15 @@ TargetBestEnemy()
 				}
 			}
 
+			// BTD class abilities: Smoke Bomb and EMP blind the zombie, it loses its target
+			if(isDefined(self.btd_blind_until) && self.btd_blind_until > gettime())
+				nearestTarget = undefined;
+
 			self.bestTarget = nearestTarget;
 		}
 
 		// target may have died or left since the last search
-		if(isDefined(self.bestTarget) && (!isDefined(self.bestTarget.sessionstate) || self.bestTarget.sessionstate != "playing" || isDefined(self.bestTarget.btd_invisible)))
+		if(isDefined(self.bestTarget) && (!isDefined(self.bestTarget.sessionstate) || self.bestTarget.sessionstate != "playing" || isDefined(self.bestTarget.btd_invisible) || isDefined(self.bestTarget.btd_cloak)))
 		{
 			self.bestTarget = undefined;
 			nextRetarget = 0;

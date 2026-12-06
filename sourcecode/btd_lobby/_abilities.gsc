@@ -57,6 +57,7 @@ setup()
 	level.btd_fx_muzzle = loadfx("muzzleflashes/saw_flash_wv");
 	level.btd_fx_blast = loadfx("explosions/artilleryExp_dirt_brown");
 	level.btd_fx_shock = loadfx("misc/ui_pickup_available");
+	level.btd_fx_blink = loadfx("misc/light_c4_blink");
 
 	precacheString(&"READY");
 
@@ -75,6 +76,9 @@ define_abilities()
 	add("soldier", "marksman", "Marksman", "passive", 0, 1, 0, "+10% damage with assault rifles");
 	add("soldier", "rally", "Rally", "active", 1, 5, 60, "Heals you and allies nearby, +20% damage for 10 s");
 	add("soldier", "conditioning", "Conditioning", "passive", 0, 15, 0, "+20 max health");
+	add("soldier", "fragbarrage", "Frag Barrage", "active", 2, 20, 90, "6 grenades where you aim: 150 damage each, 5 m");
+	add("soldier", "suppress", "Suppressing Fire", "active", 2, 40, 120, "Zombies in front of you (12 m) slowed 50% for 5 s");
+	add("soldier", "adrenaline", "Adrenaline Rush", "active", 2, 60, 180, "Immortal and faster reloads for 4 s");
 
 	add("medic", "regen", "Regeneration", "passive", 0, 1, 0, "Heal 2 health per second");
 	add("medic", "medkit", "Medkit", "active", 1, 5, 40, "Heals you and allies nearby to full");
@@ -85,18 +89,30 @@ define_abilities()
 	add("medic", "ward2", "Healing Ward Mk II", "active", 2, 30, 300, "Bigger ward: 8 health per second, 9 m, stays 1.5 min");
 	add("medic", "ward3", "Healing Beacon", "active", 2, 70, 480, "Largest ward: 15 health per second, 11 m, stays 1 min");
 	add("medic", "fieldcare", "Field Care", "passive", 0, 15, 0, "Allies near you heal 2 health per second");
+	add("medic", "revivepulse", "Revive Pulse", "active", 2, 20, 100, "Heals allies within 10 m by 60");
+	add("medic", "antidote", "Antidote Aura", "active", 2, 40, 150, "Allies within 8 m take 30% less damage for 10 s");
+	add("medic", "overheal", "Overheal", "active", 2, 60, 200, "+50 shield for allies within 10 m, 20 s");
 
 	add("scout", "lightfeet", "Light Feet", "passive", 0, 1, 0, "Move 12% faster");
 	add("scout", "sprint", "Sprint", "active", 1, 5, 35, "Move 50% faster for 6 s");
 	add("scout", "scavenger", "Scavenger", "passive", 0, 15, 0, "+20% currency per kill");
+	add("scout", "smokebomb", "Smoke Bomb", "active", 2, 20, 90, "Zombies within 6 m lose their target for 8 s");
+	add("scout", "dash", "Grappling Dash", "active", 2, 40, 45, "Dash forward 12 m");
+	add("scout", "surge", "Currency Surge", "active", 2, 60, 150, "+50% currency per kill for 15 s");
 
 	add("assassin", "coldsteel", "Cold Steel", "passive", 0, 1, 0, "+30% damage with pistols and the knife");
 	add("assassin", "vanish", "Vanish", "active", 1, 5, 45, "Zombies lose you for 5 s");
 	add("assassin", "shadow", "Shadow", "passive", 0, 15, 0, "Zombies go for other players first");
+	add("assassin", "shadowstrike", "Shadow Strike", "active", 2, 20, 60, "Teleport behind a zombie, knife does x3 for 4 s");
+	add("assassin", "poison", "Poison Blades", "active", 2, 40, 120, "Knife hits poison: 25 damage per second, 8 s");
+	add("assassin", "deathmark", "Death Mark", "active", 2, 60, 150, "Marked zombie explodes on death: 300 damage, 6 m");
 
 	add("sniper", "deadeye", "Deadeye", "passive", 0, 1, 0, "+50% headshot damage with sniper rifles");
 	add("sniper", "mark", "Marked Target", "active", 1, 5, 30, "The zombie you aim at takes double damage for 10 s");
 	add("sniper", "heavyrounds", "Heavy Rounds", "passive", 0, 15, 0, "+25% damage with sniper rifles");
+	add("sniper", "ghillie", "Ghillie Cloak", "active", 2, 20, 120, "Zombies ignore you while you stand still, 15 s");
+	add("sniper", "pierce", "Piercing Round", "active", 2, 40, 60, "Your next shot pierces up to 5 zombies");
+	add("sniper", "spotter", "Spotter Drone", "active", 2, 60, 180, "Marks zombies within 40 m: +20% damage, 12 s");
 
 	add("engineer", "thrifty", "Thrifty", "passive", 0, 1, 0, "Upgrades at the bench cost 20% less");
 	add("engineer", "turret1", "Sentry Turret", "active", 1, 10, 240, "Turret that shoots zombies: 20 damage, 30 s");
@@ -104,22 +120,37 @@ define_abilities()
 	add("engineer", "turret3", "Heavy Sentry", "active", 1, 70, 480, "Heavy turret with miniguns: 55 damage, fastest, 50 s");
 	add("engineer", "ammodrop", "Ammo Drop", "active", 2, 5, 45, "Drops an ammo crate that refills everyone");
 	add("engineer", "overclock", "Overclock", "passive", 0, 15, 0, "Turret deals 50% more damage and lasts 15 s longer");
+	add("engineer", "barricade", "Barricade Wall", "active", 2, 20, 120, "Wall with 500 HP that holds zombies, 45 s");
+	add("engineer", "tesla", "Tesla Coil", "active", 2, 40, 240, "Coil: 40 damage per second within 8 m, 40 s");
+	add("engineer", "emp", "EMP Pulse", "active", 2, 60, 180, "Stuns zombies within 10 m for 4 s");
 
 	add("demolisher", "blastexpert", "Blast Expert", "passive", 0, 1, 0, "+40% explosive damage");
 	add("demolisher", "airstrike", "Airstrike", "active", 1, 5, 60, "Three blasts where you aim");
 	add("demolisher", "resupply", "Resupply", "passive", 0, 15, 0, "Grenades refill every 45 s");
+	add("demolisher", "mine", "Cluster Mine", "active", 2, 20, 90, "Mine: 400 damage within 5 m when a zombie steps near");
+	add("demolisher", "carpet", "Carpet Bomb", "active", 2, 40, 180, "8 blasts in a 30 m line, 200 damage each");
+	add("demolisher", "slam", "Shockwave Slam", "active", 2, 60, 150, "Knocks zombies back within 8 m, 150 damage");
 
 	add("tank", "thickskin", "Thick Skin", "passive", 0, 1, 0, "+50% max health");
 	add("tank", "taunt", "Taunt", "active", 1, 5, 45, "Zombies go for you and you take 60% less damage for 8 s");
 	add("tank", "plating", "Plating", "passive", 0, 15, 0, "Take 20% less damage");
+	add("tank", "groundslam", "Ground Slam", "active", 2, 20, 90, "Stuns zombies within 7 m for 3 s, 100 damage");
+	add("tank", "fortress", "Fortress Mode", "active", 2, 40, 180, "You can't move, 70% less damage, 8 s");
+	add("tank", "reflect", "Reflect Shield", "active", 2, 60, 200, "Returns 40% of the damage you take, 6 s");
 
 	add("gunner", "heavyhands", "Heavy Hands", "passive", 0, 1, 0, "+15% damage with machine guns");
 	add("gunner", "overdrive", "Overdrive", "active", 1, 5, 50, "Double damage for 8 s");
 	add("gunner", "beltfeed", "Belt Feed", "passive", 0, 15, 0, "Machine gun ammo refills every 30 s");
+	add("gunner", "belt", "Ammo Belt", "active", 2, 20, 120, "Endless magazine for 6 s");
+	add("gunner", "supzone", "Suppression Zone", "active", 2, 40, 150, "8 m zone where zombies are 40% slower, 10 s");
+	add("gunner", "minigun", "Minigun Burst", "active", 2, 60, 240, "Faster fire, endless ammo, double damage, 10 s");
 
 	add("shock", "static", "Static", "passive", 0, 1, 0, "Your bullets slow zombies for 2 s");
-	add("shock", "lightning", "Chain Lightning", "active", 1, 5, 35, "Shocks up to 6 zombies around you");
+	add("shock", "lightning", "Shock Burst", "active", 1, 5, 35, "Shocks up to 6 zombies around you");
 	add("shock", "conductor", "Conductor", "passive", 0, 15, 0, "+15% damage to slowed zombies");
+	add("shock", "chain", "Chain Lightning", "active", 2, 20, 60, "Jumps between 6 zombies, 120 damage each");
+	add("shock", "stungren", "Stun Grenade", "active", 2, 40, 120, "Stuns zombies within 8 m of where you aim, 4 s");
+	add("shock", "storm", "Storm Field", "active", 2, 60, 200, "6 m field around you: 30 damage per second, 12 s");
 
 	// HUD labels: one literal per ability and key (precacheString needs literals); the line shows
 	// the key the ability is bound to.
@@ -154,8 +185,68 @@ define_abilities()
 	label("taunt", 2, &"[6] Taunt: ");
 	label("overdrive", 1, &"[5] Overdrive: ");
 	label("overdrive", 2, &"[6] Overdrive: ");
-	label("lightning", 1, &"[5] Lightning: ");
-	label("lightning", 2, &"[6] Lightning: ");
+	label("lightning", 1, &"[5] Shock Burst: ");
+	label("lightning", 2, &"[6] Shock Burst: ");
+	label("fragbarrage", 1, &"[5] Frag Barrage: ");
+	label("fragbarrage", 2, &"[6] Frag Barrage: ");
+	label("suppress", 1, &"[5] Suppressing Fire: ");
+	label("suppress", 2, &"[6] Suppressing Fire: ");
+	label("adrenaline", 1, &"[5] Adrenaline Rush: ");
+	label("adrenaline", 2, &"[6] Adrenaline Rush: ");
+	label("revivepulse", 1, &"[5] Revive Pulse: ");
+	label("revivepulse", 2, &"[6] Revive Pulse: ");
+	label("antidote", 1, &"[5] Antidote Aura: ");
+	label("antidote", 2, &"[6] Antidote Aura: ");
+	label("overheal", 1, &"[5] Overheal: ");
+	label("overheal", 2, &"[6] Overheal: ");
+	label("smokebomb", 1, &"[5] Smoke Bomb: ");
+	label("smokebomb", 2, &"[6] Smoke Bomb: ");
+	label("dash", 1, &"[5] Grappling Dash: ");
+	label("dash", 2, &"[6] Grappling Dash: ");
+	label("surge", 1, &"[5] Currency Surge: ");
+	label("surge", 2, &"[6] Currency Surge: ");
+	label("shadowstrike", 1, &"[5] Shadow Strike: ");
+	label("shadowstrike", 2, &"[6] Shadow Strike: ");
+	label("poison", 1, &"[5] Poison Blades: ");
+	label("poison", 2, &"[6] Poison Blades: ");
+	label("deathmark", 1, &"[5] Death Mark: ");
+	label("deathmark", 2, &"[6] Death Mark: ");
+	label("ghillie", 1, &"[5] Ghillie Cloak: ");
+	label("ghillie", 2, &"[6] Ghillie Cloak: ");
+	label("pierce", 1, &"[5] Piercing Round: ");
+	label("pierce", 2, &"[6] Piercing Round: ");
+	label("spotter", 1, &"[5] Spotter Drone: ");
+	label("spotter", 2, &"[6] Spotter Drone: ");
+	label("barricade", 1, &"[5] Barricade Wall: ");
+	label("barricade", 2, &"[6] Barricade Wall: ");
+	label("tesla", 1, &"[5] Tesla Coil: ");
+	label("tesla", 2, &"[6] Tesla Coil: ");
+	label("emp", 1, &"[5] EMP Pulse: ");
+	label("emp", 2, &"[6] EMP Pulse: ");
+	label("mine", 1, &"[5] Cluster Mine: ");
+	label("mine", 2, &"[6] Cluster Mine: ");
+	label("carpet", 1, &"[5] Carpet Bomb: ");
+	label("carpet", 2, &"[6] Carpet Bomb: ");
+	label("slam", 1, &"[5] Shockwave Slam: ");
+	label("slam", 2, &"[6] Shockwave Slam: ");
+	label("groundslam", 1, &"[5] Ground Slam: ");
+	label("groundslam", 2, &"[6] Ground Slam: ");
+	label("fortress", 1, &"[5] Fortress Mode: ");
+	label("fortress", 2, &"[6] Fortress Mode: ");
+	label("reflect", 1, &"[5] Reflect Shield: ");
+	label("reflect", 2, &"[6] Reflect Shield: ");
+	label("belt", 1, &"[5] Ammo Belt: ");
+	label("belt", 2, &"[6] Ammo Belt: ");
+	label("supzone", 1, &"[5] Suppression Zone: ");
+	label("supzone", 2, &"[6] Suppression Zone: ");
+	label("minigun", 1, &"[5] Minigun Burst: ");
+	label("minigun", 2, &"[6] Minigun Burst: ");
+	label("chain", 1, &"[5] Chain Lightning: ");
+	label("chain", 2, &"[6] Chain Lightning: ");
+	label("stungren", 1, &"[5] Stun Grenade: ");
+	label("stungren", 2, &"[6] Stun Grenade: ");
+	label("storm", 1, &"[5] Storm Field: ");
+	label("storm", 2, &"[6] Storm Field: ");
 }
 
 add_turret(unlock, model, custom, height, fwd, up, dmg, life, gap, range, name)
@@ -373,7 +464,7 @@ menu_loop()
 			{
 				actives = self class_actives();
 				n = int(getSubStr(response, 3));
-				if(n >= 1 && n <= actives.size)
+				if(n >= 1 && n <= actives.size && n <= 7)
 				{
 					self closeMenu();
 					self use_ability(actives[n - 1]);
@@ -435,9 +526,9 @@ update_menu_dvars()
 		info = info + "    ^3(actives work in matches)";
 	self setClientDvar("ui_btd_abm_info", info);
 
-	// Buttons: one per active ability of the class (up to 4), empty when there are fewer.
+	// Buttons: one per active ability of the class (up to 7), empty when there are fewer.
 	actives = self class_actives();
-	for(n = 1; n <= 4; n++)
+	for(n = 1; n <= 7; n++)
 	{
 		text = "";
 		if(n <= actives.size)
@@ -469,7 +560,7 @@ update_menu_dvars()
 
 	// Every ability of the class with the level it unlocks at.
 	lines = describe(class_id, lvl);
-	for(i = 0; i < 6; i++)
+	for(i = 0; i < 9; i++)
 	{
 		text = "";
 		if(i < lines.size)
@@ -522,6 +613,19 @@ on_spawn()
 	self.btd_rally_until = 0;
 	self.btd_overdrive_until = 0;
 	self.btd_taunt_until = 0;
+	self.btd_cloak = undefined;
+	self.btd_fortress = undefined;
+	self.btd_immortal_until = 0;
+	self.btd_antidote_until = 0;
+	self.btd_shield = 0;
+	self.btd_shield_until = 0;
+	self.btd_reflect_until = 0;
+	self.btd_surge_until = 0;
+	self.btd_strike_until = 0;
+	self.btd_poison_until = 0;
+	self.btd_pierce_until = 0;
+	self.btd_belt_until = 0;
+	self.btd_minigun_until = 0;
 
 	// Health passives on top of the Armor upgrade.
 	hp = self.maxhealth;
@@ -591,6 +695,8 @@ update_speed()
 		scale = 1.12;
 	if(isDefined(self.btd_sprinting))
 		scale = 1.5;
+	if(isDefined(self.btd_fortress))
+		scale = 0;
 	self setMoveSpeedScale(scale);
 }
 
@@ -743,6 +849,66 @@ do_active(id)
 		return self overdrive();
 	if(id == "lightning")
 		return self lightning();
+	if(id == "fragbarrage")
+		return self frag_barrage();
+	if(id == "suppress")
+		return self suppressing_fire();
+	if(id == "adrenaline")
+		return self adrenaline_rush();
+	if(id == "revivepulse")
+		return self revive_pulse();
+	if(id == "antidote")
+		return self antidote_aura();
+	if(id == "overheal")
+		return self overheal();
+	if(id == "smokebomb")
+		return self smoke_bomb();
+	if(id == "dash")
+		return self grappling_dash();
+	if(id == "surge")
+		return self currency_surge();
+	if(id == "shadowstrike")
+		return self shadow_strike();
+	if(id == "poison")
+		return self poison_blades();
+	if(id == "deathmark")
+		return self death_mark();
+	if(id == "ghillie")
+		return self ghillie_cloak();
+	if(id == "pierce")
+		return self piercing_round();
+	if(id == "spotter")
+		return self spotter_drone();
+	if(id == "barricade")
+		return self barricade_wall();
+	if(id == "tesla")
+		return self tesla_coil();
+	if(id == "emp")
+		return self emp_pulse();
+	if(id == "mine")
+		return self cluster_mine();
+	if(id == "carpet")
+		return self carpet_bomb();
+	if(id == "slam")
+		return self shockwave_slam();
+	if(id == "groundslam")
+		return self ground_slam();
+	if(id == "fortress")
+		return self fortress_mode();
+	if(id == "reflect")
+		return self reflect_shield();
+	if(id == "belt")
+		return self ammo_belt();
+	if(id == "supzone")
+		return self suppression_zone();
+	if(id == "minigun")
+		return self minigun_burst();
+	if(id == "chain")
+		return self chain_lightning();
+	if(id == "stungren")
+		return self stun_grenade();
+	if(id == "storm")
+		return self storm_field();
 	return false;
 }
 
@@ -1197,12 +1363,26 @@ lightning()
 	return true;
 }
 
-// Halves a zombie's speed for a few seconds (PeZBOT reads zom.movespeed for each step).
+// Slows a zombie to half speed for a few seconds (PeZBOT reads zom.movespeed for each step).
 slow_zombie(seconds)
 {
+	self slow_by(seconds, 0.5);
+}
+
+// factor 1 = normal speed, 0.5 = half; the strongest slow in force wins.
+slow_by(seconds, factor)
+{
 	if(!isDefined(self.btd_slow_until) || self.btd_slow_until < getTime())
+	{
+		self.btd_slow_factor = factor;
 		self thread slow_timer();
-	self.btd_slow_until = getTime() + seconds * 1000;
+	}
+	else if(factor < self.btd_slow_factor)
+		self.btd_slow_factor = factor;
+
+	stamp = getTime() + int(seconds * 1000);
+	if(!isDefined(self.btd_slow_until) || stamp > self.btd_slow_until)
+		self.btd_slow_until = stamp;
 }
 
 slow_timer()
@@ -1212,10 +1392,957 @@ slow_timer()
 	base = level.zomspeed;
 	if(isDefined(old))
 		base = old;
-	self.movespeed = base * 0.5;
 	while(isDefined(self.btd_slow_until) && self.btd_slow_until > getTime())
+	{
+		self.movespeed = base * self.btd_slow_factor;
 		wait 0.2;
+	}
 	self.movespeed = old;
+	self.btd_slow_factor = 1;
+}
+
+// Stun: the zombie hardly moves, loses its target and its hits do nothing (incoming_damage).
+stun_zombie(seconds)
+{
+	self slow_by(seconds, 0.02);
+	self.btd_stun_until = getTime() + int(seconds * 1000);
+	self.btd_blind_until = self.btd_stun_until;
+	playFx(level.btd_fx_shock, self.origin + (0, 0, 60));
+}
+
+//================================================================================================
+// Level 20 / 40 / 60 abilities. Visuals use stock effects only (explosion, the pickup glow and the
+// blinking light), drawn as rings and lines for auras and lightning.
+//================================================================================================
+
+// True while a "until" time stamp (ms) is still in the future.
+running(stamp)
+{
+	return (isDefined(stamp) && stamp > getTime());
+}
+
+blast(spot, radius, dmg, owner, mod)
+{
+	playFx(level.btd_fx_blast, spot);
+	thread playsound_at(spot, "artillery_impact");
+	earthquake(0.4, 0.8, spot, 600);
+	list = zombies_near(spot, radius, false);
+	for(i = 0; i < list.size; i++)
+		damage_zombie(list[i], dmg, owner, mod);
+}
+
+// A ring of glows on the ground, for auras and fields.
+fx_ring(center, radius, count)
+{
+	for(i = 0; i < count; i++)
+	{
+		a = i * 360 / count;
+		playFx(level.btd_fx_shock, center + (cos(a) * radius, sin(a) * radius, 8));
+	}
+}
+
+// A line of glows between two points: the lightning.
+fx_line(pa, pb)
+{
+	n = int(distance(pa, pb) / 40);
+	if(n < 1)
+		n = 1;
+	if(n > 30)
+		n = 30;
+	for(i = 0; i <= n; i++)
+		playFx(level.btd_fx_shock, pa + (pb - pa) * (i / n));
+}
+
+// Ring around the player that follows them for a number of seconds.
+aura(seconds, radius)
+{
+	self endon("disconnect");
+	self endon("death");
+	for(t = 0; t < seconds; t++)
+	{
+		fx_ring(self.origin, radius, 12);
+		wait 1;
+	}
+}
+
+// The zombie the player aims at, or undefined.
+aim_zombie(range)
+{
+	start = self getEye();
+	trace = bulletTrace(start, start + anglesToForward(self getPlayerAngles()) * range, true, self);
+	zom = trace["entity"];
+	if(isDefined(zom) && isDefined(zom.targetname) && zom.targetname == "zom" && isDefined(zom.health) && zom.health > 0)
+		return zom;
+	return undefined;
+}
+
+// Ground in front of the player for placed things; undefined if there is no room.
+place_spot(dist)
+{
+	forward = anglesToForward((0, self.angles[1], 0));
+	spot = self.origin + forward * dist;
+	trace = bulletTrace(spot + (0, 0, 40), spot - (0, 0, 100), false, self);
+	if(trace["fraction"] >= 1)
+		return undefined;
+	if(!sightTracePassed(self.origin + (0, 0, 30), trace["position"] + (0, 0, 30), false, self))
+		return undefined;
+	return trace["position"];
+}
+
+//---------------------------------------------------------------------------- Soldier
+
+frag_barrage()
+{
+	target = self aim_point(2500);
+	if(distance(target, self.origin) < 150)
+	{
+		self iPrintLn("Too close, aim further away");
+		return false;
+	}
+	self thread frag_blasts(target);
+	self iPrintLnBold("^1Frag Barrage!");
+	return true;
+}
+
+frag_blasts(center)
+{
+	self endon("disconnect");
+	wait 0.6;
+	for(n = 0; n < 6; n++)
+	{
+		spot = center + (randomIntRange(-140, 140), randomIntRange(-140, 140), 0);
+		blast(spot, 200, 150, self, "MOD_EXPLOSIVE");
+		wait 0.25;
+	}
+}
+
+suppressing_fire()
+{
+	forward = vectorNormalize(anglesToForward(self getPlayerAngles()) * (1, 1, 0));
+	list = zombies_near(self.origin, 480, false);
+	hit = 0;
+	for(i = 0; i < list.size; i++)
+	{
+		dir = vectorNormalize((list[i].origin - self.origin) * (1, 1, 0));
+		if(vectorDot(dir, forward) > 0.5)	// 60 degrees to each side
+		{
+			list[i] slow_by(5, 0.5);
+			playFx(level.btd_fx_shock, list[i].origin + (0, 0, 40));
+			hit++;
+		}
+	}
+	if(!hit)
+	{
+		self iPrintLn("No zombies in front of you");
+		return false;
+	}
+	self iPrintLn("^3Suppressing Fire: ^7" + hit + " zombie(s) slowed");
+	return true;
+}
+
+adrenaline_rush()
+{
+	self thread adrenaline_timer();
+	return true;
+}
+
+adrenaline_timer()
+{
+	self endon("disconnect");
+	self endon("death");
+	self.btd_immortal_until = getTime() + 4000;
+	had = self hasPerk("specialty_fastreload");
+	if(!had)
+		self setPerk("specialty_fastreload");
+	self iPrintLnBold("^1Adrenaline Rush! ^7Immortal for 4 s");
+	self thread aura(4, 40);
+	wait 4;
+	if(!had)
+		self unsetPerk("specialty_fastreload");
+}
+
+//---------------------------------------------------------------------------- Medic
+
+revive_pulse()
+{
+	list = players_near(self.origin, 400);
+	for(i = 0; i < list.size; i++)
+	{
+		list[i] heal(60);
+		playFx(level.btd_fx_shock, list[i].origin + (0, 0, 40));
+		if(list[i] != self)
+			list[i] iPrintLn("^2" + self.name + " ^7pulsed you with +60 health");
+	}
+	fx_ring(self.origin, 400, 24);
+	self iPrintLn("^2Revive Pulse: ^7healed " + list.size + " player(s)");
+	return true;
+}
+
+antidote_aura()
+{
+	list = players_near(self.origin, 320);
+	for(i = 0; i < list.size; i++)
+	{
+		list[i].btd_antidote_until = getTime() + 10000;
+		list[i] thread aura(10, 40);
+		if(list[i] != self)
+			list[i] iPrintLn("^2" + self.name + " ^7protects you: 30% less damage for 10 s");
+	}
+	self iPrintLnBold("^2Antidote Aura! ^7Allies take 30% less damage for 10 s");
+	return true;
+}
+
+overheal()
+{
+	list = players_near(self.origin, 400);
+	for(i = 0; i < list.size; i++)
+	{
+		list[i].btd_shield = 50;
+		list[i].btd_shield_until = getTime() + 20000;
+		list[i] thread aura(20, 50);
+		if(list[i] != self)
+			list[i] iPrintLn("^2" + self.name + " ^7gave you a 50 point shield for 20 s");
+	}
+	self iPrintLnBold("^2Overheal! ^7+50 shield for allies for 20 s");
+	return true;
+}
+
+//---------------------------------------------------------------------------- Scout
+
+smoke_bomb()
+{
+	self thread smoke_think(self.origin);
+	self iPrintLnBold("^7Smoke Bomb! Zombies lose their target");
+	return true;
+}
+
+smoke_think(center)
+{
+	for(t = 0; t < 16; t++)	// 8 s
+	{
+		if(t % 2 == 0)
+		{
+			fx_ring(center, 240, 14);
+			playFx(level.btd_fx_blink, center + (0, 0, 20));
+		}
+		list = zombies_near(center, 240, false);
+		for(i = 0; i < list.size; i++)
+			list[i].btd_blind_until = getTime() + 1000;
+		wait 0.5;
+	}
+}
+
+grappling_dash()
+{
+	view = self getPlayerAngles();
+	forward = anglesToForward((0, view[1], 0));
+	moved = 0;
+	for(i = 0; i < 8; i++)	// 8 x 60 = 12 m
+	{
+		pos = self.origin;
+		ahead = pos + forward * 60;
+		wall = bulletTrace(pos + (0, 0, 30), ahead + (0, 0, 30), false, self);
+		if(wall["fraction"] < 1)
+			break;
+		ground = bulletTrace(ahead + (0, 0, 40), ahead - (0, 0, 80), false, self);
+		if(ground["fraction"] >= 1)
+			break;
+		self setOrigin(ground["position"]);
+		playFx(level.btd_fx_shock, pos + (0, 0, 20));
+		moved++;
+		wait 0.03;
+	}
+	if(!moved)
+	{
+		self iPrintLn("No room to dash");
+		return false;
+	}
+	return true;
+}
+
+currency_surge()
+{
+	self.btd_surge_until = getTime() + 15000;
+	self thread aura(15, 40);
+	self iPrintLnBold("^3Currency Surge! ^7+50% currency per kill for 15 s");
+	return true;
+}
+
+//---------------------------------------------------------------------------- Assassin
+
+shadow_strike()
+{
+	zom = self aim_zombie(1500);
+	if(!isDefined(zom))
+	{
+		list = zombies_near(self.origin + (0, 0, 40), 600, true);
+		best = 99999;
+		for(i = 0; i < list.size; i++)
+		{
+			d = distance(list[i].origin, self.origin);
+			if(d < best)
+			{
+				best = d;
+				zom = list[i];
+			}
+		}
+	}
+	if(!isDefined(zom))
+	{
+		self iPrintLn("No zombie in range");
+		return false;
+	}
+
+	behind = zom.origin - anglesToForward((0, zom.angles[1], 0)) * 60;
+	ground = bulletTrace(behind + (0, 0, 40), behind - (0, 0, 80), false, self);
+	if(ground["fraction"] < 1)
+		behind = ground["position"];
+	playFx(level.btd_fx_shock, self.origin + (0, 0, 30));
+	self setOrigin(behind);
+	face = vectorToAngles(zom.origin - behind);
+	self setPlayerAngles((0, face[1], 0));
+	playFx(level.btd_fx_shock, behind + (0, 0, 30));
+
+	self.btd_strike_until = getTime() + 4000;
+	damage_zombie(zom, 100, self, "MOD_MELEE");	// x3 with the strike running
+	self iPrintLnBold("^5Shadow Strike! ^7Knife does triple damage for 4 s");
+	return true;
+}
+
+poison_blades()
+{
+	self.btd_poison_until = getTime() + 8000;
+	self thread aura(8, 40);
+	self iPrintLnBold("^2Poison Blades! ^7Knife hits poison for 8 s");
+	return true;
+}
+
+// Called from bonus_damage on the zombie: 25 damage per second for 5 s after a poisoned knife hit.
+poison_zombie(owner)
+{
+	self.btd_poison_end = getTime() + 5000;
+	if(isDefined(self.btd_poisoned))
+		return;
+	self.btd_poisoned = true;
+	self endon("death");
+	while(getTime() < self.btd_poison_end)
+	{
+		wait 1;
+		if(!isDefined(owner))
+			break;
+		playFx(level.btd_fx_blink, self.origin + (0, 0, 50));
+		damage_zombie(self, 25, owner, "MOD_BTD_POISON");
+	}
+	self.btd_poisoned = undefined;
+}
+
+death_mark()
+{
+	zom = self aim_zombie(2500);
+	if(!isDefined(zom))
+	{
+		self iPrintLn("Aim at a zombie to mark it");
+		return false;
+	}
+	zom thread deathmark_watch(self);
+	zom thread deathmark_think();
+	self iPrintLn("^1Death Mark: ^7the zombie explodes when it dies");
+	return true;
+}
+
+deathmark_think()
+{
+	self endon("death");
+	end = getTime() + 15000;
+	while(getTime() < end)
+	{
+		self.btd_last_origin = self.origin;
+		playFx(level.btd_fx_blink, self.origin + (0, 0, 70));
+		wait 0.5;
+	}
+	self notify("btd_mark_gone");
+}
+
+deathmark_watch(owner)
+{
+	self endon("btd_mark_gone");
+	self.btd_last_origin = self.origin;
+	self waittill("death");
+	if(isDefined(owner) && isDefined(self.btd_last_origin))
+		blast(self.btd_last_origin, 240, 300, owner, "MOD_EXPLOSIVE");
+}
+
+//---------------------------------------------------------------------------- Sniper
+
+ghillie_cloak()
+{
+	self thread ghillie_think();
+	self iPrintLnBold("^2Ghillie Cloak! ^7Stand still and zombies ignore you");
+	return true;
+}
+
+ghillie_think()
+{
+	self endon("disconnect");
+	self endon("death");
+	last = self.origin;
+	for(t = 0; t < 60; t++)	// 15 s
+	{
+		if(distance(self.origin, last) > 8)
+			self.btd_cloak = undefined;
+		else
+			self.btd_cloak = true;
+		last = self.origin;
+		wait 0.25;
+	}
+	self.btd_cloak = undefined;
+	self iPrintLn("^5The cloak wears off");
+}
+
+piercing_round()
+{
+	self.btd_pierce_until = getTime() + 30000;
+	self thread pierce_watch();
+	self iPrintLnBold("^1Piercing Round! ^7Your next shot goes through 5 zombies");
+	return true;
+}
+
+pierce_watch()
+{
+	self endon("disconnect");
+	self endon("death");
+	while(running(self.btd_pierce_until))
+	{
+		self waittill("weapon_fired");
+		if(!running(self.btd_pierce_until))
+			return;
+		self.btd_pierce_until = 0;
+		self pierce_shot();
+		return;
+	}
+}
+
+// The first zombie takes the normal bullet; the ones behind it get 250 each.
+pierce_shot()
+{
+	fwd = anglesToForward(self getPlayerAngles());
+	start = self getEye();
+	pos = start;
+	ignore = self;
+	hits = 0;
+	for(n = 0; n < 8 && hits < 5; n++)
+	{
+		trace = bulletTrace(pos, pos + fwd * 3000, true, ignore);
+		ent = trace["entity"];
+		if(!isDefined(ent) || !isDefined(ent.targetname) || ent.targetname != "zom")
+			break;
+		hits++;
+		if(hits > 1)
+			damage_zombie(ent, 250, self, "MOD_BTD_PIERCE");
+		playFx(level.btd_fx_shock, ent.origin + (0, 0, 50));
+		ignore = ent;
+		pos = trace["position"] + fwd * 5;
+	}
+	fx_line(start + fwd * 40, pos);
+}
+
+spotter_drone()
+{
+	list = zombies_near(self.origin, 1600, false);
+	if(!list.size)
+	{
+		self iPrintLn("No zombies in range");
+		return false;
+	}
+	for(i = 0; i < list.size; i++)
+		list[i].btd_spot_until = getTime() + 12000;
+	self thread spotter_fx();
+	self iPrintLnBold("^3Spotter Drone: ^7" + list.size + " zombie(s) marked, +20% damage");
+	return true;
+}
+
+spotter_fx()
+{
+	self endon("disconnect");
+	for(t = 0; t < 12; t++)
+	{
+		list = zombies_near(self.origin, 2000, false);
+		for(i = 0; i < list.size; i++)
+		{
+			if(running(list[i].btd_spot_until))
+				playFx(level.btd_fx_blink, list[i].origin + (0, 0, 80));
+		}
+		wait 1;
+	}
+}
+
+//---------------------------------------------------------------------------- Engineer
+
+barricade_wall()
+{
+	spot = self place_spot(110);
+	if(!isDefined(spot))
+	{
+		self iPrintLn("No room for the wall here");
+		return false;
+	}
+	if(isDefined(self.btd_barricade))
+		self.btd_barricade.btd_done = true;
+
+	yaw = self.angles[1];
+	right = anglesToRight((0, yaw, 0));
+	wall = spawnStruct();
+	wall.parts = [];
+	for(i = -1; i <= 1; i++)
+	{
+		part = spawn("script_model", spot + right * (i * 60) + (0, 0, 2));
+		part.angles = (0, yaw, 0);
+		part setModel(level.btd_crate_model);
+		wall.parts[wall.parts.size] = part;
+	}
+	wall.center = spot;
+	self.btd_barricade = wall;
+	wall thread barricade_think(self);
+	self iPrintLnBold("^2Barricade Wall! ^7500 HP, holds zombies for 45 s");
+	return true;
+}
+
+// Zombies have no collision, so the wall holds them instead: nearby zombies are slowed to a crawl
+// and lose their target while they chew on it (30 damage per second each).
+barricade_think(owner)
+{
+	hp = 500;
+	end = getTime() + 45000;
+	while(getTime() < end && hp > 0 && !isDefined(self.btd_done))
+	{
+		list = zombies_near(self.center, 130, false);
+		for(i = 0; i < list.size; i++)
+		{
+			list[i] slow_by(0.6, 0.25);
+			list[i].btd_blind_until = getTime() + 600;
+			hp -= 7.5;
+		}
+		wait 0.25;
+	}
+	for(i = 0; i < self.parts.size; i++)
+	{
+		playFx(level.btd_fx_shock, self.parts[i].origin + (0, 0, 20));
+		self.parts[i] delete();
+	}
+	if(isDefined(owner) && isDefined(owner.btd_barricade) && owner.btd_barricade == self)
+		owner.btd_barricade = undefined;
+}
+
+tesla_coil()
+{
+	spot = self place_spot(60);
+	if(!isDefined(spot))
+	{
+		self iPrintLn("No room for the coil here");
+		return false;
+	}
+	if(isDefined(self.btd_tesla))
+		self.btd_tesla notify("btd_tesla_done");
+
+	coil = spawn("script_model", spot + (0, 0, 2));
+	coil.angles = (0, self.angles[1], 0);
+	coil setModel(level.btd_crate_model);
+	self.btd_tesla = coil;
+	coil thread tesla_think(self);
+	self iPrintLnBold("^5Tesla Coil placed! ^740 damage per second within 8 m for 40 s");
+	return true;
+}
+
+tesla_think(owner)
+{
+	self endon("btd_tesla_done");
+	self thread tesla_lifetime(owner);
+	self thread tesla_cleanup(owner);
+	top = self.origin + (0, 0, 60);
+	while(1)
+	{
+		wait 1;
+		playFx(level.btd_fx_blink, top);
+		list = zombies_near(top, 320, true);
+		for(i = 0; i < list.size && i < 8; i++)
+		{
+			fx_line(top, list[i].origin + (0, 0, 40));
+			list[i] slow_by(1.5, 0.6);
+			damage_zombie(list[i], 40, owner, "MOD_BTD_SHOCK");
+		}
+	}
+}
+
+tesla_lifetime(owner)
+{
+	self endon("btd_tesla_done");
+	wait 40;
+	self notify("btd_tesla_done");
+}
+
+// Own cleanup thread: a notify from tesla_think's endon would otherwise leave the model behind.
+tesla_cleanup(owner)
+{
+	self waittill("btd_tesla_done");
+	if(isDefined(owner) && isDefined(owner.btd_tesla) && owner.btd_tesla == self)
+		owner.btd_tesla = undefined;
+	self delete();
+}
+
+emp_pulse()
+{
+	list = zombies_near(self.origin, 400, false);
+	if(!list.size)
+	{
+		self iPrintLn("No zombies in range");
+		return false;
+	}
+	for(i = 0; i < list.size; i++)
+		list[i] stun_zombie(4);
+	fx_ring(self.origin, 400, 24);
+	fx_ring(self.origin, 200, 12);
+	earthquake(0.4, 0.8, self.origin, 500);
+	self iPrintLnBold("^5EMP Pulse! ^7" + list.size + " zombie(s) stunned for 4 s");
+	return true;
+}
+
+//---------------------------------------------------------------------------- Demolisher
+
+cluster_mine()
+{
+	spot = self place_spot(50);
+	if(!isDefined(spot))
+	{
+		self iPrintLn("No room for the mine here");
+		return false;
+	}
+	if(isDefined(self.btd_mine))
+		self.btd_mine notify("btd_mine_done");
+
+	mine = spawn("script_model", spot + (0, 0, 2));
+	mine.angles = (0, self.angles[1], 0);
+	mine setModel(level.btd_crate_model);
+	self.btd_mine = mine;
+	mine thread mine_think(self);
+	self iPrintLnBold("^1Cluster Mine armed! ^7400 damage within 5 m");
+	return true;
+}
+
+mine_think(owner)
+{
+	self thread mine_cleanup(owner);
+	self endon("btd_mine_done");
+	end = getTime() + 120000;
+	n = 0;
+	while(getTime() < end)
+	{
+		wait 0.2;
+		n++;
+		if(n % 5 == 0)
+			playFx(level.btd_fx_blink, self.origin + (0, 0, 20));
+		near = zombies_near(self.origin, 120, false);
+		if(near.size)
+		{
+			if(isDefined(owner))
+				blast(self.origin, 200, 400, owner, "MOD_EXPLOSIVE");
+			break;
+		}
+	}
+	self notify("btd_mine_done");
+}
+
+mine_cleanup(owner)
+{
+	self waittill("btd_mine_done");
+	if(isDefined(owner) && isDefined(owner.btd_mine) && owner.btd_mine == self)
+		owner.btd_mine = undefined;
+	self delete();
+}
+
+carpet_bomb()
+{
+	forward = anglesToForward((0, self.angles[1], 0));
+	spots = [];
+	for(i = 0; i < 8; i++)
+	{
+		pos = self.origin + forward * (200 + i * 150);
+		ground = bulletTrace(pos + (0, 0, 200), pos - (0, 0, 300), false, self);
+		if(ground["fraction"] < 1)
+			pos = ground["position"];
+		spots[spots.size] = pos;
+	}
+	self thread carpet_blasts(spots);
+	self iPrintLnBold("^1Carpet Bomb incoming!");
+	return true;
+}
+
+carpet_blasts(spots)
+{
+	self endon("disconnect");
+	wait 1;
+	for(i = 0; i < spots.size; i++)
+	{
+		blast(spots[i], 200, 200, self, "MOD_EXPLOSIVE");
+		wait 0.375;
+	}
+}
+
+shockwave_slam()
+{
+	list = zombies_near(self.origin, 320, false);
+	if(!list.size)
+	{
+		self iPrintLn("No zombies in range");
+		return false;
+	}
+	playFx(level.btd_fx_blast, self.origin);
+	fx_ring(self.origin, 320, 24);
+	earthquake(0.7, 1, self.origin, 600);
+	for(i = 0; i < list.size; i++)
+	{
+		dir = vectorNormalize((list[i].origin - self.origin) * (1, 1, 0));
+		damage_zombie(list[i], 150, self, "MOD_EXPLOSIVE");
+		if(isDefined(list[i]) && list[i].health > 0)
+		{
+			list[i] stun_zombie(1.5);
+			list[i] thread knock_zombie(dir);
+		}
+	}
+	self iPrintLnBold("^1Shockwave Slam!");
+	return true;
+}
+
+// Pushes a zombie 160 units away from the blast in four steps, stopping at walls.
+knock_zombie(dir)
+{
+	self endon("death");
+	for(i = 0; i < 4; i++)
+	{
+		p = self.origin + dir * 40;
+		tr = bulletTrace(self.origin + (0, 0, 30), p + (0, 0, 30), false, self);
+		if(tr["fraction"] < 1)
+			break;
+		self.origin = p;
+		wait 0.05;
+	}
+}
+
+//---------------------------------------------------------------------------- Tank
+
+ground_slam()
+{
+	list = zombies_near(self.origin, 280, false);
+	if(!list.size)
+	{
+		self iPrintLn("No zombies in range");
+		return false;
+	}
+	playFx(level.btd_fx_blast, self.origin);
+	fx_ring(self.origin, 280, 20);
+	earthquake(0.7, 1, self.origin, 500);
+	for(i = 0; i < list.size; i++)
+	{
+		list[i] stun_zombie(3);
+		damage_zombie(list[i], 100, self, "MOD_BTD_SLAM");
+	}
+	self iPrintLnBold("^3Ground Slam! ^7" + list.size + " zombie(s) stunned");
+	return true;
+}
+
+fortress_mode()
+{
+	self thread fortress_timer();
+	return true;
+}
+
+fortress_timer()
+{
+	self endon("disconnect");
+	self endon("death");
+	self.btd_fortress = true;
+	self update_speed();
+	self thread aura(8, 60);
+	self iPrintLnBold("^3Fortress Mode! ^7You can't move, 70% less damage for 8 s");
+	wait 8;
+	self.btd_fortress = undefined;
+	self update_speed();
+}
+
+reflect_shield()
+{
+	self.btd_reflect_until = getTime() + 6000;
+	self thread aura(6, 50);
+	self iPrintLnBold("^3Reflect Shield! ^7Zombies take 40% of what they deal for 6 s");
+	return true;
+}
+
+//---------------------------------------------------------------------------- Gunner
+
+ammo_belt()
+{
+	self thread belt_think(6);
+	self iPrintLnBold("^3Ammo Belt! ^7Endless magazine for 6 s");
+	return true;
+}
+
+belt_think(seconds)
+{
+	self endon("disconnect");
+	self endon("death");
+	end = getTime() + int(seconds * 1000);
+	while(getTime() < end)
+	{
+		w = self getCurrentWeapon();
+		if(isDefined(w) && w != "none")
+			self setWeaponAmmoClip(w, weaponClipSize(w));
+		wait 0.1;
+	}
+}
+
+suppression_zone()
+{
+	center = self aim_point(1500);
+	self thread zone_think(center);
+	self iPrintLnBold("^3Suppression Zone! ^7Zombies inside move 40% slower for 10 s");
+	return true;
+}
+
+zone_think(center)
+{
+	for(t = 0; t < 20; t++)	// 10 s
+	{
+		if(t % 2 == 0)
+			fx_ring(center, 320, 16);
+		list = zombies_near(center, 320, false);
+		for(i = 0; i < list.size; i++)
+			list[i] slow_by(0.8, 0.6);
+		wait 0.5;
+	}
+}
+
+minigun_burst()
+{
+	self thread minigun_timer();
+	return true;
+}
+
+minigun_timer()
+{
+	self endon("disconnect");
+	self endon("death");
+	self.btd_minigun_until = getTime() + 10000;
+	had = self hasPerk("specialty_rof");
+	if(!had)
+		self setPerk("specialty_rof");
+	self thread belt_think(10);
+	self thread aura(10, 40);
+	self iPrintLnBold("^1Minigun Burst! ^7Faster fire, endless ammo, double damage for 10 s");
+	wait 10;
+	if(!had)
+		self unsetPerk("specialty_rof");
+}
+
+//---------------------------------------------------------------------------- Shock
+
+chain_lightning()
+{
+	list = zombies_near(self.origin + (0, 0, 40), 800, true);
+	cur = undefined;
+	best = 99999;
+	for(i = 0; i < list.size; i++)
+	{
+		d = distance(list[i].origin, self.origin);
+		if(d < best)
+		{
+			best = d;
+			cur = list[i];
+		}
+	}
+	if(!isDefined(cur))
+	{
+		self iPrintLn("No zombies in range");
+		return false;
+	}
+
+	hit = [];
+	prev = self getEye();
+	for(n = 0; n < 6 && isDefined(cur); n++)
+	{
+		tip = cur.origin + (0, 0, 40);
+		fx_line(prev, tip);
+		cur slow_by(2, 0.5);
+		damage_zombie(cur, 120, self, "MOD_BTD_SHOCK");
+		hit[hit.size] = cur;
+		prev = tip;
+
+		// next one: the nearest unhit zombie within 7 m of this one
+		pick = undefined;
+		best = 280;
+		near = zombies_near(tip, 280, false);
+		for(i = 0; i < near.size; i++)
+		{
+			seen = false;
+			for(j = 0; j < hit.size; j++)
+			{
+				if(hit[j] == near[i])
+					seen = true;
+			}
+			if(seen)
+				continue;
+			d = distance(near[i].origin + (0, 0, 40), tip);
+			if(d < best)
+			{
+				best = d;
+				pick = near[i];
+			}
+		}
+		cur = pick;
+	}
+	earthquake(0.3, 0.5, self.origin, 400);
+	self iPrintLn("^5Chain Lightning ^7hit " + hit.size + " zombie(s)");
+	return true;
+}
+
+stun_grenade()
+{
+	target = self aim_point(1600);
+	list = zombies_near(target, 320, false);
+	fx_ring(target, 320, 20);
+	playFx(level.btd_fx_blast, target);
+	thread playsound_at(target, "artillery_impact");
+	if(!list.size)
+	{
+		self iPrintLn("^5Stun Grenade ^7hit nothing");
+		return true;
+	}
+	for(i = 0; i < list.size; i++)
+		list[i] stun_zombie(4);
+	self iPrintLn("^5Stun Grenade ^7stunned " + list.size + " zombie(s)");
+	return true;
+}
+
+storm_field()
+{
+	self thread storm_think();
+	self iPrintLnBold("^5Storm Field! ^730 damage per second within 6 m for 12 s");
+	return true;
+}
+
+storm_think()
+{
+	self endon("disconnect");
+	self endon("death");
+	for(t = 0; t < 12; t++)
+	{
+		fx_ring(self.origin, 240, 14);
+		list = zombies_near(self.origin + (0, 0, 40), 240, false);
+		for(i = 0; i < list.size; i++)
+		{
+			fx_line(self.origin + (0, 0, 60), list[i].origin + (0, 0, 40));
+			damage_zombie(list[i], 30, self, "MOD_BTD_SHOCK");
+		}
+		wait 1;
+	}
 }
 
 //================================================================================================
@@ -1233,12 +2360,17 @@ bonus_damage(zom, iDamage, mod, partName)
 	if(isDefined(zom.btd_marked_until) && zom.btd_marked_until > now)
 		pct += 100;
 
-	if(mod == "MOD_BTD_TURRET" || mod == "MOD_BTD_SHOCK")
-		return int(iDamage * pct / 100);	// abilities: only the mark adds to them
+	if(isDefined(zom.btd_spot_until) && zom.btd_spot_until > now)
+		pct += 20;	// Spotter Drone
+
+	if(getSubStr(mod, 0, 8) == "MOD_BTD_")
+		return int(iDamage * pct / 100);	// abilities: only the mark and spotter add to them
 
 	if(isDefined(self.btd_rally_until) && self.btd_rally_until > now)
 		pct += 20;
 	if(isDefined(self.btd_overdrive_until) && self.btd_overdrive_until > now)
+		pct += 100;
+	if(isDefined(self.btd_minigun_until) && self.btd_minigun_until > now)
 		pct += 100;
 
 	slowed = (isDefined(zom.btd_slow_until) && zom.btd_slow_until > now);
@@ -1256,6 +2388,10 @@ bonus_damage(zom, iDamage, mod, partName)
 	{
 		if(self has("coldsteel"))
 			pct += 30;
+		if(isDefined(self.btd_strike_until) && self.btd_strike_until > now)
+			pct += 200;	// Shadow Strike: knife x3
+		if(isDefined(self.btd_poison_until) && self.btd_poison_until > now)
+			zom thread poison_zombie(self);	// Poison Blades
 	}
 	else if(explosive)
 	{
@@ -1281,19 +2417,44 @@ bonus_damage(zom, iDamage, mod, partName)
 	return int(iDamage * pct / 100);
 }
 
-// Callback_PlayerDamage: damage a player takes after Plating and Taunt.
-incoming_damage(iDamage)
+// Callback_PlayerDamage: damage a player takes after the defensive abilities. attacker is the zombie
+// when it was a zombie hit.
+incoming_damage(iDamage, attacker)
 {
+	now = getTime();
+	zombie = (isDefined(attacker) && isDefined(attacker.targetname) && attacker.targetname == "zom");
+
+	if(isDefined(self.btd_immortal_until) && self.btd_immortal_until > now)
+		return 0;	// Adrenaline Rush
+	if(zombie && isDefined(attacker.btd_stun_until) && attacker.btd_stun_until > now)
+		return 0;	// stunned zombies can't hit
+
 	pct = 100;
 	if(self has("plating"))
-		pct -= 20;
-	if(isDefined(self.btd_taunt_until) && self.btd_taunt_until > getTime())
-		pct -= 60;
+		pct = pct * 80 / 100;
+	if(isDefined(self.btd_taunt_until) && self.btd_taunt_until > now)
+		pct = pct * 40 / 100;
+	if(isDefined(self.btd_antidote_until) && self.btd_antidote_until > now)
+		pct = pct * 70 / 100;
+	if(isDefined(self.btd_fortress))
+		pct = pct * 30 / 100;
 	if(pct < 100)
 	{
 		iDamage = int(iDamage * pct / 100);
 		if(iDamage < 1)
 			iDamage = 1;
+	}
+
+	if(zombie && isDefined(self.btd_reflect_until) && self.btd_reflect_until > now)
+		damage_zombie(attacker, iDamage * 0.4, self, "MOD_BTD_REFLECT");	// Reflect Shield
+
+	if(isDefined(self.btd_shield) && self.btd_shield > 0 && isDefined(self.btd_shield_until) && self.btd_shield_until > now)
+	{
+		absorbed = iDamage;
+		if(absorbed > self.btd_shield)
+			absorbed = self.btd_shield;
+		self.btd_shield -= absorbed;
+		iDamage -= absorbed;	// Overheal
 	}
 	return iDamage;
 }
@@ -1301,9 +2462,12 @@ incoming_damage(iDamage)
 // btd_lobby\_progress::earn_kill_currency: percent of the kill currency (Scavenger +20%).
 currency_pct()
 {
+	pct = 100;
 	if(self has("scavenger"))
-		return 120;
-	return 100;
+		pct += 20;
+	if(isDefined(self.btd_surge_until) && self.btd_surge_until > getTime())
+		pct += 50;	// Currency Surge
+	return pct;
 }
 
 // btd_lobby\_lobby.gsc: upgrade bench price after Thrifty.
@@ -1317,7 +2481,7 @@ upgrade_price(price)
 // PeZBOT target choice: how much nearer or further this player counts (1 = normal). 0 = ignore.
 target_weight()
 {
-	if(isDefined(self.btd_invisible))
+	if(isDefined(self.btd_invisible) || isDefined(self.btd_cloak))
 		return 0;
 	if(isDefined(self.btd_taunt))
 		return 0.05;

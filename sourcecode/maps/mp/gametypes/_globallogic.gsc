@@ -4478,7 +4478,7 @@ Callback_PlayerDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, s
 	if ( self.sessionteam == "spectator" )
 		return;
 
-	iDamage = self btd_lobby\_abilities::incoming_damage( iDamage ); // class abilities: Plating, Taunt
+	iDamage = self btd_lobby\_abilities::incoming_damage( iDamage, eAttacker ); // class abilities: Plating, Taunt
 	
 	if ( isDefined( self.canDoCombat ) && !self.canDoCombat )
 		return;
