@@ -13,8 +13,9 @@
 //   btd_supply_weapons     stock weapons the crate can hold (space separated)               default "m4_mp ak47_mp mp5_mp m1014_mp saw_mp"
 //   btd_supply_custom_models   1 = use btd_supplycrate and btd_parachute (must be in mod.ff) default 0
 //
-// Placeholder: the ammo crate model (com_bomb_objective), no parachute model (btd_parachute
-// is the replacement, origin at the crate, canopy above).
+// Models (Meshy, custom_bosses/): btd_supplycrate (90 x 63 x 63, origin on the floor) and btd_parachute
+// (canopy 250 wide, 332 high, origin at the bottom, it is linked 35 above the crate). Placeholder without
+// them: the ammo crate model (com_bomb_objective), no parachute.
 //================================================================================================
 
 #include btd_general\_dvardef;
@@ -60,7 +61,7 @@ run(wave)
 	{
 		chute = spawn("script_model", crate.origin);
 		chute setModel(level.sd_chute_model);
-		chute linkTo(crate);
+		chute linkTo(crate, "", (0, 0, 35), (0, 0, 0));	// the payload box of the model sits inside the crate
 	}
 
 	marker = newHudElem();

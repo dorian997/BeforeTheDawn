@@ -9,6 +9,8 @@
 | Eye Brain (mozak s okom, ispušta ga Brood Mother, nije boss) | `btd_eyebrain`, `btd_ray` | statični model, ray su crvene šipke `btd_ray` | lebdi i drži distancu, iz oka puca vidljiv crveni ray (1 s nabijanja, 1,5 s zrake) |
 | Alien Mothership (disc, random event, nije boss) | `btd_alien_mothership` | statični model, 500 širok, 340 visok, ishodište u sredini | kruži visoko iznad igrača i ispušta 2-3 mala broda (`_alienship.gsc`) |
 | Alien Scout (mali napadački brod) | `btd_alien_scout` | statični model, 90 dugačak, `tag_flash` na vrhu nosa | kruži oko igrača i puca vidljive crvene rayeve |
+| Supply crate / padobran (Supply Drop event) | `btd_supplycrate`, `btd_parachute` | statični, kutija 90 x 63 x 63, padobran 250 širok i 332 visok, ishodište na dnu | pada s neba, `_ev_supply.gsc` |
+| Meteor (Meteor Shower event) | `btd_meteor` | statični, oko 75 dugačak, plameni rep iza (leti u +x) | pada koso s neba s vatrenim tragom, `_ev_meteors.gsc` |
 | Behemoth (završni boss, šestoruki demon) | `btd_behemoth` | hod 10, udarac 8, plazma 6, prizivanje 6 | udarac šakom o tlo s udarnim valom, plazma rafal, prizivanje zombija, enrage ispod 30 % |
 | Reaper (mehanički pauk) | `btd_reaper` | hod 12 (sve 4 noge zajedno), strojnica 4, mač 10 | rafal iz daljine, zamah mačem izbliza |
 
@@ -56,6 +58,10 @@ Izvoz: `python3 tools/boss/servant_rig.py <Meshy folder> <radni folder> alien_mo
 `python3 tools/boss/boss_flipbook.py alien_mothership <Meshy folder> <radni folder> custom_bosses` (isto za `alien_scout`).
 Za ovo je potrebno uključiti i `btd_alien_custom_models "1"` u `btd_settings.cfg` (uz modele u `mod.ff`).
 
+Supply crate, padobran i meteor: Meshy FBX je y-up (padobran sigurno, kutiju i meteor sam pretpostavio isto), izvoz isto kao alien brodovi:
+`servant_rig.py <Meshy folder> <radni folder> <supplycrate|parachute|meteor>` pa `boss_flipbook.py <isto> <Meshy folder> <radni folder> custom_bosses`.
+Meteor se okreće tako da mu je rep (najdalja točka od sredine) iza (-x). Uključuju se s `btd_supply_custom_models "1"` i `btd_meteor_custom_models "1"`.
+
 ## Kako se generira
 
     pip install bpy numpy pillow
@@ -69,8 +75,8 @@ treba ponoviti u skripti ili ispeći poze iz svog .blenda.
 ## Build (isto kao custom_weapons)
 
 1. Kopiraj sadržaj ovog foldera u korijen CoD4 instalacije (uz `custom_weapons`).
-2. `bin\asset_manager.exe`, otvori `source_data\btd_bosses.gdt`, Convert za `btd_servant`, `btd_eyebrain`, `btd_ray`, `btd_alien_mothership`, `btd_alien_scout`, `btd_reaper`, `btd_butcher`, `btd_warlord`, `btd_brood`, `btd_behemoth` i njihove `mtl_` materijale.
-3. Dodaj redove `xmodel,btd_servant`, `xmodel,btd_eyebrain`, `xmodel,btd_ray`, `xmodel,btd_alien_mothership`, `xmodel,btd_alien_scout`, `xmodel,btd_reaper`, `xmodel,btd_butcher`, `xmodel,btd_warlord`, `xmodel,btd_brood` i `xmodel,btd_behemoth` u `mod.csv` i izgradi `mod.ff` i iwd kao i inače.
+2. `bin\asset_manager.exe`, otvori `source_data\btd_bosses.gdt`, Convert za `btd_servant`, `btd_eyebrain`, `btd_ray`, `btd_alien_mothership`, `btd_alien_scout`, `btd_supplycrate`, `btd_parachute`, `btd_meteor`, `btd_reaper`, `btd_butcher`, `btd_warlord`, `btd_brood`, `btd_behemoth` i njihove `mtl_` materijale.
+3. Dodaj redove `xmodel,btd_servant`, `xmodel,btd_eyebrain`, `xmodel,btd_ray`, `xmodel,btd_alien_mothership`, `xmodel,btd_alien_scout`, `xmodel,btd_supplycrate`, `xmodel,btd_parachute`, `xmodel,btd_meteor`, `xmodel,btd_reaper`, `xmodel,btd_butcher`, `xmodel,btd_warlord`, `xmodel,btd_brood` i `xmodel,btd_behemoth` u `mod.csv` i izgradi `mod.ff` i iwd kao i inače.
 4. Tek tada u `btd_settings.cfg` stavi `btd_custom_bosses "1"`. Po defaultu je 0 (bossovi su zombi model),
    jer server sa `mod.ff` bez modela pada na precacheu.
 

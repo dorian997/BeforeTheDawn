@@ -17,8 +17,8 @@
 //   btd_meteor_zomdmg   damage to a zombie in the radius                                 default 300
 //   btd_meteor_custom_models   1 = use the model btd_meteor (must be in mod.ff)          default 0
 //
-// Placeholder: the cluster bomb model with the rocket's fire trail. Replacement: btd_meteor, a rock
-// with its flame trail pointing to -x (it flies along +x), about 60 units.
+// Model: btd_meteor (Meshy, custom_bosses/), about 75 units long, flies along +x with its flame tail behind.
+// Placeholder without it: the cluster bomb model. The fire trail is stock fx (flamethrower fx plus smoke puffs).
 //================================================================================================
 
 #include btd_general\_dvardef;
@@ -56,6 +56,22 @@ run(wave)
 	iPrintlnBold("^3The meteor shower is over.");
 }
 
+// a long fire trail behind the meteor: the flamethrower fx pointing back along the flight path, plus a spark
+// of fire along the way. Only playfx, no entities.
+fire_trail(dir)
+{
+	self endon("exploded");
+	self endon("death");
+	back = dir * -1;
+	while(isDefined(self))
+	{
+		for(i = 0; i < 4; i++)
+			playfx(level.btd_fx_flame, self.origin + back * (i * 40), back);
+		playfx(level.boss_fx_explosion, self.origin + back * 120 + (randomInt(30) - 15, randomInt(30) - 15, 0));
+		wait 0.1;
+	}
+}
+
 meteor()
 {
 	players = btd_zombies\_events::playing_players();
@@ -79,6 +95,7 @@ meteor()
 	rock.angles = vectorToAngles(dir);
 	rock moveTo(spot, level.mt_fall);
 	rock thread btd_zombies\_boss::rocket_trail(dir);
+	rock thread fire_trail(dir);
 
 	// the ring on the ground while it falls
 	t = 0;

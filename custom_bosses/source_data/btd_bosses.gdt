@@ -129,4 +129,43 @@
 		"normalMap" "texture_assets\\btd_bosses\\btd_alien_scout_nml.tga"
 		"surfaceType" "metal"
 	}
+	"btd_supplycrate" ( "xmodel.gdf" )
+	{
+		"filename" "btd_bosses\\btd_supplycrate.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_supplycrate" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_bosses\\btd_supplycrate_col.tga"
+		"normalMap" "texture_assets\\btd_bosses\\btd_supplycrate_nml.tga"
+		"surfaceType" "metal"
+	}
+	"btd_parachute" ( "xmodel.gdf" )
+	{
+		"filename" "btd_bosses\\btd_parachute.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_parachute" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_bosses\\btd_parachute_col.tga"
+		"normalMap" "texture_assets\\btd_bosses\\btd_parachute_nml.tga"
+		"surfaceType" "cloth"
+	}
+	"btd_meteor" ( "xmodel.gdf" )
+	{
+		"filename" "btd_bosses\\btd_meteor.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_meteor" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_bosses\\btd_meteor_col.tga"
+		"normalMap" "texture_assets\\btd_bosses\\btd_meteor_nml.tga"
+		"surfaceType" "rock"
+	}
 }

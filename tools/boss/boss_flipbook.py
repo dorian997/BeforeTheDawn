@@ -27,6 +27,12 @@ BOSSES = {
     # origin in the middle of the model, nose = tag_flash is the tip of the nose (where the ray comes out)
     'alien_mothership': dict(scale=500.0, lift=0.0, poses='alien_mothership_poses.npz', flash=None, axes='yup', center=True, groups=[]),
     'alien_scout': dict(scale=143.0, lift=0.0, poses='alien_scout_poses.npz', flash=None, axes='yup', center=True, nose=True, groups=[]),
+    # Supply Drop and Meteor Shower events (_ev_supply.gsc, _ev_meteors.gsc). Same y up Meshy export; ground = origin on the
+    # floor (the crate stands on it, the parachute's payload box hangs at the origin). The meteor's flame tail points
+    # to -x (axes='tail': the model is turned so the tail is behind it, it flies along +x), origin in the middle.
+    'supplycrate': dict(scale=90.0, lift=0.0, poses='supplycrate_poses.npz', flash=None, axes='yup', ground=True, groups=[]),
+    'parachute': dict(scale=332.0, lift=0.0, poses='parachute_poses.npz', flash=None, axes='yup', ground=True, groups=[]),
+    'meteor': dict(scale=75.0, lift=0.0, poses='meteor_poses.npz', flash=None, axes='tail', center=True, groups=[]),
     'brood': dict(scale=150.0, lift=100.0, poses='brood_poses.npz', flash=None,
                   groups=[('tag_walk_', ['tent_{n}'], ['tent']), ('tag_summon_', ['summon_{n}'], ['tent'])]),
 }
@@ -52,8 +58,21 @@ pos = d['body']
 # meshy (x right, y back, z up) -> cod (x forward, y left, z up); feet on the floor; scaled
 zmin = min(t[:, :, 2].min() for _, t, _ in poses)
 zmid = (min(t[:, :, 1].min() for _, t, _ in poses) + max(t[:, :, 1].max() for _, t, _ in poses)) / 2   # yup models: the middle of the height
+if CFG.get('ground'):
+    zmid = min(t[:, :, 1].min() for _, t, _ in poses)      # origin on the floor
+if CFG.get('axes') == 'tail':
+    # the flame tail is the vertex farthest from the middle; forward = away from it, up = model y made square to forward
+    V = d['body'].reshape(-1, 3); ctr = (V.min(0) + V.max(0)) / 2
+    far = V[np.argmax(np.linalg.norm(V - ctr, axis=1))]
+    FW = ctr - far; FW /= np.linalg.norm(FW)
+    UP = np.array([0.0, 1.0, 0.0]) - FW[1] * FW; UP /= np.linalg.norm(UP)
+    LF = np.cross(UP, FW)
+    print('tail direction', (far - ctr).round(2))
 def to_cod(t):
     t = t.reshape(-1, 3).copy(); x, y, z = t[:, 0].copy(), t[:, 1].copy(), t[:, 2].copy()
+    if CFG.get('axes') == 'tail':
+        q = t - ctr
+        return np.stack([q @ FW, q @ LF, q @ UP], 1).reshape(-1, 3, 3) * SCALE + np.array([0, 0, CFG['lift']])
     if CFG.get('axes') == 'yup':     # y up, nose to +z: cod forward = z, left = x, up = y
         return np.stack([z, x, y - zmid], 1).reshape(-1, 3, 3) * SCALE + np.array([0, 0, CFG['lift']])
     return np.stack([-y, x, z - zmin], 1).reshape(-1, 3, 3) * SCALE + np.array([0, 0, CFG['lift']])
