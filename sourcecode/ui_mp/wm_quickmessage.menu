@@ -88,12 +88,28 @@
 			decoration
 		}
 		execKey "4" { scriptMenuResponse "4"; close quickmessage;} 
+
+		itemDef
+		{
+			name			"window"
+			visible			1
+			rect			16 148 0 0
+			origin			ORIGIN_QUICKMESSAGEWINDOW
+			forecolor		1 1 1 1
+			textfont		UI_FONT_NORMAL
+			textstyle		ITEM_TEXTSTYLE_SHADOWED
+			textscale		TEXTSIZE_SMALL
+			textaligny		8
+			text			"^5[^75^5] ^7- Abilities Menu"
+			decoration
+		}
+		execKey "5" { scriptMenuResponse "5"; close quickmessage;}
 	
 		itemDef
 		{
 			name			"window"
 			visible			1
-			rect			16 164 0 0
+			rect			16 180 0 0
 			origin			ORIGIN_QUICKMESSAGEWINDOW
 			forecolor		1 1 1 1
 			textfont		UI_FONT_NORMAL

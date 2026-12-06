@@ -42,6 +42,11 @@ onMenuResponse()
 					}					
 				break;
 			
+				// abilities menu (class abilities, btd_lobby\_abilities.gsc)
+				case "5":
+					self btd_lobby\_abilities::open_menu();
+				break;
+
 				// admin menu
 				case "4":					 
 					self btd_admin\_admin::check_is_admin();	// the GUID is only reliable once the player is in the game

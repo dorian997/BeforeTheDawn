@@ -26,6 +26,8 @@ setup()
 
 	game["menu_btd_ability"] = "btd_ability";
 	precacheMenu(game["menu_btd_ability"]);
+	game["menu_btd_abilities"] = "btd_abilities";	// the Abilities menu (in-game menu, key 5)
+	precacheMenu(game["menu_btd_abilities"]);
 
 	// Sentry turrets from Meshy (custom_weapons), three models by Engineer level. Each is two
 	// models so only the gun turns: <name>_base (tripod, origin on the ground) and <name>_gun
@@ -319,12 +321,93 @@ menu_loop()
 	while(1)
 	{
 		self waittill("menuresponse", menu, response);
+		if(menu == game["menu_btd_abilities"])
+		{
+			// Clicked in the Abilities menu: close it first so the player sees where things are placed.
+			if(response == "use1" || response == "use2")
+			{
+				self closeMenu();
+				self use_active(int(getSubStr(response, 3)));
+			}
+			continue;
+		}
 		if(menu != game["menu_btd_ability"])
 			continue;
 		if(response == "active1")
 			self use_active(1);
 		else if(response == "active2")
 			self use_active(2);
+	}
+}
+
+//================================================================================================
+// Abilities menu: in-game menu (V key menu, item 5, next to the Admin menu). Shows the class
+// abilities with their unlock level, and the actives with READY or the seconds left. Clicking an
+// active uses it, the same as keys 5 and 6. Text comes from ui_btd_abm_* client dvars.
+//================================================================================================
+
+open_menu()
+{
+	if(!self btd_lobby\_progress::has_levels())
+	{
+		self iPrintLnBold("This server has no classes, so there are no abilities");
+		return;
+	}
+	if(self get_class_id() == "")
+	{
+		self iPrintLnBold("Pick a class at the upgrade bench in the safe zone first");
+		return;
+	}
+
+	self update_menu_dvars();
+	self closeMenu();
+	self openMenu(game["menu_btd_abilities"]);
+}
+
+get_class_id()
+{
+	return self btd_lobby\_classes::get_class();
+}
+
+update_menu_dvars()
+{
+	lvl = self btd_lobby\_progress::get_level();
+	class_id = self get_class_id();
+
+	info = "Level " + lvl + "    Class: " + btd_lobby\_classes::class_name(class_id);
+	if(btd_lobby\_common::is_lobby())
+		info = info + "    ^3(actives work in matches)";
+	self setClientDvar("ui_btd_abm_info", info);
+
+	// Buttons: one per active slot, empty when the class has no active in that slot.
+	for(slot = 1; slot <= 2; slot++)
+	{
+		text = "";
+		a = self active_in_slot(slot);
+		if(isDefined(a))
+		{
+			if(lvl < a.unlock)
+				text = "^1" + a.name + "  (Level " + a.unlock + ")";
+			else
+			{
+				left = int((self.btd_cd[slot] - getTime() + 999) / 1000);
+				if(left > 0)
+					text = "^3" + a.name + "  " + left + " s";
+				else
+					text = a.name + "  ^2READY";
+			}
+		}
+		self setClientDvar("ui_btd_abm_btn" + slot, text);
+	}
+
+	// Every ability of the class with the level it unlocks at.
+	lines = describe(class_id, lvl);
+	for(i = 0; i < 5; i++)
+	{
+		text = "";
+		if(i < lines.size)
+			text = lines[i];
+		self setClientDvar("ui_btd_abm_ab" + i, text);
 	}
 }
 
