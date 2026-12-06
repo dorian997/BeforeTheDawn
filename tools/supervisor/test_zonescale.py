@@ -26,7 +26,8 @@ os.makedirs(d)
 sup = S.Supervisor({"data_dir": d, "server_dir": root, "public_ip": "1.2.3.4", "max_servers": 4,
                     "maps": {"enabled": False}, "resources": {"enabled": False}, "idle_timeout": 60,
                     "safezone": {"enabled": True, "min_free": 8, "hysteresis": 16, "idle_timeout": 100,
-                                 "start_interval": 15, "drain_time": 10, "slots": 40, "max_zones": 4}},
+                                 "start_interval": 15, "drain_time": 10, "slots": 40, "max_zones": 4,
+                                 "port_first": 28950, "port_last": 28959}},
                    popen=popen, clock=clock)
 zs = sup.zonescale
 zs.port_free = lambda port: True

@@ -93,8 +93,9 @@ DEFAULTS = {
     # Address players use to connect; the port is appended.
     "public_ip": "127.0.0.1",
     "port_first": 28961,
-    "port_last": 28980,
-    "max_servers": 6,
+    "port_last": 29010,        # 50 ports
+    # Resource limits (btd_resources) still decide how many fit on the machine.
+    "max_servers": 20,
     # Seconds without a request and without players before a server is stopped.
     "idle_timeout": 60,
     # Seconds a new server may take to send its first heartbeat.

@@ -105,7 +105,7 @@ sudo systemctl enable --now btd-lobby@1 btd-supervisor
 
 Game servere pali i gasi supervisor, pa oni nemaju vlastiti servis. Kad se supervisor zaustavi, ugasi i svoje game servere.
 
-**Više kanala safe zone:** za kanal 2 kopiraj `lobby-1.env` u `/etc/btd/lobby-2.env`, promijeni `BTD_PORT` (npr. 28950, jer su 28961 do 28980 za game servere, a 28999 za probno učitavanje mapa) i pokreni `sudo systemctl enable --now btd-lobby@2`. Supervisor ih može dizati i gasiti sam kad se zone pune, vidi [safezone-autoscale.md](safezone-autoscale.md) (njegov raspon portova je 28950-28959, pa ručne kanale stavi izvan njega).
+**Više kanala safe zone:** za kanal 2 kopiraj `lobby-1.env` u `/etc/btd/lobby-2.env`, promijeni `BTD_PORT` (npr. 28950; 28900-28949 su za zone koje diže supervisor, 28961 do 29010 za game servere, a 29050 za probno učitavanje mapa) i pokreni `sudo systemctl enable --now btd-lobby@2`. Supervisor ih može dizati i gasiti sam kad se zone pune, vidi [safezone-autoscale.md](safezone-autoscale.md) (njegov raspon portova je 28950-28959, pa ručne kanale stavi izvan njega).
 
 ⚠ CoD4X čita naredbe s tipkovnice (stdin). U servisu je stdin prazan (`StandardInput=null`). Ako server u logu javlja grešku ili troši 100% CPU-a bez igrača, javi, pa ćemo ga pokretati preko `screen` ili `tmux`.
 
@@ -126,13 +126,13 @@ nginx poslužuje samo `.ff` i `.iwd` datoteke iz `usermaps/` i `mods/btd/`, a sv
 ```sh
 sudo ufw allow OpenSSH
 sudo ufw allow 28960/udp            # safe zona, kanal 1
-sudo ufw allow 28950:28959/udp      # dodatni kanali safe zone (ručni ili automatski, vidi docs/safezone-autoscale.md)
-sudo ufw allow 28961:28980/udp      # game serveri (port_first..port_last iz supervisor.json)
+sudo ufw allow 28900:28960/udp      # safe zone: 28960 glavna, 28950-28959 ručni kanali, 28900-28949 automatske (docs/safezone-autoscale.md)
+sudo ufw allow 28961:29010/udp      # game serveri, 50 portova (port_first..port_last iz supervisor.json)
 sudo ufw allow 80/tcp               # preuzimanje mapa
 sudo ufw enable
 ```
 
-Port 28999 (probno učitavanje mapa) **ne otvaraj**, jer je samo za lokalni test. Ako server stoji iza routera ili cloud vatrozida (Hetzner, OVH, AWS...), iste portove treba otvoriti i tamo.
+Port 29050 (probno učitavanje mapa) **ne otvaraj**, jer je samo za lokalni test. Ako server stoji iza routera ili cloud vatrozida (Hetzner, OVH, AWS...), iste portove treba otvoriti i tamo.
 
 ## 8. Windows testne skripte → Linux
 
