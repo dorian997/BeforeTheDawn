@@ -47,8 +47,8 @@ Pretpostavke (nisam mogao isprobati na CoD4X serveru): `connect <ip:port>` kroz 
 | Ključ | Zadano | Značenje |
 | --- | --- | --- |
 | `enabled` | `false` | uključuje automatsko skaliranje |
-| `port_first`, `port_last` | `28950`, `28959` | portovi auto zona. Ne smiju se preklapati s game portovima (28961-28980) ni s portom probnog učitavanja mapa (28999), inače se skaliranje isključi uz grešku u logu. Port koji je zauzet (UDP) ili ga koristi živa zona se preskače |
-| `max_zones` | `4` | najviše zona odjednom (ručne uključene) |
+| `port_first`, `port_last` | `28900`, `28949` | 50 portova auto zona. Ne smiju se preklapati s game portovima (28961-29010) ni s portom probnog učitavanja mapa (29050), inače se skaliranje isključi uz grešku u logu. Port koji je zauzet (UDP) ili ga koristi živa zona se preskače |
+| `max_zones` | `10` | najviše zona odjednom (ručne uključene) |
 | `min_zones` | `1` | ispod toga se ne gasi |
 | `slots` | `40` | `sv_maxclients` auto zone (i pretpostavka za zonu čija datoteka nema `maxclients`) |
 | `min_free` | `8` | ispod ovoliko projiciranih slobodnih mjesta pokreće novu zonu |
@@ -77,5 +77,5 @@ Isti kod i ista naredba: supervisor pokreće `cod4x18_dedrun(.exe)` iz `server_d
 
 1. `mods/btd` s novim GSC-om (`_common.gsc`, `_zones.gsc`) na **sve** servere: restart safe zone servera (`btd-lobby@N`) i game servera (njih pokreće supervisor, pa restart supervisora).
 2. `supervisor.json`: dodaj `"safezone": {"enabled": true, ...}` (primjer u `supervisor.example.json`), pa restart supervisora.
-3. Vatrozid: otvori UDP `28950:28959` (`sudo ufw allow 28950:28959/udp`).
-4. Ako već imaš ručne dodatne zone na 28950-28959, premjesti ih (npr. 28940-28949) ili promijeni `port_first`/`port_last` auto raspona.
+3. Vatrozid: otvori UDP `28900:28960` i `28961:29010` (`sudo ufw allow 28900:28960/udp`, `sudo ufw allow 28961:29010/udp`).
+4. Ručne zone drži na 28950-28960, a ako već koristiš portove iz auto raspona, promijeni `port_first`/`port_last`.

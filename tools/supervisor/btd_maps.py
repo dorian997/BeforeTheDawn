@@ -68,7 +68,7 @@ MAP_DEFAULTS = {
     "max_ratio": 100,               # largest allowed uncompressed / compressed size per entry
     "clamav": "auto",               # auto = scan if clamscan is installed, required, off
     "test_load": True,
-    "test_port": 28999,
+    "test_port": 29050,
     "test_timeout": 120,
     "retry_failed_after": 3600,     # a failed map can be requested again after this many seconds
     "sevenzip": "7z",               # needed for .rar and .7z archives (apt install p7zip-full / 7-zip)

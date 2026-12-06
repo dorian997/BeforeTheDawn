@@ -33,7 +33,7 @@ Hysteresis and cooldowns
     start_lobby.bat) are counted, never touched.
 
 Ports
-  Auto zones use port_first..port_last (default 28950-28959). They must not overlap the game server
+  Auto zones use port_first..port_last (default 28900-28949). They must not overlap the game server
   ports (port_first..port_last of the supervisor) or the map test port. A port is skipped when it is
   in use (UDP bind test), or when a live zone file says a zone uses it.
 
@@ -65,11 +65,11 @@ import time
 
 ZONE_DEFAULTS = {
     "enabled": False,
-    # Ports of auto started zones. Port 28960 is meant for the first, manual zone.
-    "port_first": 28950,
-    "port_last": 28959,
+    # Ports of auto started zones. Port 28960 is meant for the first, manual zone, 28950-28959 for more manual ones.
+    "port_first": 28900,
+    "port_last": 28949,       # 50 ports
     # Most zones alive at once, manual ones included.
-    "max_zones": 4,
+    "max_zones": 10,
     # Never stop below this many live zones (manual ones included).
     "min_zones": 1,
     # sv_maxclients of an auto started zone, and of a zone whose file has no "maxclients" yet.
@@ -162,7 +162,7 @@ class ZoneScaler:
             self.log.error("safezone autoscale off: port_first > port_last")
             return False
         low, high = sup["port_first"], sup["port_last"]
-        test_port = (sup.get("maps") or {}).get("test_port", 28999)
+        test_port = (sup.get("maps") or {}).get("test_port", 29050)
         if c["port_first"] <= high and c["port_last"] >= low:
             self.log.error("safezone autoscale off: ports %d-%d overlap the game server ports %d-%d",
                            c["port_first"], c["port_last"], low, high)

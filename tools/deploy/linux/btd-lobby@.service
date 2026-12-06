@@ -1,4 +1,4 @@
-# Safe zone (lobby) channel. Channel 1 listens on 28960; more channels use 28950, 28951, ...
+# Safe zone (lobby) channel. Channel 1 listens on 28960; more manual channels use 28950-28959 (28900-28949 are for the zones the supervisor starts by itself)
 # (set in /etc/btd/lobby-<n>.env). Install: see docs/ubuntu-hosting.md
 #   sudo systemctl enable --now btd-lobby@1
 [Unit]
