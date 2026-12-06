@@ -9,7 +9,8 @@
 //                       "lobby" = safe zone: no zombies, no damage, upgrades and queue
 //                       "game"  = match server: only accepts players sent by the lobby
 //   btd_server_id       id of this game server, set by the supervisor ("g<port>")
-//   btd_lobby_address   ip:port of the safe zone, game servers send players back there
+//   btd_lobby_address   ip:port of the safe zone, game servers send players back there (the
+//                       fallback when the supervisor lists several zones in zones/return.txt)
 //   btd_data_dir        folder (inside fs_game) shared by all servers, default "btd_data"
 //   btd_ticket_time     seconds a match ticket stays valid, default 60
 //   btd_test_name_id    1 = use the player name when there is no GUID (local tests only)
@@ -261,12 +262,94 @@ redirect(address, message)
 
 send_to_lobby(message)
 {
-	if(level.btd_lobby_address == "")
+	address = lobby_return_address();
+	// Tell the safe zone that this player is coming back, so it keeps a slot for them (see
+	// _lobby::playerConnected, btd_zone_reserve).
+	if(self.btd_persist && isDefined(self.btd_key))
+	{
+		self set_value("return_until", getRealTime() + 120);
+		self save_player();
+	}
+	if(address == "")
 	{
 		self iPrintLnBold("^1btd_lobby_address is not set on this server.");
 		return;
 	}
-	self thread redirect(level.btd_lobby_address, message);
+	self thread redirect(address, message);
+}
+
+// The safe zone a player goes back to. With several zones the supervisor lists them in
+// zones/return.txt with their free slots (see tools/supervisor/btd_zonescale.py); the players are
+// spread over them in proportion to the free slots, so an empty new zone fills first and a full
+// zone gets nobody. Without that file (or when it is old, or every zone is full) it is
+// btd_lobby_address.
+// exclude_port > 0: for a safe zone that is nearly full and wants to send a new player elsewhere. The
+// zone on that port is left out, only zones with more than min_free free slots are used, and there
+// is no fallback (returns "" when nothing fits).
+lobby_return_address(exclude_port, min_free)
+{
+	if(!isDefined(exclude_port))
+		exclude_port = 0;
+	if(!isDefined(min_free))
+		min_free = 0;
+	fallback = level.btd_lobby_address;
+	if(exclude_port > 0)
+		fallback = "";
+	data = read_kv_file(level.btd_data_dir + "/zones/return.txt");
+	if(!isDefined(data) || !isDefined(data["updated"]) || getRealTime() - to_int(data["updated"]) > 30)
+		return fallback;
+
+	// Players taken since the file was written count against the free slots of their zone.
+	if(!isDefined(level.btd_return_version) || level.btd_return_version != data["updated"])
+	{
+		level.btd_return_version = data["updated"];
+		level.btd_return_used = [];
+	}
+
+	count = to_int(data["count"]);
+	total = 0;
+	for(i = 0; i < count; i++)
+	{
+		free = return_free(data, i, exclude_port, min_free);
+		if(free > 0)
+			total += free;
+	}
+	if(total <= 0)
+		return fallback;
+
+	pick = randomInt(total);
+	for(i = 0; i < count; i++)
+	{
+		free = return_free(data, i, exclude_port, min_free);
+		if(free <= 0)
+			continue;
+		if(pick < free)
+		{
+			if(!isDefined(level.btd_return_used[i]))
+				level.btd_return_used[i] = 0;
+			level.btd_return_used[i] = level.btd_return_used[i] + 1;
+			return data["addr" + i];
+		}
+		pick -= free;
+	}
+	return fallback;
+}
+
+// Free slots of zone i in return.txt that a player may be sent to (0 = not this one).
+return_free(data, i, exclude_port, min_free)
+{
+	if(!isDefined(data["addr" + i]))
+		return 0;
+	if(exclude_port > 0)
+	{
+		parts = strTok(data["addr" + i], ":");
+		if(parts.size > 1 && int(parts[parts.size - 1]) == exclude_port)
+			return 0;
+	}
+	free = to_int(data["free" + i]) - min_free;
+	if(isDefined(level.btd_return_used[i]))
+		free -= level.btd_return_used[i];
+	return free;
 }
 
 // Parses "x y z" or "x y z yaw" (whole numbers). Returns a struct with origin and angles, or undefined.
