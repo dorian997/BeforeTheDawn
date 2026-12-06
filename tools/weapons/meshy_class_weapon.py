@@ -5,7 +5,7 @@
 #   python3 tools/weapons/meshy_class_weapon.py <unpacked meshy folder> <weapon id> <muzzle axis> <length in inches> \
 #           <grip h> <grip v> <muzzle h> <muzzle v>
 #
-# <weapon id> is the weapon file name without _mp (capacitorrifle). <muzzle axis> is -x, -y or +y: the Meshy axis the
+# <weapon id> is the weapon file name without _mp (capacitorrifle). <muzzle axis> is +x, -x, -y or +y: the Meshy axis the
 # barrel points along. The grip and muzzle values are read off a side render in Meshy units (the long axis is 1.0);
 # the grip becomes the origin, so changing it shifts how the gun sits in the hands. Example (Capacitor Rifle):
 #   python3 tools/weapons/meshy_class_weapon.py /tmp/Meshy_AI_Capacitor_Rifle... capacitorrifle +y 40 -0.24 -0.065 0.495 0.077
@@ -17,6 +17,7 @@ folder, wid, axis, length, gh, gv, mh, mv = sys.argv[-8:]
 length, gh, gv, mh, mv = map(float, (length, gh, gv, mh, mv))
 ROOT = os.getcwd()
 ROT = {
+ '+x': Matrix(((1,0,0),(0,1,0),(0,0,1))),
  '-x': Matrix(((-1,0,0),(0,-1,0),(0,0,1))),
  '-y': Matrix(((0,-1,0),(1,0,0),(0,0,1))),
  '+y': Matrix(((0,1,0),(-1,0,0),(0,0,1))),
@@ -29,7 +30,7 @@ me, mw = ob.data, ob.matrix_world
 nm = mw.to_3x3().inverted().transposed()
 me.calc_loop_triangles()
 uvl = me.uv_layers.active.data
-def side(h, v): return Vector((h, 0, v)) if axis == '-x' else Vector((0, h, v))
+def side(h, v): return Vector((h, 0, v)) if axis in ('-x', '+x') else Vector((0, h, v))
 g = R @ (side(gh, gv) * length)
 mz = R @ (side(mh, mv) * length) - g
 verts = [tuple(R @ ((mw @ v.co) * length) - g) for v in me.vertices]
@@ -65,8 +66,8 @@ os.makedirs(f'{ROOT}/custom_weapons/texture_assets/btd_weapons', exist_ok=True)
 open(f'{ROOT}/custom_weapons/model_export/btd_weapons/weapon_btd_{wid}.xmodel_export', 'w', newline='').write('\n'.join(out))
 pngs = glob.glob(f'{folder}/*.png')
 col = [p for p in pngs if p.endswith('_texture.png')][0]
-nrm = [p for p in pngs if p.endswith('_normal.png')][0]
+nrm = [p for p in pngs if p.endswith('_normal.png')]   # some exports have no normal map: flat one
 Image.open(col).convert('RGB').resize((1024, 1024), Image.LANCZOS).save(f'{ROOT}/custom_weapons/texture_assets/btd_weapons/btd_{wid}_col.tga')
-Image.open(nrm).convert('RGB').resize((1024, 1024), Image.LANCZOS).save(f'{ROOT}/custom_weapons/texture_assets/btd_weapons/btd_{wid}_nml.tga')
+(Image.open(nrm[0]).convert('RGB').resize((1024, 1024), Image.LANCZOS) if nrm else Image.new('RGB', (1024, 1024), (128, 128, 255))).save(f'{ROOT}/custom_weapons/texture_assets/btd_weapons/btd_{wid}_nml.tga')
 lo = [min(p[i] for p in verts) for i in range(3)]; hi = [max(p[i] for p in verts) for i in range(3)]
 print('DONE', wid, 'tris', len(me.loop_triangles), 'verts', len(verts), 'bbox', [round(x, 1) for x in lo], [round(x, 1) for x in hi], 'flash', [round(x, 1) for x in mz])

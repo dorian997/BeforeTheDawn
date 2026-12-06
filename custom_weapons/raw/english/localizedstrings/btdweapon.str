@@ -119,11 +119,23 @@ LANG_ENGLISH        "Belt-Fed Heavy MG"
 REFERENCE           GATLINGMINIGUN
 LANG_ENGLISH        "Gatling Minigun"
 
+REFERENCE           THUNDERCANNON
+LANG_ENGLISH        "Thunder Cannon"
+
 REFERENCE           VOLTAICSHOTGUN
 LANG_ENGLISH        "Voltaic Shotgun"
 
 REFERENCE           STORMPISTOL
 LANG_ENGLISH        "Storm Pistol"
+
+REFERENCE           OVERLOADREVOLVER
+LANG_ENGLISH        "Overload Revolver"
+
+REFERENCE           IONSMG
+LANG_ENGLISH        "Ion SMG"
+
+REFERENCE           CHAINLIGHTNINGGUN
+LANG_ENGLISH        "Chain Lightning Gun"
 
 REFERENCE           CAPACITORRIFLE
 LANG_ENGLISH        "Capacitor Rifle"

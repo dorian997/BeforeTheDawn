@@ -120,7 +120,14 @@ xmodel,weapon_btd_teslapistol
 xmodel,weapon_btd_gearrifle
 xmodel,weapon_btd_pneumaticcarbine
 xmodel,weapon_btd_boltthrower
+xmodel,weapon_btd_thundercannon
+xmodel,weapon_btd_voltaicshotgun
+xmodel,weapon_btd_stormpistol
+xmodel,weapon_btd_overloadrevolver
+xmodel,weapon_btd_ionsmg
+xmodel,weapon_btd_chainlightninggun
 xmodel,weapon_btd_capacitorrifle
+xmodel,weapon_btd_arccaster
 xmodel,btd_sentry_base
 xmodel,btd_sentry_gun
 xmodel,btd_sentry2_base
@@ -172,7 +179,11 @@ weapon,mp/handcannonrevolver_mp
 weapon,mp/drumsupportgun_mp
 weapon,mp/beltfedheavymg_mp
 weapon,mp/gatlingminigun_mp
+weapon,mp/thundercannon_mp
 weapon,mp/voltaicshotgun_mp
 weapon,mp/stormpistol_mp
+weapon,mp/overloadrevolver_mp
+weapon,mp/ionsmg_mp
+weapon,mp/chainlightninggun_mp
 weapon,mp/capacitorrifle_mp
 weapon,mp/arccaster_mp
