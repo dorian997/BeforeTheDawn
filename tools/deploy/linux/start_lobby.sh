@@ -6,7 +6,7 @@ cd "$(dirname "$0")" || exit 1
 HOME_DIR="$(pwd)"
 PORT="${BTD_PORT:-28960}"
 MAXCLIENTS="${BTD_MAXCLIENTS:-40}"
-MAP="${BTD_MAP:-mp_crash}"
+MAP="${BTD_MAP:-mp_sbase}"
 CFG="${BTD_CFG:-server_lobby.cfg}"
 
 exec ./cod4x18_dedrun \
