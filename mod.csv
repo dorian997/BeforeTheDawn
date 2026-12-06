@@ -116,6 +116,7 @@ xmodel,weapon_btd_plasmarifle
 xmodel,weapon_btd_laserrifle
 xmodel,weapon_btd_flamethrower
 xmodel,weapon_btd_nukelauncher
+xmodel,btd_sentry
 weapon,mp/tommygun_mp
 weapon,mp/plasmarifle_mp
 weapon,mp/laserrifle_mp

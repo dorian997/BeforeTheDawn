@@ -10,6 +10,10 @@ Pet oružja napravljenih u Meshyju i pretvorenih za CoD4:
 | Steampunk Laser Rifle | `laserrifle_mp` | `weapon_btd_laserrifle` | sniper | 3600 | 90 | M14 |
 | Nuke Launcher | `nukelauncher_mp` | `weapon_btd_nukelauncher` | launcher | 6000 | 100 | RPG-7, radijus 700 |
 
+Uz njih je tu i `btd_sentry`, Engineerov turret (Meshy sentry gun, ~11.5k trokuta, oko 40 inča visok,
+cijev gleda u +X, ishodište na podu ispod tronošca). Nije oružje nego script model, pa ne troši mjesto u limitu
+od 128 oružja. Pretvara se s `tools/weapons/meshy_sentry_to_xmodel.py`.
+
 Cijene i leveli su u `sourcecode/btd_menus/buy_menu/_weapon_table.gsc`, a stats (damage, metci, brzina) u
 `sourcecode/weapons/mp/<ime>_mp`.
 
@@ -26,10 +30,10 @@ Folder je složen kao korijen CoD4 instalacije, pa se cijeli kopira u `Call of D
 ## Build
 
 1. Kopiraj sadržaj ovog foldera u korijen CoD4 instalacije.
-2. Pokreni `bin\asset_manager.exe`, otvori `source_data\btd_weapons.gdt` i za svih 10 zapisa klikni Convert
+2. Pokreni `bin\asset_manager.exe`, otvori `source_data\btd_weapons.gdt` i za svih 12 zapisa klikni Convert
    (ili `bin\converter.exe` za cijeli GDT). Nastaju `raw\xmodel\weapon_btd_*`, `raw\materials\mtl_btd_*` i
    `raw\images\btd_*`.
-3. Mod Builder (Launcher): build mod.ff s ovim `mod.csv` (zadnjih 11 redova su custom oružja) i iwd kao i
+3. Mod Builder (Launcher): build mod.ff s ovim `mod.csv` (zadnjih 12 redova su custom oružja i turret) i iwd kao i
    inače.
 4. `btd_custom_weapons` je po defaultu 1 (u `btd_settings.cfg`). Na serveru koji još ima stari mod.ff bez
    modela stavi 0, inače se server sruši na precacheu.
