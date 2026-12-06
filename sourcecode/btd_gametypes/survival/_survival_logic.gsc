@@ -191,7 +191,11 @@ startsurvival()
 				for(i=0;i<num;i++)
 				{		
 					wait time; 
-					ent = k3\_zombie::spawnzombie();
+					isflyer = btd_zombies\_flyer::want_flyer(w + 1);
+					if(isflyer)
+						ent = btd_zombies\_flyer::spawnflyer();
+					else
+						ent = k3\_zombie::spawnzombie();
 					if(!isDefined(ent))
 						continue;
 					if(level.wavetospawn > 0)
@@ -202,6 +206,9 @@ startsurvival()
 					if(isDefined(level.tempzombies[z]))
 						level.tempzombies[z] = undefined;
 						
+					if(isflyer)
+						continue;	// flyers fly on their own, no PeZBOT
+
 					ent.pers["isBot"] = true;		
 					ent.bIsBot = true;
 					ent thread svr\PeZBOT::Connected();			

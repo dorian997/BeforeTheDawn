@@ -73,6 +73,7 @@ precache()
 	level.zomanimdist = createdvar("btd_zomanimdist",2000,0,100000,"int");
 	level.allowragdoll = 1;
 	btd_zombies\_boss::init();
+	btd_zombies\_flyer::init();
 	setDvar("scr_killcam_time",10);
 	setDvar("scr_killcam_posttime",2);
 }
