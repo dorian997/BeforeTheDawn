@@ -1,0 +1,380 @@
+//================================================================================================
+// File Name  : _pyramid.gsc
+// File Info  : The final boss "Eye of the Void": a pyramid-shaped spaceship with a giant eye in the
+//              middle (Eye of Providence), corrupted by demonism and technology. It is boss number 6
+//              in _boss.gsc (after Butcher, Reaper, Warlord, Brood Mother and Behemoth), so it comes
+//              after every five boss waves, and again one step stronger on every later round.
+//              Set btd_pyramid_enable 0 to leave it out of the rotation.
+//
+//              It flies (no PeZBOT): it circles high above the nearest player and
+//                - fires red rays from its eye at random players (same ray bars, same global ray
+//                  entity counter as the Eye Brain and the Alien ships, level.eye_beams),
+//                - launches small alien ships (_alienship.gsc scouts, they are normal zombies),
+//                - launches zombies (ground zombies and flying zombies from _flyer.gsc),
+//                - fires one rocket at one random player every btd_pyramid_rocket seconds (default 2),
+//                  using the Warlord's rocket (_boss.gsc fire_rocket).
+//              Under btd_pyramid_enrage (30 %) of its health everything comes faster.
+//              Health, name, reward and the health bar are the normal boss code in _boss.gsc.
+//              When it dies every ship it launched flies away so the wave can end.
+//
+// Dvars (btd_settings.cfg):
+//   btd_pyramid_custom_model  1 = use the btd_pyramid model (must be built into mod.ff)       default 0
+//   btd_pyramid_enable        1 = in the boss rotation                                        default 1
+//   btd_pyramid_health        base health (scaled by wave and players like every boss)        default 30000
+//   btd_pyramid_speed         flight speed, units per 0.05 s                                  default 4
+//   btd_pyramid_height        hover height above the target player                            default 900
+//   btd_pyramid_radius        circle radius around the target player                          default 1100
+//   btd_pyramid_ray_cooldown  seconds between two rays                                        default 6
+//   btd_pyramid_ray_charge    ray charge seconds (red glow, then the ray)                     default 1.2
+//   btd_pyramid_ray_time      ray duration seconds                                            default 2
+//   btd_pyramid_ray_dmg       ray damage every 0.1 s                                          default 6
+//   btd_pyramid_ray_track     ray aim speed, units per 0.05 s                                 default 6
+//   btd_pyramid_ray_max       most rays of the boss on at the same time                       default 2
+//   btd_pyramid_rocket        seconds between rockets (each at 1 random player)               default 2
+//   btd_pyramid_rocket_dmg    rocket damage (scaled by wave)                                  default 40
+//   btd_pyramid_rocket_radius rocket blast radius                                             default 130
+//   btd_pyramid_rocket_speed  rocket speed, units per second                                  default 1000
+//   btd_pyramid_ship_interval seconds between ship launches (0 = none)                        default 20
+//   btd_pyramid_ship_count    ships per launch                                                default 2
+//   btd_pyramid_ship_max      most launched ships alive at once                               default 6
+//   btd_pyramid_zombie_interval seconds between zombie launches (0 = none)                    default 15
+//   btd_pyramid_zombie_count  zombies per launch (+1 per player, a third of them fly)         default 4
+//   btd_pyramid_enrage        health fraction in percent below which it speeds up             default 30
+//
+// Model: ONE constant, level.pyramid_model, set in init() below. Until the Meshy model is built into
+// the mod it is the placeholder "zombie" model (like all other bosses). To drop the real model in,
+// build btd_pyramid (see custom_bosses/README.md, section Eye of the Void), add it to mod.ff and set
+// btd_pyramid_custom_model 1 (or change level.pyramid_model_custom above). tag_flash (optional) is the eye: rays
+// come out of it. Without it the eye is 40 units under the origin.
+//================================================================================================
+
+#include btd_general\_dvardef;
+
+init()
+{
+	level.pyramid_enable = createdvar("btd_pyramid_enable", 1, 0, 1, "int");
+	level.pyramid_health = createdvar("btd_pyramid_health", 30000, 100, 10000000, "int");
+	level.pyramid_speed = createdvar("btd_pyramid_speed", 4, 1, 30, "int");
+	level.pyramid_height = createdvar("btd_pyramid_height", 900, 300, 3000, "int");
+	level.pyramid_radius = createdvar("btd_pyramid_radius", 1100, 200, 3000, "int");
+	level.pyramid_ray_cd = createdvar("btd_pyramid_ray_cooldown", 6, 1, 60, "int");
+	level.pyramid_ray_charge = createdvar("btd_pyramid_ray_charge", 1.2, 0.2, 5, "float");
+	level.pyramid_ray_time = createdvar("btd_pyramid_ray_time", 2, 0.3, 10, "float");
+	level.pyramid_ray_dmg = createdvar("btd_pyramid_ray_dmg", 6, 0, 200, "int");
+	level.pyramid_ray_track = createdvar("btd_pyramid_ray_track", 6, 1, 30, "int");
+	level.pyramid_ray_max = createdvar("btd_pyramid_ray_max", 2, 1, 4, "int");
+	level.pyramid_rocket = createdvar("btd_pyramid_rocket", 2, 0.5, 30, "float");
+	level.pyramid_rocket_dmg = createdvar("btd_pyramid_rocket_dmg", 40, 1, 1000, "int");
+	level.pyramid_rocket_radius = createdvar("btd_pyramid_rocket_radius", 130, 30, 600, "int");
+	level.pyramid_rocket_speed = createdvar("btd_pyramid_rocket_speed", 1000, 200, 3000, "int");
+	level.pyramid_ship_interval = createdvar("btd_pyramid_ship_interval", 20, 0, 300, "int");
+	level.pyramid_ship_count = createdvar("btd_pyramid_ship_count", 2, 1, 6, "int");
+	level.pyramid_ship_max = createdvar("btd_pyramid_ship_max", 6, 1, 12, "int");
+	level.pyramid_zombie_interval = createdvar("btd_pyramid_zombie_interval", 15, 0, 300, "int");
+	level.pyramid_zombie_count = createdvar("btd_pyramid_zombie_count", 4, 1, 30, "int");
+	level.pyramid_enrage = createdvar("btd_pyramid_enrage", 30, 0, 100, "int");
+
+	// ---- the model: the only place that names it ----
+	level.pyramid_model_placeholder = "zombie";
+	level.pyramid_model_custom = "btd_pyramid";
+	level.pyramid_model = level.pyramid_model_placeholder;
+	level.pyramid_custom = createdvar("btd_pyramid_custom_model", 0, 0, 1, "int");	// separate from btd_custom_bosses: a server without the model in mod.ff crashes on precache
+	if(level.pyramid_custom)
+		level.pyramid_model = level.pyramid_model_custom;
+}
+
+// called from _boss.gsc define_bosses(); returns the boss definition or undefined when switched off
+add_def()
+{
+	if(!level.pyramid_enable)
+		return undefined;
+
+	b = btd_zombies\_boss::add_boss("Eye of the Void", level.pyramid_model, level.pyramid_health, 0, 0, 0, 1);
+	b.walkparts = [];
+	b.flying = true;
+	b.eyeheight = 0;
+	b.enrage = level.pyramid_enrage / 100.0;
+	return b;
+}
+
+eye_origin()
+{
+	if(level.pyramid_custom)
+		return self getTagOrigin("tag_flash");
+	return self.origin + (0,0,-40);
+}
+
+think()
+{
+	self endon("death");
+	level.alien_gone = false;	// the shared small ship code reads it
+	self.orbit = randomInt(360);
+	self.rayaim = self.origin;
+	self.nextrocket = gettime() + 3000;
+	self.nextray = gettime() + 4000;
+	self.nextship = gettime() + 6000;
+	self.nextzombie = gettime() + 4000;
+	self.shipslot = 0;
+	self.beams = 0;
+
+	self thread retire_on_death();
+	self thread eye_glow();
+	self thread fly();
+
+	while(1)
+	{
+		wait 0.1;
+		if(!isDefined(self.enraged))
+			self.enraged = false;
+		if(!self.enraged && self.def.enrage > 0 && self.health < self.maxhealth * self.def.enrage)
+		{
+			self.enraged = true;
+			iPrintlnBold("^1" + self.def.name + " ^7is enraged!");
+			self playSound(level.boss_snd_roar);
+			earthquake(1.0, 2.0, self.origin, 2000);
+		}
+		rage = 1.0;
+		if(self.enraged)
+			rage = 0.6;
+		now = gettime();
+
+		players = btd_zombies\_boss::playing_players();
+		if(!players.size)
+			continue;
+
+		// one rocket every btd_pyramid_rocket seconds at one random player
+		if(now >= self.nextrocket)
+		{
+			self.nextrocket = now + int(level.pyramid_rocket * 1000 * rage);
+			target = players[randomInt(players.size)];
+			self thread fire_at(target);
+		}
+
+		// red ray from the eye at a random player it can see
+		if(now >= self.nextray && self.beams < level.pyramid_ray_max && level.eye_beams < level.eye_maxbeams + level.pyramid_ray_max)
+		{
+			target = players[randomInt(players.size)];
+			if(sightTracePassed(self eye_origin(), target getEye(), false, self))
+			{
+				self.nextray = now + int(level.pyramid_ray_cd * 1000 * rage);
+				self thread fire_ray(target);
+			}
+			else
+				self.nextray = now + 500;
+		}
+
+		if(level.pyramid_ship_interval > 0 && now >= self.nextship)
+		{
+			self.nextship = now + int(level.pyramid_ship_interval * 1000 * rage);
+			self launch_ships();
+		}
+
+		if(level.pyramid_zombie_interval > 0 && now >= self.nextzombie)
+		{
+			self.nextzombie = now + int(level.pyramid_zombie_interval * 1000 * rage);
+			self launch_zombies(players.size);
+		}
+	}
+}
+
+// slowly circles at hover height over the nearest player, always facing him
+fly()
+{
+	self endon("death");
+	wait 0.1;
+	while(1)
+	{
+		wait 0.05;
+		target = btd_zombies\_alienship::nearest_player(self.origin);
+		if(!isDefined(target))
+			continue;
+		self.orbit += 0.2;
+		goal = target.origin + anglesToForward((0, self.orbit, 0)) * level.pyramid_radius + (0,0,level.pyramid_height);
+		self.angles = (0, vectorToAngles(target.origin - self.origin)[1], 0);
+		speed = level.pyramid_speed;
+		if(self.enraged)
+			speed = int(speed * 1.5);
+		self btd_zombies\_alienship::step_to(goal, speed);
+	}
+}
+
+// red glow in the eye so the placeholder can be seen and the eye is easy to aim at
+eye_glow()
+{
+	self endon("death");
+	while(1)
+	{
+		wait 0.4;
+		playfx(level.eye_fx_dot, self eye_origin());
+	}
+}
+
+fire_at(target)
+{
+	if(!isDefined(target) || target.sessionstate != "playing")
+		return;
+	start = self eye_origin();
+	self playSound(level.boss_snd_rocket);
+	thread btd_zombies\_boss::fire_rocket(self, start, target.origin + (0,0,30), level.pyramid_rocket_speed, level.pyramid_rocket_radius, level.pyramid_rocket_dmg * self.dmgscale);
+}
+
+// ---- rays ----
+fire_ray(target)
+{
+	self.beams++;
+	level.eye_beams++;
+	b = spawnstruct();
+	b.segs = [];
+	b.removed = false;
+	self thread watch_ray(b);
+
+	self.rayaim = target getEye();
+	self.rayend = false;
+
+	endtime = gettime() + int(level.pyramid_ray_charge * 1000);
+	nextglow = 0;
+	while(gettime() < endtime)
+	{
+		wait 0.05;
+		btd_zombies\_alienship::aim_at(target, level.pyramid_ray_track * 2);
+		if(gettime() >= nextglow)
+		{
+			nextglow = gettime() + 250;
+			playfx(level.eye_fx_dot, self eye_origin());
+		}
+	}
+
+	endtime = gettime() + int(level.pyramid_ray_time * 1000);
+	nextdmg = 0;
+	tick = 0;
+	while(gettime() < endtime)
+	{
+		wait 0.05;
+		tick++;
+		btd_zombies\_alienship::aim_at(target, level.pyramid_ray_track);
+
+		start = self eye_origin();
+		dir = vectorNormalize(self.rayaim - start);
+		trace = bulletTrace(start, start + dir * 3500, false, self);
+		end = trace["position"];
+		btd_zombies\_eyebrain::draw_ray(b, start, end, tick);
+
+		if(level.pyramid_ray_dmg > 0 && gettime() >= nextdmg)
+		{
+			nextdmg = gettime() + 100;
+			self ray_damage(start, end);
+		}
+	}
+
+	self notify("ray_end");
+	self.beams--;
+	btd_zombies\_eyebrain::remove_ray(b);
+}
+
+watch_ray(b)
+{
+	self endon("ray_end");
+	self waittill("death");
+	btd_zombies\_eyebrain::remove_ray(b);
+}
+
+ray_damage(start, end)
+{
+	v = end - start;
+	vv = btd_zombies\_eyebrain::dot(v, v);
+	if(vv < 1)
+		return;
+
+	dmg = int(level.pyramid_ray_dmg * self.dmgscale);
+	if(dmg < 1)
+		dmg = 1;
+
+	players = btd_zombies\_boss::playing_players();
+	for(i = 0; i < players.size; i++)
+	{
+		p = players[i];
+		pos = p.origin + (0,0,40);
+		t = btd_zombies\_eyebrain::dot(pos - start, v) / vv;
+		if(t < 0)
+			t = 0;
+		if(t > 1)
+			t = 1;
+		if(distance(start + v * t, pos) > 40)
+			continue;
+		p thread [[level.callbackPlayerDamage]](self, self, dmg, 0, "MOD_EXPLOSIVE", "", pos, vectorNormalize(v), "none", 0);
+	}
+}
+
+// ---- launched ships and zombies ----
+count_ships()
+{
+	return btd_zombies\_alienship::count_ships();
+}
+
+launch_ships()
+{
+	self playSound(level.boss_snd_roar);
+	for(i = 0; i < level.pyramid_ship_count; i++)
+	{
+		if(count_ships() >= level.pyramid_ship_max)
+			return;
+		if(level.maxzombies && level.zombies.size >= level.maxzombies)
+			return;
+		s = btd_zombies\_alienship::spawn_ship(false, self.origin);
+		if(isDefined(s))
+		{
+			s.slot = self.shipslot;
+			s.slots = level.pyramid_ship_max;
+			self.shipslot++;
+		}
+		wait 0.5;
+	}
+}
+
+launch_zombies(numplayers)
+{
+	count = level.pyramid_zombie_count + numplayers;
+	free = 9999;
+	if(level.maxzombies)
+		free = level.maxzombies - level.zombies.size - 2;	// keep room for ships
+	if(count > free)
+		count = free;
+	if(count < 1)
+		return;
+
+	self playSound(level.boss_snd_roar);
+	flyers = int(count / 3);
+	for(i = 0; i < count; i++)
+	{
+		if(i < flyers)
+		{
+			z = btd_zombies\_flyer::spawnflyer();
+			if(isDefined(z))
+				z.origin = self.origin + (0,0,-150);	// drops out of the pyramid
+		}
+		else
+		{
+			z = k3\_zombie::spawnzombie();
+			if(isDefined(z))
+			{
+				z.pers["isBot"] = true;
+				z.bIsBot = true;
+				z thread svr\PeZBOT::Connected();
+			}
+		}
+		wait 0.3;
+	}
+}
+
+// when the boss dies, every ship it launched flies away so the wave can end
+retire_on_death()
+{
+	self waittill("death");
+	level.alien_gone = true;
+	zombies = level.zombies;
+	for(i = 0; i < zombies.size; i++)
+	{
+		if(isDefined(zombies[i]) && isDefined(zombies[i].isalien))
+			zombies[i] thread btd_zombies\_alienship::leave();
+	}
+}

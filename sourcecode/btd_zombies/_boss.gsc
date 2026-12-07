@@ -50,6 +50,7 @@ init()
 	level.boss_snd_gun = "weap_m249saw_fire_npc";
 	level.boss_snd_rocket = "weap_rpg_fire_npc";
 
+	btd_zombies\_pyramid::init();
 	define_bosses();
 
 	for(i = 0; i < level.boss_defs.size; i++)
@@ -214,6 +215,10 @@ define_bosses()
 		add_anim(b, "summon", "tag_summon_", 6);
 		b.plasma_tag = "tag_flash";	// in front of the raised arms
 	}
+
+	// 6. Eye of the Void: the final final boss, a flying pyramid ship with a giant eye (_pyramid.gsc).
+	// Rays, rockets every 2 s at a random player, launches ships and zombies. Own AI, no PeZBOT.
+	btd_zombies\_pyramid::add_def();
 }
 
 add_boss(name, model, health, speed, meleedmg, meleerange, meleecd)
@@ -283,7 +288,7 @@ run_boss_wave(normalwave)
 {
 	level.bosswavecount++;
 	index = (level.bosswavecount - 1) % level.boss_defs.size;
-	cheat = getDvarInt("btd_cheat_boss");	// test cheat: always this boss (1 to 5)
+	cheat = getDvarInt("btd_cheat_boss");	// test cheat: always this boss (1 to 6)
 	if(cheat >= 1 && cheat <= level.boss_defs.size)
 		index = cheat - 1;
 	cycle = int((level.bosswavecount - 1) / level.boss_defs.size);
@@ -398,6 +403,8 @@ spawn_boss(def, normalwave, cycle)
 	dmgscale = (level.boss_dmg_pct / 100.0) * (1.0 + (normalwave - 1) * 0.05) * (1.0 + cycle * 0.25);
 
 	spawnpoint = random_spawn_origin();
+	if(isDefined(def.flying))
+		spawnpoint = spawnpoint + (0,0,level.pyramid_height);
 	boss = spawn("script_model", spawnpoint);
 	boss setModel(def.model);
 	boss.angles = (0,0,0);
@@ -422,6 +429,16 @@ spawn_boss(def, normalwave, cycle)
 	boss.nextmelee = 0;
 
 	level.bosses[level.bosses.size] = boss;
+
+	if(isDefined(def.flying))
+	{
+		// flying boss: own AI in _pyramid.gsc, no PeZBOT, no walk parts
+		boss thread boss_damage(health);
+		boss thread btd_zombies\_pyramid::think();
+		boss thread boss_sounds();
+		thread boss_hud(boss);
+		return boss;
+	}
 
 	boss thread boss_parts();
 	boss thread boss_damage(health);

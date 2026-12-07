@@ -90,3 +90,19 @@ treba ponoviti u skripti ili ispeći poze iz svog .blenda.
   (V flip je isti kao kod oružja); javi ako je model zrcaljen.
 - Dijelovi (tijelo, noge, ruke) su zasebne površine, pa se pri većem pomaku može vidjeti uski razmak u kuku i
   ramenu. Trup se ne njiše.
+
+## Eye of the Void (završni boss, leteća piramida) — model još ne postoji
+
+Skripta `sourcecode/btd_zombies/_pyramid.gsc`, boss broj 6 u rotaciji. Dok nema modela koristi se placeholder `zombie`
+(konstanta `level.pyramid_model_placeholder`, pravi model je `level.pyramid_model_custom` = `btd_pyramid`).
+Kad model bude u `mod.ff`, uključi `btd_pyramid_custom_model "1"`. Model je statičan, 1 površina, ishodište u sredini,
+oko 700 širok i 600 visok; `tag_flash` neka bude usred oka (iz njega izlaze rayevi i rakete). Izvoz kao alien brodovi:
+`python3 tools/boss/servant_rig.py <Meshy folder> <radni folder> pyramid`, pa `boss_flipbook.py pyramid ...` (treba dodati ime u skripte).
+
+Prompt za Meshy:
+
+> Colossal floating pyramid spaceship, Eye of Providence style: a giant glowing red eye with a slit pupil set in the middle of the pyramid face,
+> surrounded by a ring of black spikes. The hull is corrupted by demonism and technology: dark rusted metal plates fused with pulsing flesh and
+> bone, glowing red runes and circuitry veins, cracked obsidian panels, hanging cables and tendrils, demonic horns on the three upper edges,
+> exhaust vents glowing orange, missile pods and laser emitters under the hull. Sci-fi horror, game-ready, symmetrical, PBR textures, dark palette
+> with red and orange emissive details, A-pose not needed, single static model, no background.
