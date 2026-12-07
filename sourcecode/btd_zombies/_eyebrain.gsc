@@ -1,8 +1,8 @@
 //================================================================================================
 // File Name  : _eyebrain.gsc
 // File Info  : Eye Brains. Every time the Brood Mother has lost btd_eye_step (10) percent of her
-//              health, a floating Eye Brain comes out of her. It has btd_eye_health (10) percent
-//              of the Brood Mother's maximum health. It keeps its distance from the nearest
+//              health, a floating Eye Brain comes out of her. It has btd_eye_health (1500)
+//              health, plus btd_eye_health_per_player (150) per player beyond the first. It keeps its distance from the nearest
 //              player and, when it sees one, charges up for a moment (a red glow at its eye, the
 //              aim still follows the player) and then fires a red ray from its eye. The ray is a
 //              chain of red bars from the eye to where it hits (a wall or a player) and stays on
@@ -16,7 +16,8 @@
 //
 // Dvars (btd_settings.cfg):
 //   btd_eye_step       Brood Mother health lost per Eye Brain, percent of her max health   default 10
-//   btd_eye_health     Eye Brain health, percent of the Brood Mother's max health          default 10
+//   btd_eye_health     Eye Brain health for one player (absolute)                          default 1500
+//   btd_eye_health_per_player  extra health per player beyond the first                    default 150
 //   btd_eye_max        most Eye Brains alive at once                                       default 6
 //   btd_eye_speed      units per 0.05 s                                                    default 5
 //   btd_eye_range      farthest distance it fires the ray from                             default 1500
@@ -36,7 +37,8 @@
 init()
 {
 	level.eye_step = createdvar("btd_eye_step", 10, 1, 100, "int");
-	level.eye_health_pct = createdvar("btd_eye_health", 10, 1, 100, "int");
+	level.eye_health = createdvar("btd_eye_health", 1500, 1, 1000000, "int");
+	level.eye_health_pp = createdvar("btd_eye_health_per_player", 150, 0, 1000000, "int");
 	level.eye_max = createdvar("btd_eye_max", 6, 0, 30, "int");
 	level.eye_speed = createdvar("btd_eye_speed", 5, 1, 30, "int");
 	level.eye_range = createdvar("btd_eye_range", 1500, 400, 3000, "int");
@@ -79,7 +81,10 @@ boss_hit(boss)
 release()
 {
 	pos = self.origin + (randomInt(81) - 40, randomInt(81) - 40, 120);
-	spawneye(pos, int(self.maxhealth * level.eye_health_pct / 100.0));
+	numplayers = btd_zombies\_boss::playing_players().size;
+	if(numplayers < 1)
+		numplayers = 1;
+	spawneye(pos, level.eye_health + level.eye_health_pp * (numplayers - 1));
 }
 
 count_alive()

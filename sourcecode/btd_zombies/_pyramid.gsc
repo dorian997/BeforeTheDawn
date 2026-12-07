@@ -23,7 +23,8 @@
 //   btd_pyramid_custom_model  1 = use the btd_pyramid model (must be built into mod.ff)       default 0
 //   btd_pyramid_cyborg_custom_model / _abom_custom_model  1 = use btd_cyborg / btd_abomination (must be in mod.ff)  default 0
 //   btd_pyramid_enable        1 = in the boss rotation                                        default 1
-//   btd_pyramid_health        base health (scaled by wave and players like every boss)        default 30000
+//   btd_pyramid_health        base health for one player (scaled by wave like every boss)      default 25000
+//   btd_pyramid_health_per_player  extra health per player beyond the first                    default 20000
 //   btd_pyramid_speed         flight speed, units per 0.05 s                                  default 4
 //   btd_pyramid_height        hover height above the target player                            default 900
 //   btd_pyramid_radius        circle radius around the target player                          default 1100
@@ -45,11 +46,13 @@
 //   btd_pyramid_cyborg_interval seconds between cyborg drops (0 = none)                      default 25
 //   btd_pyramid_cyborg_count  cyborgs per drop (+1 per 2 players)                              default 2
 //   btd_pyramid_cyborg_max    most cyborgs alive at once                                       default 8
-//   btd_pyramid_cyborg_health health, percent of a normal zombie                              default 600
+//   btd_pyramid_cyborg_health health for one player (absolute)                                 default 2500
+//   btd_pyramid_cyborg_health_per_player  extra health per player beyond the first             default 200
 //   btd_pyramid_cyborg_speed_mult  speed, times a normal zombie (btd_zomspeed)                 default 2.5
 //   btd_pyramid_cyborg_dmg_mult    melee damage, times a normal zombie (btd_zomdmg)            default 2
 //   btd_pyramid_abom_step     every this many percent of the boss's health lost an abomination drops   default 30
-//   btd_pyramid_abom_health   health, percent of a normal zombie                              default 4000
+//   btd_pyramid_abom_health   health for one player (absolute)                                 default 7000
+//   btd_pyramid_abom_health_per_player  extra health per player beyond the first               default 5000
 //   btd_pyramid_abom_speed_mult speed, times a normal zombie                                   default 0.8
 //   btd_pyramid_abom_dmg_mult melee damage when close, times a normal zombie                   default 4
 //   btd_pyramid_abom_rocket_interval / _count / _dmg / _radius  rocket launcher arm            default 4 s / 2 / 45 / 120
@@ -68,7 +71,8 @@
 init()
 {
 	level.pyramid_enable = createdvar("btd_pyramid_enable", 1, 0, 1, "int");
-	level.pyramid_health = createdvar("btd_pyramid_health", 30000, 100, 10000000, "int");
+	level.pyramid_health = createdvar("btd_pyramid_health", 25000, 100, 10000000, "int");
+	level.pyramid_health_pp = createdvar("btd_pyramid_health_per_player", 20000, 0, 10000000, "int");
 	level.pyramid_speed = createdvar("btd_pyramid_speed", 4, 1, 30, "int");
 	level.pyramid_height = createdvar("btd_pyramid_height", 900, 300, 3000, "int");
 	level.pyramid_radius = createdvar("btd_pyramid_radius", 1100, 200, 3000, "int");
@@ -90,11 +94,13 @@ init()
 	level.pyramid_cyborg_interval = createdvar("btd_pyramid_cyborg_interval", 25, 0, 300, "int");
 	level.pyramid_cyborg_count = createdvar("btd_pyramid_cyborg_count", 2, 1, 10, "int");
 	level.pyramid_cyborg_max = createdvar("btd_pyramid_cyborg_max", 8, 1, 30, "int");
-	level.pyramid_cyborg_health = createdvar("btd_pyramid_cyborg_health", 600, 10, 100000, "int");
+	level.pyramid_cyborg_health = createdvar("btd_pyramid_cyborg_health", 2500, 10, 1000000, "int");
+	level.pyramid_cyborg_health_pp = createdvar("btd_pyramid_cyborg_health_per_player", 200, 0, 1000000, "int");
 	level.pyramid_cyborg_speed_mult = createdvar("btd_pyramid_cyborg_speed_mult", 2.5, 0.5, 6, "float");
 	level.pyramid_cyborg_dmg_mult = createdvar("btd_pyramid_cyborg_dmg_mult", 2, 0.5, 20, "float");
 	level.pyramid_abom_step = createdvar("btd_pyramid_abom_step", 30, 5, 100, "int");
-	level.pyramid_abom_health = createdvar("btd_pyramid_abom_health", 4000, 10, 1000000, "int");
+	level.pyramid_abom_health = createdvar("btd_pyramid_abom_health", 7000, 10, 1000000, "int");
+	level.pyramid_abom_health_pp = createdvar("btd_pyramid_abom_health_per_player", 5000, 0, 1000000, "int");
 	level.pyramid_abom_speed_mult = createdvar("btd_pyramid_abom_speed_mult", 0.8, 0.3, 4, "float");
 	level.pyramid_abom_dmg_mult = createdvar("btd_pyramid_abom_dmg_mult", 4, 0.5, 50, "float");
 	level.pyramid_abom_rocket_interval = createdvar("btd_pyramid_abom_rocket_interval", 4, 1, 60, "float");
@@ -140,6 +146,7 @@ add_def()
 		return undefined;
 
 	b = btd_zombies\_boss::add_boss("Eye of the Void", level.pyramid_model, level.pyramid_health, 0, 0, 0, 1);
+	b.hp_pp = level.pyramid_health_pp;
 	b.walkparts = [];
 	b.flying = true;
 	b.eyeheight = 0;
@@ -470,13 +477,19 @@ drop_ground(abom)
 		return;
 
 	model = level.pyramid_cyborg_model;
-	pct = level.pyramid_cyborg_health;
+	basehp = level.pyramid_cyborg_health;
+	perplayer = level.pyramid_cyborg_health_pp;
 	if(abom)
 	{
 		model = level.pyramid_abom_model;
-		pct = level.pyramid_abom_health;
+		basehp = level.pyramid_abom_health;
+		perplayer = level.pyramid_abom_health_pp;
 	}
-	health = int(level.zommaxhealth * pct / 100.0);
+	// absolute health: base for one player + perplayer for every player beyond the first
+	numplayers = btd_zombies\_boss::playing_players().size;
+	if(numplayers < 1)
+		numplayers = 1;
+	health = basehp + perplayer * (numplayers - 1);
 	custom = abom && level.pyramid_abom_custom || !abom && level.pyramid_cyborg_custom;
 
 	// a model other than "zombie" has no zombie limb parts, spawnzombie then skips the limb animation (we do it below)
