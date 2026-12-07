@@ -35,6 +35,9 @@ main()
 	precacheShader("compass_objpoint_satallite");
 	level.btd_next_objective = 0;
 
+	level.btd_gate = (getdvar("btd_zone_gate") == "1");	// the fixed entry server, see gate_player
+	level.btd_gate_waiting = 0;
+
 	btd_lobby\_lobbies::main();
 	btd_lobby\_trade::setup();	// player to player trading, btd_lobby\_trade.gsc
 
@@ -42,6 +45,8 @@ main()
 	thread setup_upgrade_bench();
 	thread setup_gates();
 	thread onPlayerConnect();
+	if(level.btd_gate)
+		thread gate_publish_loop();
 }
 
 //================================================================================================
@@ -186,6 +191,12 @@ playerConnected()
 {
 	self endon("disconnect");
 
+	if(level.btd_gate)
+	{
+		self gate_player();
+		return;
+	}
+
 	self load_player();
 	self.btd_lobby = undefined;
 
@@ -213,6 +224,72 @@ playerConnected()
 
 	if(!self.btd_persist)
 		self iPrintLnBold("^1No valid GUID: you can look around, but upgrades and matches need one.");
+}
+
+//================================================================================================
+// Entry server (btd_zone_gate "1"): the one fixed address players connect to. It is a safe zone
+// server that never keeps a player: it sends every new player at once to a zone from
+// zones/return.txt (written by the supervisor from the live player counts) that has room for new
+// players, i.e. more than btd_zone_reserve free slots. Players only stay here for a second or two,
+// so give it sv_maxclients 64 and it can't be "full" before this script runs (a full CoD4X server
+// rejects the client in the engine). When every zone is full the player waits here while the
+// supervisor starts a new zone (it reads zones/gate.txt, see publish below). It doesn't write a
+// zone file, so it is never listed as a zone or counted as free space.
+//================================================================================================
+
+gate_player()
+{
+	self endon("disconnect");
+
+	self.btd_persist = false;	// nothing to load or save on this visit
+	reserve = int(getdvar("btd_zone_reserve"));
+	max_wait = createdvar("btd_gate_wait", 120, 5, 3600, "int");
+	port = int(getdvar("net_port"));
+	waited = 0;
+	counted = false;
+
+	while(1)
+	{
+		address = lobby_return_address(port, reserve);	// never ourselves, no fallback
+		if(address != "")
+		{
+			if(counted)
+				level.btd_gate_waiting--;
+			self thread redirect(address, "^2Welcome! ^7Taking you to a safe zone...");
+			return;
+		}
+
+		if(!counted)
+		{
+			counted = true;
+			level.btd_gate_waiting++;
+		}
+		if(waited >= max_wait)
+		{
+			// Waited long enough: try the fixed fallback address, if there is one.
+			level.btd_gate_waiting--;
+			if(level.btd_lobby_address != "")
+				self thread redirect(level.btd_lobby_address, "^3Still looking for a free safe zone...");
+			return;
+		}
+		self iPrintLnBold("^3All safe zones are full. ^7A new one is starting, please wait...");
+		wait 5;
+		waited += 5;
+	}
+}
+
+// Tells the supervisor how many players wait here, so it starts a zone for them (btd_zonescale.py).
+gate_publish_loop()
+{
+	wait 1;
+	while(1)
+	{
+		data = [];
+		data["updated"] = "" + getRealTime();
+		data["waiting"] = "" + level.btd_gate_waiting;
+		write_kv_file(level.btd_data_dir + "/zones/gate.txt", data);
+		wait 2;
+	}
 }
 
 // The last btd_zone_reserve slots of a zone are kept for players coming back from a match. A new

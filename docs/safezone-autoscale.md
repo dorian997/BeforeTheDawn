@@ -32,6 +32,17 @@ Game server (`_common.gsc`, `lobby_return_address`) čita `btd_data/zones/return
 
 Popis zona za dijeljenje lobbyja (`zones/index.txt`) i dalje piše `write_zones`, a nove zone se u njega pojave čim zapišu svoju datoteku. Pri gašenju se datoteke zone odmah brišu, pa je nestane iz popisa.
 
+## Jedna ulazna adresa (entry server, `btd_zone_gate`)
+
+Svi serveri su na istom stroju, pa igrači ne trebaju znati adrese zona. Igrači se spajaju na **jednu fiksnu adresu**, a supervisor (preko `return.txt`, iz živih brojeva igrača) odlučuje u koju zonu idu.
+
+- Entry server je običan safe zone server (zaseban port, `sv_maxclients 64`) sa `set btd_zone_gate "1"` u svom cfg-u. Ne zadržava nikoga: čim se igrač spoji, GSC ga preusmjerava (isti `redirect()` kao za game servere, klijent izvrši `connect ip:port`) u zonu iz `return.txt` koja ima **više od** `btd_zone_reserve` slobodnih mjesta. Ne piše zonsku datoteku, pa se ne broji kao zona ni kao slobodan prostor.
+- Zašto zaseban server, a ne puna zona: CoD4X odbija klijenta na punom serveru prije GSC-a, pa pun server ne može preusmjeriti. Entry server drži igrača 1-2 s, pa s 64 slota praktički nikad nije pun.
+- Kad su sve zone pune, igrač čeka na entry serveru ("All safe zones are full"). Entry server piše `zones/gate.txt` (broj onih koji čekaju), supervisor ga oduzima od projiciranog kapaciteta, pa digne novu zonu. Poslije `btd_gate_wait` sekundi (zadano 120) igrač ide na `btd_lobby_address`, ako je postavljena.
+- Zašto redirect, a ne UDP proxy: kod proxyja bi svi serveri vidjeli IP proxyja, pa bi banovi i admin alati po IP-u prestali raditi. Ovdje se klijent spaja izravno na zonu sa svojim pravim IP-om.
+- Rezerva za povratnike (`btd_zone_reserve`) sad provodi izbor zone na entry serveru: novi igrači dobivaju samo zone s više od `reserve` slobodnih, a povratnici iz mečeva (`return.txt` bez rezerve) smiju u zadnje slotove. Provjera na samoj zoni ostaje samo kao zaštita za one koji se izravno spoje na adresu zone.
+- Portovi iz PR-a 39 ostaju isti (auto zone 28900-28949, game 28961-29010). Entry server stavi na port izvan tih raspona, npr. 28960, i otvori UDP na njemu.
+
 ## Puna zona i novi igrači (`btd_zone_reserve`)
 
 CoD4X odbija klijenta koji se spaja na pun server prije nego što se GSC išta pokrene ("server is full"), pa pun server ne može nikoga preusmjeriti. Zato se zadnjih `btd_zone_reserve` slotova (zadano 4 na auto zonama, `0` = isključeno) čuva za povratnike iz mečeva:

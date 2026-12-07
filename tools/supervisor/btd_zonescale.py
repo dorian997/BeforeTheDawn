@@ -252,8 +252,20 @@ class ZoneScaler:
             if zid not in live and a.process.poll() is None:
                 pending += self.cfg["slots"]
         returning = self.returning_players()
-        return {"live": live, "free": free, "pending": pending, "returning": returning,
-                "projected": free + pending - returning, "draining": draining}
+        waiting = self.gate_waiting()
+        return {"live": live, "free": free, "pending": pending, "returning": returning, "waiting": waiting,
+                "projected": free + pending - returning - waiting, "draining": draining}
+
+    def gate_waiting(self):
+        """Players held at the entry server (btd_zone_gate) because every zone was full."""
+        from btd_supervisor import read_kv, to_int
+        path = os.path.join(self.sup.zones_dir, "gate.txt")
+        try:
+            if time.time() - os.path.getmtime(path) > 10:
+                return 0    # the entry server is not running (or stuck): old numbers don't count
+        except OSError:
+            return 0
+        return max(0, to_int((read_kv(path) or {}).get("waiting"), 0))
 
     def tick(self):
         if not self.enabled:
@@ -467,6 +479,7 @@ class ZoneScaler:
             "free": str(p["free"]),
             "pending": str(p["pending"]),
             "returning": str(p["returning"]),
+            "waiting": str(p["waiting"]),
             "projected": str(p["projected"]),
             "min_free": str(self.cfg["min_free"]),
         }

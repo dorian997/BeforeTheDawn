@@ -23,6 +23,7 @@
 //
 // Dvars:
 //   btd_zone_name      name shown in other zones' lobby lists (default: sv_hostname)
+//   btd_zone_gate      1 on the one fixed entry server (see _lobby.gsc, gate_player)
 //   btd_zone_auto      1 on a zone the supervisor started by itself (set by the supervisor, see
 //                      tools/supervisor/btd_zonescale.py); it may stop it again when it is empty
 //================================================================================================
@@ -86,6 +87,8 @@ join_list(list)
 publish_loop()
 {
 	wait 1;		// level.players is not set yet in the first frame
+	if(level.btd_gate)
+		return;		// the entry server is not a zone: no zone file, nobody counts it as free space
 	while(1)
 	{
 		publish_zone();

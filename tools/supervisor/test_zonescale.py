@@ -147,3 +147,15 @@ sup2.tick(); assert not procs
 sup2.resources.check = lambda *a, **k: (True, "")
 sup2.tick(); assert len(procs) == 1
 print("OK")
+
+# entry server (btd_zone_gate): players waiting there count as missing space; a stale gate.txt does not
+gp = os.path.join(zd, "gate.txt")
+S.write_kv(gp, {"updated": "1", "waiting": "5"})
+before = zs.projection()["projected"]
+assert zs.projection()["waiting"] == 5
+S.write_kv(gp, {"updated": "1", "waiting": "0"})
+assert zs.projection()["projected"] == before + 5
+S.write_kv(gp, {"updated": "1", "waiting": "5"})
+os.utime(gp, (time.time() - 60, time.time() - 60))
+assert zs.projection()["waiting"] == 0
+print("gate waiting ok")
