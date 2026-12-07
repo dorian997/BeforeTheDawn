@@ -45,9 +45,12 @@ setup()
 	level.btd_hoverboard_cooldown = createdvar("btd_hoverboard_cooldown", 60, 0, 3600, "int");
 	level.btd_hoverboard_speed = createdvar("btd_hoverboard_speed", 350, 50, 1500, "int");
 
-	// MODEL: name of the xmodel for the hoverboard, "" = invisible. Replace later with the Meshy
-	// model, e.g. set btd_hoverboard_model "btd_hoverboard" after adding it to mod.ff.
-	level.btd_hoverboard_model = createdvar("btd_hoverboard_model", "", 0, 0, "string");
+	// MODEL: xmodel under the player's feet. The Meshy hoverboard (custom_weapons, in mod.ff) is the
+	// default; with btd_custom_weapons 0 (old mod.ff) there is no model. "" = invisible.
+	model = "btd_hoverboard";
+	if(getDvar("btd_custom_weapons") == "0")
+		model = "";
+	level.btd_hoverboard_model = createdvar("btd_hoverboard_model", model, 0, 0, "string");
 	if(level.btd_hoverboard_model != "" && !btd_lobby\_common::is_lobby())
 		precacheModel(level.btd_hoverboard_model);
 }
@@ -129,9 +132,11 @@ fly()
 	board = undefined;
 	if(level.btd_hoverboard_model != "")
 	{
+		// Linked to the player (not the mover) so the board turns with the player's yaw. The model
+		// origin is the middle of the top face, so it sits exactly under the feet.
 		board = spawn("script_model", self.origin);
 		board setModel(level.btd_hoverboard_model);
-		board linkTo(mover);
+		board linkTo(self, "", (0, 0, 0), (0, 0, 0));
 	}
 
 	self thread hud(level.btd_hoverboard_time);
