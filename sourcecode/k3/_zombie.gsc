@@ -65,7 +65,7 @@ precache()
 	if(level.maxzombies <= 0)
 		level.maxzombies = level.zombie_safety_limit;
 	level.markernum = createdvar("btd_numzomsmarker",6,1,1024,"int");
-	level.zombiehealth = createdvar("btd_zombiehealth",150,100,10000,"int");
+	level.zombiehealth = createdvar("btd_zombiehealth",300,100,10000,"int");
 	level.zomwaves = createdvar("btd_zombiewaves",15,5,50,"int");
 	level.zomspawntime = createdvar("btd_zombiespawntime",0.5,0.1,5,"float");
 	level.zommusic = createdvar("btd_music",1,0,1,"int");

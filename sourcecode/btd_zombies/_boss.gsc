@@ -61,7 +61,7 @@ init()
 // Boss definitions. The order is the order they come in: boss wave 1 = boss 1 and so on.
 // After the fifth they start over, each round one step stronger.
 //
-//   health      base health (scaled by wave, players and btd_boss_health)
+//   health      base health for one player (+ hp_pp per extra player, then scaled by wave and btd_boss_health)
 //   speed       units per frame (normal zombies use btd_zomspeed, default 8)
 //   meleedmg    damage per melee hit (scaled by wave and btd_boss_dmg)
 //   meleerange  distance from which it hits
@@ -75,7 +75,9 @@ define_bosses()
 	model = "zombie";
 	if(level.boss_custom)
 		model = "btd_butcher";
-	b = add_boss("Butcher", model, 4000, 7, 35, 70, 1.2);
+	b = add_boss("Butcher", model, 6000, 7, 35, 70, 1.2);
+	b.hp_pp = 6000;
+	b.hp_dvar = "btd_butcher_health";
 	if(level.boss_custom)
 	{
 		b.meleerange = 140;	// 3 times the size of a player
@@ -99,7 +101,9 @@ define_bosses()
 	model = "zombie";
 	if(level.boss_custom)
 		model = "btd_reaper";
-	b = add_boss("Reaper", model, 5000, 6, 45, 80, 1.4);
+	b = add_boss("Reaper", model, 9000, 6, 45, 80, 1.4);
+	b.hp_pp = 9000;
+	b.hp_dvar = "btd_reaper_health";
 	if(level.boss_custom)
 	{
 		b.meleerange = 180;	// 4 times the size of a player
@@ -127,7 +131,9 @@ define_bosses()
 	model = "zombie";
 	if(level.boss_custom)
 		model = "btd_warlord";
-	b = add_boss("Warlord", model, 6500, 5, 40, 75, 1.4);
+	b = add_boss("Warlord", model, 11000, 5, 40, 75, 1.4);
+	b.hp_pp = 11000;
+	b.hp_dvar = "btd_warlord_health";
 	if(level.boss_custom)
 	{
 		b.meleerange = 130;	// 3 times the size of a player
@@ -155,7 +161,9 @@ define_bosses()
 	model = "zombie";
 	if(level.boss_custom)
 		model = "btd_brood";
-	b = add_boss("Brood Mother", model, 7000, 6, 40, 75, 1.2);
+	b = add_boss("Brood Mother", model, 13000, 6, 40, 75, 1.2);
+	b.hp_pp = 13000;
+	b.hp_dvar = "btd_brood_health";
 	if(level.boss_custom)
 	{
 		b.meleerange = 90;
@@ -181,7 +189,9 @@ define_bosses()
 	model = "zombie";
 	if(level.boss_custom)
 		model = "btd_behemoth";
-	b = add_boss("Behemoth", model, 10000, 6, 60, 90, 1.5);
+	b = add_boss("Behemoth", model, 16000, 6, 60, 90, 1.5);
+	b.hp_pp = 14000;
+	b.hp_dvar = "btd_behemoth_health";
 	if(level.boss_custom)
 	{
 		b.meleerange = 260;	// 5 times the size of a player
@@ -227,6 +237,8 @@ add_boss(name, model, health, speed, meleedmg, meleerange, meleecd)
 	b.name = name;
 	b.model = model;
 	b.health = health;
+	b.hp_pp = 0;		// health added per player beyond the first (set by define_bosses / _pyramid.gsc)
+	b.hp_dvar = "";
 	b.speed = speed;
 	b.meleedmg = meleedmg;
 	b.meleerange = meleerange;
@@ -392,9 +404,16 @@ spawn_boss(def, normalwave, cycle)
 		numplayers = 1;
 
 	// stronger the later the wave, the more players and every round through the five
-	health = def.health * level.boss_health_pct / 100.0;
+	// base health + hp_pp for every player beyond the first (both tunable, see btd_settings.cfg), then the percent / wave / cycle multipliers
+	basehp = def.health;
+	perplayer = def.hp_pp;
+	if(def.hp_dvar != "")
+	{
+		basehp = createdvar(def.hp_dvar, def.health, 1, 10000000, "int");
+		perplayer = createdvar(def.hp_dvar + "_per_player", def.hp_pp, 0, 10000000, "int");
+	}
+	health = (basehp + perplayer * (numplayers - 1)) * level.boss_health_pct / 100.0;
 	health = health * (1.0 + (normalwave - 1) * 0.15);
-	health = health * (1.0 + (numplayers - 1) * 0.5);
 	health = health * (1.0 + cycle);
 	health = int(health);
 	if(health < 1)

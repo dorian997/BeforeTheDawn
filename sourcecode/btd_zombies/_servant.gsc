@@ -13,10 +13,11 @@
 //              no reward. No fire effects.
 //
 // Dvars (btd_settings.cfg):
-//   btd_servant_step     damage the Brood Mother takes per released servant             default 15
+//   btd_servant_step     damage the Brood Mother takes per released servant             default 200
 //   btd_servant_burst    most servants released by one hit (the rest of the damage is lost) default 4
 //   btd_servant_max      most servants alive at once (0 = no servants)                  default 24
-//   btd_servant_health   servant health in percent of a normal zombie                   default 40
+//   btd_servant_health   servant health for one player (absolute)                       default 500
+//   btd_servant_health_per_player  extra health per player beyond the first             default 100
 //   btd_servant_speed    units per 0.05 s (a normal zombie is 8)                        default 11
 //   btd_servant_dmg      damage of the burst itself                                     default 5
 //   btd_infect_time      seconds the infection lasts                                    default 10
@@ -30,10 +31,11 @@
 
 init()
 {
-	level.servant_step = createdvar("btd_servant_step", 15, 1, 1000, "int");
+	level.servant_step = createdvar("btd_servant_step", 200, 1, 1000, "int");
 	level.servant_burst = createdvar("btd_servant_burst", 4, 1, 20, "int");
 	level.servant_max = createdvar("btd_servant_max", 24, 0, 100, "int");
-	level.servant_health_pct = createdvar("btd_servant_health", 40, 10, 1000, "int");
+	level.servant_health = createdvar("btd_servant_health", 500, 1, 1000000, "int");
+	level.servant_health_pp = createdvar("btd_servant_health_per_player", 100, 0, 1000000, "int");
 	level.servant_speed = createdvar("btd_servant_speed", 11, 1, 30, "int");
 	level.servant_dmg = createdvar("btd_servant_dmg", 5, 0, 500, "int");
 	level.infect_time = createdvar("btd_infect_time", 10, 1, 120, "int");
@@ -107,7 +109,10 @@ spawnservant(origin)
 	zom.isservant = true;
 	zom.attacksoundplaying = false;
 
-	health = int(level.zommaxhealth * level.servant_health_pct / 100.0);
+	numplayers = btd_zombies\_boss::playing_players().size;
+	if(numplayers < 1)
+		numplayers = 1;
+	health = level.servant_health + level.servant_health_pp * (numplayers - 1);
 	if(health < 1)
 		health = 1;
 
