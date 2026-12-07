@@ -135,6 +135,7 @@ playerConnected()
 	self thread btd_lobby\_abilities::player_init();	// class abilities
 	self thread btd_lobby\_cosmetics::player_init();	// trail and title
 	self setClientDvar("ui_btd_trade", "0");	// trading is a safe zone feature: hide the trader's Trade button
+	self thread btd_lobby\_social::player_connected();	// party record, presence
 }
 
 admitted_count()

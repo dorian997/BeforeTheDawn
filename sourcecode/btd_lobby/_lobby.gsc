@@ -209,6 +209,7 @@ playerConnected()
 	self thread btd_lobby\_abilities::player_init();	// class ability keys and HUD
 	self thread btd_lobby\_cosmetics::player_init();	// trail and title
 	self thread btd_lobby\_trade::player_init();	// trade requests and cleanup
+	self thread btd_lobby\_social::player_connected();	// friends and party
 
 	if(!self.btd_persist)
 		self iPrintLnBold("^1No valid GUID: you can look around, but upgrades and matches need one.");
@@ -282,6 +283,8 @@ onMenuResponse()
 			self btd_lobby\_lobbies::onLobbyMenuResponse(response);
 		else if(menu == game["menu_btd_match_settings"])
 			self btd_lobby\_lobbies::onSettingsMenuResponse(response);
+		else if(menu == game["menu_btd_party"])
+			self btd_lobby\_social::on_menu_response(response);
 		else if(menu == game["menu_btd_maps"])
 			self btd_lobby\_maps::onMapsMenuResponse(response);
 		else if(menu == game["menu_btd_match_wait"])

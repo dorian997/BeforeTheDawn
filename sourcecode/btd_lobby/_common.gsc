@@ -45,6 +45,8 @@ init()
 		btd_lobby\_lobby::main();
 	else
 		btd_lobby\_game::main();
+
+	btd_lobby\_social::init();	// friends and party (after the zone name and lobbies exist)
 }
 
 is_lobby()
@@ -216,6 +218,9 @@ save_player()
 		return false;
 
 	self.btd_data["version"] = "1";
+	// A party is remembered for a few minutes, so it survives the change of server (_social.gsc).
+	if(isDefined(self.btd_pl) && self.btd_pl != "")
+		self.btd_data["party_seen"] = "" + getRealTime();
 	return write_kv_file(player_path(self.btd_key), self.btd_data);
 }
 
@@ -267,7 +272,7 @@ redirect(address, message)
 
 send_to_lobby(message)
 {
-	address = lobby_return_address();
+	address = self btd_lobby\_social::return_address();	// a party goes back together
 	// Tell the safe zone that this player is coming back, so it keeps a slot for them (see
 	// _lobby::playerConnected, btd_zone_reserve).
 	if(self.btd_persist && isDefined(self.btd_key))
@@ -291,12 +296,16 @@ send_to_lobby(message)
 // exclude_port > 0: for a safe zone that is nearly full and wants to send a new player elsewhere. The
 // zone on that port is left out, only zones with more than min_free free slots are used, and there
 // is no fallback (returns "" when nothing fits).
-lobby_return_address(exclude_port, min_free)
+// need > 1: a party that must stay together; only zones with room for all of them are used (when
+// there is none, the party is sent like single players).
+lobby_return_address(exclude_port, min_free, need)
 {
 	if(!isDefined(exclude_port))
 		exclude_port = 0;
 	if(!isDefined(min_free))
 		min_free = 0;
+	if(!isDefined(need))
+		need = 1;
 	fallback = level.btd_lobby_address;
 	if(exclude_port > 0)
 		fallback = "";
@@ -316,9 +325,11 @@ lobby_return_address(exclude_port, min_free)
 	for(i = 0; i < count; i++)
 	{
 		free = return_free(data, i, exclude_port, min_free);
-		if(free > 0)
+		if(free >= need)
 			total += free;
 	}
+	if(total <= 0 && need > 1)
+		return lobby_return_address(exclude_port, min_free, 1);
 	if(total <= 0)
 		return fallback;
 
@@ -326,13 +337,13 @@ lobby_return_address(exclude_port, min_free)
 	for(i = 0; i < count; i++)
 	{
 		free = return_free(data, i, exclude_port, min_free);
-		if(free <= 0)
+		if(free < need)
 			continue;
 		if(pick < free)
 		{
 			if(!isDefined(level.btd_return_used[i]))
 				level.btd_return_used[i] = 0;
-			level.btd_return_used[i] = level.btd_return_used[i] + 1;
+			level.btd_return_used[i] = level.btd_return_used[i] + need;
 			return data["addr" + i];
 		}
 		pick -= free;

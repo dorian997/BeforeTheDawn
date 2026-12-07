@@ -5,7 +5,7 @@
 //   ui_btd_my         lobby status line      ui_btd_members   member names
 //   ui_btd_locked     "1" while the match server starts (settings locked)
 // Buttons send script menu responses: open, close, create, leave, start, cancel, slots, allowjoin,
-// next, prev, settings, join0..join7, match0..match3.
+// next, prev, settings, party (opens btd_party.menu), join0..join7, match0..match3.
 #include "ui/menudef.h"
 
 #define BTD_LABEL( py, ptext, pcolor ) \
@@ -136,6 +136,7 @@
 		BTD_TEXT( 10, 32, "You are not in a lobby. Join one below or create your own.", dvarString( "ui_btd_inlobby" ) != "1" )
 		BTD_BUTTON( 10, 72, 140, "Create lobby", dvarString( "ui_btd_inlobby" ) != "1", "create" )
 		BTD_BUTTON( 10, 96, 140, "Match settings", dvarString( "ui_btd_inlobby" ) == "1", "settings" )
+		BTD_BUTTON( 330, 96, 140, "Party and friends", 1, "party" )
 
 		// Open lobbies
 		BTD_LABEL( 128, "Open lobbies (click to join)", 1 0.8 0.4 1 )

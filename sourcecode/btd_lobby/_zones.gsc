@@ -102,6 +102,7 @@ publish_zone()
 	data["players"] = "" + level.players.size;
 	data["maxclients"] = getdvar("sv_maxclients");	// the supervisor adds up the free slots of all zones
 	data["auto"] = getdvar("btd_zone_auto");		// 1 = started (and stopped) by the supervisor
+	data["reserve"] = getdvar("btd_zone_reserve");	// places kept for players coming back from a match (jump to friend checks it)
 
 	n = 0;
 	for(i = 0; i < level.btd_lobbies.size; i++)
@@ -135,6 +136,8 @@ publish_zone()
 		data["join" + n] = "" + l.allow_join;
 		data["names" + n] = join_list(names);
 		data["keys" + n] = join_list(keys);
+		data["pres" + n] = "" + l.party_reserved;		// places kept for party members on their way
+		data["pleaders" + n] = join_list(l.party_leaders);	// parties in the lobby
 		n++;
 	}
 	data["count"] = "" + n;
@@ -173,6 +176,9 @@ publish_members()
 		data["lobby" + n] = p.btd_rlobby.id;
 		data["key" + n] = p.btd_key;
 		data["name" + n] = clean_text(p.name);
+		data["party" + n] = "";		// leader key of the player's party, see _social.gsc
+		if(isDefined(p.btd_pl))
+			data["party" + n] = p.btd_pl;
 		n++;
 	}
 	data["count"] = "" + n;
@@ -242,6 +248,10 @@ read_loop()
 					r.slots = to_int(data["slots" + i]);
 					r.summary = data["summary" + i];
 					r.allow_join = (data["join" + i] == "1");
+					r.party_reserved = to_int(data["pres" + i]);
+					r.party_leaders = [];
+					if(isDefined(data["pleaders" + i]))
+						r.party_leaders = strTok(data["pleaders" + i], ",");
 					if(!isDefined(r.zone_name))
 						r.zone_name = zones[z];
 					if(!isDefined(r.leader))
@@ -265,6 +275,9 @@ read_loop()
 					m.zone = zones[z];
 					m.key = members["key" + i];
 					m.name = members["name" + i];
+					m.party = "";
+					if(isDefined(members["party" + i]))
+						m.party = members["party" + i];
 					id = members["lobby" + i];
 					if(!isDefined(m.key) || !isDefined(m.name) || !isDefined(id))
 						continue;
@@ -308,6 +321,7 @@ accept_remote_members(joins)
 		}
 		if(!l.starting)
 		{
+			wanted = btd_lobby\_social::party_first(l, wanted);	// a party in the lobby has priority
 			for(w = 0; w < wanted.size; w++)
 			{
 				if(l.members.size + kept.size >= l.slots)
@@ -318,6 +332,8 @@ accept_remote_members(joins)
 					if(kept[k].key == wanted[w].key)
 						known = true;
 				}
+				if(!known && !btd_lobby\_social::remote_may_join(l, wanted[w], kept.size))
+					continue;	// the free places are kept for a party
 				if(!known)
 				{
 					kept[kept.size] = wanted[w];
@@ -468,6 +484,12 @@ join_remote(r)
 	if(r.members >= r.slots)
 	{
 		self iPrintLnBold("^1That lobby is full.");
+		return;
+	}
+	blocked = self btd_lobby\_social::remote_block(r);	// room for the whole party
+	if(blocked != "")
+	{
+		self iPrintLnBold(blocked);
 		return;
 	}
 

@@ -70,6 +70,7 @@ match to match.
 | ⭐ | **Prestige** | At level 100, reset your level at the bench for a permanent XP, currency and health bonus and a scoreboard icon. Purchases stay. |
 | 🎚️ | **Four difficulties** | Easy, Normal, Hard, Nightmare, with bigger rewards for harder runs. |
 | 🗺️ | **Custom maps from GameBanana** | Pick a map in the lobby and the supervisor downloads, scans, test-loads and installs it. |
+| 👥 | **Friends and party** | Send friend requests in the safe zone, see which friends are online and where, jump to them. A party joins the same lobby, plays the same match and returns together. See `docs/party-friends.md`. |
 | 🔁 | **Auto-scaling safe zones** | The supervisor starts and stops extra safe zone servers by itself when the hub fills up. |
 | 📊 | **Monitoring console** | A web page with live CPU, RAM and zombie cost per server, plus admin and moderation tools. |
 

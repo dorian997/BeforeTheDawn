@@ -21,6 +21,7 @@ menufile,ui_mp/scriptmenus/buy_menu/smg.menu
 menufile,ui_mp/scriptmenus/btd_redirect.menu
 menufile,ui_mp/scriptmenus/btd_upgrade.menu
 menufile,ui_mp/scriptmenus/btd_lobbies.menu
+menufile,ui_mp/scriptmenus/btd_party.menu
 menufile,ui_mp/scriptmenus/btd_match_settings.menu
 menufile,ui_mp/scriptmenus/btd_match_wait.menu
 menufile,ui_mp/scriptmenus/btd_maps.menu
