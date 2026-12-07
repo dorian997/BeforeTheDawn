@@ -6,9 +6,9 @@
 //              it starts the server (Start match). They are locked from then on.
 //
 //              Rewards: currency and XP on the game server are multiplied by btd_reward_pct.
-//              It comes from the difficulty tier the settings really reach: the highest preset
-//              whose zombie health, damage and speed are all at or below the chosen values.
-//              Picking "Hard" and then lowering zombie health therefore lowers the reward.
+//              The difficulty (Easy, Normal, Hard, Nightmare, Insane) alone sets zombie health,
+//              damage, speed, boss health %, boss damage % and the reward; see the preset table
+//              in init(). The menu has no rows for those values.
 //              Hardcore mode (btd_hardcore) is a separate on/off modifier on top of the difficulty:
 //              friendly fire, no healing, stronger zombies, less ammo, and a bigger reward
 //              (btd_hc_reward_pct, applied on the game server). See btd_general\_hardcore.gsc.
@@ -26,12 +26,9 @@ init()
 {
 	level.btd_ms = [];
 	//          id            label                    dvar                type    min  max   step default
-	add_setting("difficulty", "Difficulty",            "",                 "list", 0,   3,    1,   1);
+	add_setting("difficulty", "Difficulty",            "",                 "list", 0,   4,    1,   1);
 	add_setting("map",        "Map",                   "",                 "list", 0,   0,    1,   0);
 	add_setting("waves",      "Waves",                 "btd_zombiewaves",  "int",  5,   50,   5,   15);
-	add_setting("health",     "Zombie health",         "btd_zombiehealth", "int",  100, 2000, 50,  150);
-	add_setting("damage",     "Zombie damage",         "btd_zomdmg",       "int",  1,   50,   1,   5);
-	add_setting("speed",      "Zombie speed",          "btd_zomspeed",     "int",  1,   10,   1,   8);
 	add_setting("grace",      "Break between waves",   "btd_grace_time",   "int",  10,  300,  10,  90);
 	add_setting("night",      "Night",                 "btd_night",        "bool", 0,   1,    1,   1);
 	add_setting("ammo",       "Ammo drops",            "btd_ammo_drops",   "bool", 0,   1,    1,   1);
@@ -39,17 +36,20 @@ init()
 	add_setting("hardcore",   "Hardcore HUD (stock)",  "scr_hardcore",     "bool", 0,   1,    1,   0);
 	add_setting("pistols",    "Pistols only",          "scr_pistolonly",   "bool", 0,   1,    1,   0);
 	add_setting("boss",       "Boss wave every",       "btd_boss_interval","int",  0,   10,   1,   3);
-	add_setting("bosshealth", "Boss health %",         "btd_boss_health",  "int",  50,  500,  25,  100);
-	add_setting("bossdmg",    "Boss damage %",         "btd_boss_dmg",     "int",  50,  500,  25,  100);
 	// Last on purpose: the menu rows follow this order, and this one is new. See btd_general\_hardcore.gsc.
 	add_setting("hcmode",     "Hardcore mode",         "btd_hardcore",     "bool", 0,   1,    1,   0);
 
-	// Difficulty presets: zombie health, damage, speed, and the reward in percent.
+	// Difficulty presets. This table is the one place to tweak them. The leader picks only the
+	// tier; the zombie and boss values below are sent to the game server with the request.
+	// Every value must stay inside allowed_settings in the supervisor config
+	// (zombie health 100-2000, damage 1-50, speed 1-10, boss % 10-1000, reward 50-300).
+	//   name         zombie health, damage, speed | boss health %, boss damage % | reward %
 	level.btd_diff = [];
-	add_difficulty("Easy",      100, 3,  6,  50);
-	add_difficulty("Normal",    150, 5,  8,  100);
-	add_difficulty("Hard",      300, 10, 9,  150);
-	add_difficulty("Nightmare", 600, 20, 10, 200);
+	add_difficulty("Easy",      150,  4,  7,   75,  75,  50);
+	add_difficulty("Normal",    300,  8,  8,   100, 100, 100);
+	add_difficulty("Hard",      500,  14, 9,   150, 125, 150);
+	add_difficulty("Nightmare", 900,  25, 10,  200, 175, 200);
+	add_difficulty("Insane",    1500, 40, 10,  300, 250, 300);
 
 	// Stock maps in the order the -/+ buttons step through them (by display name).
 	level.btd_map_names = [];
@@ -212,13 +212,15 @@ add_setting(id, label, dvar, type, min, max, step, def)
 	level.btd_ms[level.btd_ms.size] = s;
 }
 
-add_difficulty(name, health, damage, speed, reward)
+add_difficulty(name, health, damage, speed, bosshealth, bossdmg, reward)
 {
 	d = spawnStruct();
 	d.name = name;
 	d.health = health;
 	d.damage = damage;
 	d.speed = speed;
+	d.bosshealth = bosshealth;
+	d.bossdmg = bossdmg;
 	d.reward = reward;
 	level.btd_diff[level.btd_diff.size] = d;
 }
@@ -280,42 +282,23 @@ change(values, index, dir)
 	}
 	values[index] = v;
 
-	// Picking a difficulty sets zombie health, damage and speed to its preset.
-	if(s.id == "difficulty")
-	{
-		d = level.btd_diff[v];
-		values[setting_index("health")] = d.health;
-		values[setting_index("damage")] = d.damage;
-		values[setting_index("speed")] = d.speed;
-	}
 	return values;
 }
 
-// Index into level.btd_diff of the tier the settings really reach (0 = Easy).
-effective_tier(values)
+// The chosen difficulty preset (see the table in init()).
+preset(values)
 {
-	health = get_value(values, "health");
-	damage = get_value(values, "damage");
-	speed = get_value(values, "speed");
-
-	tier = 0;
-	for(i = 0; i < level.btd_diff.size; i++)
-	{
-		d = level.btd_diff[i];
-		if(health >= d.health && damage >= d.damage && speed >= d.speed)
-			tier = i;
-	}
-	return tier;
+	return level.btd_diff[get_value(values, "difficulty")];
 }
 
 reward_pct(values)
 {
-	return level.btd_diff[effective_tier(values)].reward;
+	return preset(values).reward;
 }
 
 reward_text(values)
 {
-	d = level.btd_diff[effective_tier(values)];
+	d = preset(values);
 	pct = d.reward;
 	whole = int(pct / 100);
 	rest = int((pct - whole * 100) / 10);
@@ -395,6 +378,13 @@ add_to_request(data, values)
 	}
 	if(level.btd_maps.size)
 		data["map"] = level.btd_maps[map_value(values)];
+	// The difficulty alone drives the zombie and boss values: the menu has no rows for them.
+	d = preset(values);
+	data["set_btd_zombiehealth"] = "" + d.health;
+	data["set_btd_zomdmg"] = "" + d.damage;
+	data["set_btd_zomspeed"] = "" + d.speed;
+	data["set_btd_boss_health"] = "" + d.bosshealth;
+	data["set_btd_boss_dmg"] = "" + d.bossdmg;
 	data["set_btd_reward_pct"] = "" + reward_pct(values);
 	return data;
 }
