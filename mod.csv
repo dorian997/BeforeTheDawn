@@ -150,6 +150,9 @@ xmodel,btd_warlord
 xmodel,btd_brood
 xmodel,btd_behemoth
 xmodel,btd_servant
+xmodel,btd_pyramid
+xmodel,btd_cyborg
+xmodel,btd_abomination
 weapon,mp/ironcladbattlerifle_mp
 weapon,mp/vanguardrifle_mp
 weapon,mp/grenadierar_mp
