@@ -17,7 +17,7 @@ metalni zvonovi i klanci (Wrench, Gear, Scrap Cannon), pneumatski "thwack" (Nail
   - `<id>_rechamber.wav`: pumpanje/zatvarač (Scrap Cannon, Voltaic Shotgun, Bolt Thrower).
 - `sourcecode/soundaliases/zombies.csv`: blok između `# BEGIN btd weapon sounds` i `# END btd weapon sounds` (generira se). Taj csv je u `mod.csv` već kao `sound,zombies,,,`, pa **mod.csv ne treba mijenjati**.
 - `sourcecode/weapons/mp/<id>_mp`: polja `fireSound`, `fireSoundPlayer`, `reloadSound`, `reloadEmptySound`, `rechamberSound` i `notetrackSoundMap` pokazuju na nove aliase. Pickup, raise, dry-fire i melee zvukovi ostaju stock.
-- Ne dodaje weapon ni xmodel assete, pa limit od 128 oružja i xmodel limit ostaju isti. Dodaje ~118 sound aliasa.
+- Ne dodaje weapon ni xmodel assete, pa limit od 128 oružja i xmodel limit ostaju isti. Dodaje 90 sound aliasa.
 
 ## Kako generirati ponovno
 
