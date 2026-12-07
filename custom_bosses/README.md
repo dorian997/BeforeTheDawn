@@ -101,3 +101,20 @@ Izvoz: `python3 tools/boss/servant_rig.py <Meshy folder> <radni folder> pyramid`
 `python3 tools/boss/boss_flipbook.py pyramid <Meshy folder> <radni folder> custom_bosses`.
 Dok model nije u `mod.ff` koristi se placeholder `zombie` (konstanta `level.pyramid_model_placeholder`); nakon builda uključi
 `btd_pyramid_custom_model "1"` (odvojeno od `btd_custom_bosses`, da server bez modela ne padne na precache).
+
+### Demonic cyborg (neprijatelj koji pada iz piramide, nije boss)
+
+Piramida svakih `btd_pyramid_cyborg_interval` (25) s ispušta `btd_pyramid_cyborg_count` demonskih cyborga koji padaju na tlo
+(udarni efekt), a zatim trče na igrače pješice (PeZBOT, kao zombiji). Model je trenutno placeholder `zombie`
+(`level.pyramid_cyborg_model_placeholder`, pravi je `level.pyramid_cyborg_model_custom` = `btd_cyborg`, uključuje se s
+`btd_pyramid_cyborg_custom_model "1"`). Pošto ide kroz zombi animaciju, model mora imati iste dijelove kao zombi
+(`tag_l_arm_1..12`, `tag_r_arm_1..12`, `tag_l_leg_1..11`, `tag_r_leg_1..11`), pa ga treba napraviti iz zombi rigga, a Meshy
+model služi kao tekstura/oblik.
+
+Prompt za Meshy:
+
+> Demonic cyborg soldier, humanoid in a neutral T-pose, muscular body half demon and half machine: curved black horns, glowing red eyes,
+> cracked red-black skin fused with rusted steel plates, exposed pistons and cables along the spine, one arm replaced by a bladed
+> mechanical claw, the other a clawed demonic hand, glowing red runic circuitry veins, tattered cloth around the hips, digitigrade
+> armored legs, small chest reactor glowing orange. Sci-fi horror, game-ready, symmetrical, PBR textures, dark palette with red and
+> orange emissive details, about 5000 triangles, no background.

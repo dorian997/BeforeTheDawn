@@ -11,6 +11,8 @@
 //                  entity counter as the Eye Brain and the Alien ships, level.eye_beams),
 //                - launches small alien ships (_alienship.gsc scouts, they are normal zombies),
 //                - launches zombies (ground zombies and flying zombies from _flyer.gsc),
+//                - drops demonic cyborgs: tough fast melee zombies that fall out of the ship to the
+//                  ground (drop pods) and then run at the players on foot (PeZBOT, like zombies),
 //                - fires one rocket at one random player every btd_pyramid_rocket seconds (default 2),
 //                  using the Warlord's rocket (_boss.gsc fire_rocket).
 //              Under btd_pyramid_enrage (30 %) of its health everything comes faster.
@@ -19,6 +21,7 @@
 //
 // Dvars (btd_settings.cfg):
 //   btd_pyramid_custom_model  1 = use the btd_pyramid model (must be built into mod.ff)       default 0
+//   btd_pyramid_cyborg_custom_model 1 = use the btd_cyborg model (must be built into mod.ff)  default 0
 //   btd_pyramid_enable        1 = in the boss rotation                                        default 1
 //   btd_pyramid_health        base health (scaled by wave and players like every boss)        default 30000
 //   btd_pyramid_speed         flight speed, units per 0.05 s                                  default 4
@@ -39,6 +42,12 @@
 //   btd_pyramid_ship_max      most launched ships alive at once                               default 6
 //   btd_pyramid_zombie_interval seconds between zombie launches (0 = none)                    default 15
 //   btd_pyramid_zombie_count  zombies per launch (+1 per player, a third of them fly)         default 4
+//   btd_pyramid_cyborg_interval seconds between cyborg drops (0 = none)                      default 25
+//   btd_pyramid_cyborg_count  cyborgs per drop (+1 per 2 players)                              default 2
+//   btd_pyramid_cyborg_max    most cyborgs alive at once                                       default 8
+//   btd_pyramid_cyborg_health health, percent of a normal zombie                              default 600
+//   btd_pyramid_cyborg_dmg    melee damage per hit (scaled by wave like the boss)             default 25
+//   btd_pyramid_cyborg_speed  speed, units per frame (normal zombies btd_zomspeed, 8)         default 9
 //   btd_pyramid_enrage        health fraction in percent below which it speeds up             default 30
 //
 // Model: ONE constant, level.pyramid_model, set in init() below. Until the Meshy model is built into
@@ -72,15 +81,30 @@ init()
 	level.pyramid_ship_max = createdvar("btd_pyramid_ship_max", 6, 1, 12, "int");
 	level.pyramid_zombie_interval = createdvar("btd_pyramid_zombie_interval", 15, 0, 300, "int");
 	level.pyramid_zombie_count = createdvar("btd_pyramid_zombie_count", 4, 1, 30, "int");
+	level.pyramid_cyborg_interval = createdvar("btd_pyramid_cyborg_interval", 25, 0, 300, "int");
+	level.pyramid_cyborg_count = createdvar("btd_pyramid_cyborg_count", 2, 1, 10, "int");
+	level.pyramid_cyborg_max = createdvar("btd_pyramid_cyborg_max", 8, 1, 30, "int");
+	level.pyramid_cyborg_health = createdvar("btd_pyramid_cyborg_health", 600, 10, 100000, "int");
+	level.pyramid_cyborg_dmg = createdvar("btd_pyramid_cyborg_dmg", 25, 1, 1000, "int");
+	level.pyramid_cyborg_speed = createdvar("btd_pyramid_cyborg_speed", 9, 1, 30, "int");
 	level.pyramid_enrage = createdvar("btd_pyramid_enrage", 30, 0, 100, "int");
 
 	// ---- the model: the only place that names it ----
 	level.pyramid_model_placeholder = "zombie";
 	level.pyramid_model_custom = "btd_pyramid";
 	level.pyramid_model = level.pyramid_model_placeholder;
+	// demonic cyborg (ground enemy dropped by the ship): the only place that names its model. It must be a copy of the
+	// zombie model (same tag_l_arm_1.. / tag_r_leg_11 parts, PeZBOT and the zombie animation run on it).
+	level.pyramid_cyborg_model_placeholder = "zombie";
+	level.pyramid_cyborg_model_custom = "btd_cyborg";
+	level.pyramid_cyborg_model = level.pyramid_cyborg_model_placeholder;
 	level.pyramid_custom = createdvar("btd_pyramid_custom_model", 0, 0, 1, "int");	// separate from btd_custom_bosses: a server without the model in mod.ff crashes on precache
+	level.pyramid_cyborg_custom = createdvar("btd_pyramid_cyborg_custom_model", 0, 0, 1, "int");	// 1 = btd_cyborg must be in mod.ff
 	if(level.pyramid_custom)
 		level.pyramid_model = level.pyramid_model_custom;
+	if(level.pyramid_cyborg_custom)
+		level.pyramid_cyborg_model = level.pyramid_cyborg_model_custom;
+	precacheModel(level.pyramid_cyborg_model);
 }
 
 // called from _boss.gsc define_bosses(); returns the boss definition or undefined when switched off
@@ -114,6 +138,7 @@ think()
 	self.nextray = gettime() + 4000;
 	self.nextship = gettime() + 6000;
 	self.nextzombie = gettime() + 4000;
+	self.nextcyborg = gettime() + 10000;
 	self.shipslot = 0;
 	self.beams = 0;
 
@@ -173,6 +198,12 @@ think()
 		{
 			self.nextzombie = now + int(level.pyramid_zombie_interval * 1000 * rage);
 			self launch_zombies(players.size);
+		}
+
+		if(level.pyramid_cyborg_interval > 0 && now >= self.nextcyborg)
+		{
+			self.nextcyborg = now + int(level.pyramid_cyborg_interval * 1000 * rage);
+			self thread drop_cyborgs(players.size);
 		}
 	}
 }
@@ -364,6 +395,69 @@ launch_zombies(numplayers)
 		}
 		wait 0.3;
 	}
+}
+
+// ---- demonic cyborgs ----
+count_cyborgs()
+{
+	n = 0;
+	for(i = 0; i < level.zombies.size; i++)
+	{
+		if(isDefined(level.zombies[i]) && isDefined(level.zombies[i].iscyborg))
+			n++;
+	}
+	return n;
+}
+
+// cyborgs fall out of the ship on the ground below it, then walk (PeZBOT) and attack the players on foot
+drop_cyborgs(numplayers)
+{
+	self endon("death");
+	count = level.pyramid_cyborg_count + int(numplayers / 2);
+	room = level.pyramid_cyborg_max - count_cyborgs();
+	if(count > room)
+		count = room;
+	if(level.maxzombies && count > level.maxzombies - level.zombies.size - 2)
+		count = level.maxzombies - level.zombies.size - 2;
+
+	for(i = 0; i < count; i++)
+	{
+		self playSound(level.boss_snd_roar);
+		health = int(level.zommaxhealth * level.pyramid_cyborg_health / 100.0);
+		z = k3\_zombie::spawnzombie(health);
+		if(!isDefined(z))
+			return;
+		z setModel(level.pyramid_cyborg_model);
+		z.name = "^1A Demonic Cyborg";
+		z.iscyborg = true;
+		z.movespeed = level.pyramid_cyborg_speed;
+		z.meleedmg = int(level.pyramid_cyborg_dmg * self.dmgscale);
+
+		// start under the ship, fall to the ground, only then PeZBOT takes over
+		start = self.origin + (randomIntRange(-150, 150), randomIntRange(-150, 150), -200);
+		ground = bulletTrace(start, start + (0,0,-6000), false, z);
+		land = ground["position"] + (0,0,4);
+		z.origin = start;
+		z.pers["isBot"] = true;
+		z.bIsBot = true;
+		z thread cyborg_land(land);
+		wait 1.2;
+	}
+}
+
+cyborg_land(land)
+{
+	self endon("death");
+	dist = distance(self.origin, land);
+	t = dist / 1200;
+	if(t < 0.2)
+		t = 0.2;
+	self moveTo(land, t, 0, t * 0.3);
+	wait t;
+	playfx(level.boss_fx_explosion, land);
+	earthquake(0.4, 0.6, land, 400);
+	thread playsoundatlocation(level.boss_snd_explosion, land, 2);
+	self thread svr\PeZBOT::Connected();
 }
 
 // when the boss dies, every ship it launched flies away so the wave can end
