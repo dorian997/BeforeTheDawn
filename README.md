@@ -278,6 +278,7 @@ Build steps and the model converter are in [`custom_weapons/README.md`](custom_w
 - **Levels 1 to 100.** XP is stored server-side. Level 100 takes about 6,500 zombie kills with the default settings.
 - **Prestige.** At level 100, reset to level 1 at the bench. Everything you bought stays (currency, weapons, upgrades, class) and so do the unlocks you earned.
   Each prestige rank (up to 10) gives **+5% XP, +5% currency per kill and +5 max health in matches**, plus a scoreboard icon.
+- **Hoverboard** (prestige 1+, 20,000 currency, bought once at the bench). In a match, start it from the Abilities menu or key 8: fly for 20 s, hold USE to fly where you look, and keep shooting. Dvars: `btd_hoverboard*` in `btd_lobby.cfg`.
 - **Stats and leaderboard.** Kills, boss kills, deaths, best wave, matches and currency earned are saved per player.
   Open **Stats and Top** at the bench for the top 10 lists and your own numbers. The supervisor builds the leaderboard file, so it needs to be running.
 - **Cosmetics.** Name colors (also rainbow), titles, trails and player skins, bought at the bench. Colors and titles show in the mod's own

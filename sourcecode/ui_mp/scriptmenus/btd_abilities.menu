@@ -1,6 +1,6 @@
 // Abilities menu: the in-game menu (V key menu, item 5) with the class abilities. Same layout as
 // btd_class.menu. Text comes from client dvars set by btd_lobby\_abilities.gsc: ui_btd_abm_info,
-// ui_btd_abm_btn1..7 (the class's active abilities, empty = none), ui_btd_abm_key1/2 (what keys 5
+// ui_btd_abm_btn1..7 (the class's active abilities, empty = none), ui_btd_abm_hover (hoverboard button, empty = hidden), ui_btd_abm_key1/2 (what keys 5
 // and 6 use) and ui_btd_abm_ab0..8 (every ability with its unlock level). Buttons send
 // "use1".."use7" (use that ability) and "bind1" / "bind2" (move that key to the next ability).
 #include "ui/menudef.h"
@@ -48,7 +48,7 @@
 		itemDef
 		{
 			name window
-			rect 0 -20 420 440 0 0
+			rect 0 -20 420 482 0 0
 			style WINDOW_STYLE_FILLED
 			border 1
 			bordercolor .1 .1 .1 .1
@@ -83,19 +83,21 @@
 		CHOICE_BUTTON_VIS( 6, dvarString( ui_btd_abm_btn6 ), play "mouse_click"; scriptMenuResponse "use6";, when( dvarString( ui_btd_abm_btn6 ) != "" ); )
 		CHOICE_BUTTON_VIS( 7, dvarString( ui_btd_abm_btn7 ), play "mouse_click"; scriptMenuResponse "use7";, when( dvarString( ui_btd_abm_btn7 ) != "" ); )
 
-		CHOICE_BUTTON_VIS( 8, dvarString( ui_btd_abm_key1 ), play "mouse_click"; scriptMenuResponse "bind1";, when( dvarString( ui_btd_abm_key1 ) != "" ); )
-		CHOICE_BUTTON_VIS( 9, dvarString( ui_btd_abm_key2 ), play "mouse_click"; scriptMenuResponse "bind2";, when( dvarString( ui_btd_abm_key2 ) != "" ); )
+		CHOICE_BUTTON_VIS( 8, dvarString( ui_btd_abm_hover ), play "mouse_click"; scriptMenuResponse "hover";, when( dvarString( ui_btd_abm_hover ) != "" ); )
 
-		CHOICE_BUTTON( 10, "^1[^7Close^1]", close self; )
+		CHOICE_BUTTON_VIS( 9, dvarString( ui_btd_abm_key1 ), play "mouse_click"; scriptMenuResponse "bind1";, when( dvarString( ui_btd_abm_key1 ) != "" ); )
+		CHOICE_BUTTON_VIS( 10, dvarString( ui_btd_abm_key2 ), play "mouse_click"; scriptMenuResponse "bind2";, when( dvarString( ui_btd_abm_key2 ) != "" ); )
 
-		BTD_TEXT_LINE( 290, dvarString( "ui_btd_abm_ab0" ) )
-		BTD_TEXT_LINE( 303, dvarString( "ui_btd_abm_ab1" ) )
-		BTD_TEXT_LINE( 316, dvarString( "ui_btd_abm_ab2" ) )
-		BTD_TEXT_LINE( 329, dvarString( "ui_btd_abm_ab3" ) )
-		BTD_TEXT_LINE( 342, dvarString( "ui_btd_abm_ab4" ) )
-		BTD_TEXT_LINE( 355, dvarString( "ui_btd_abm_ab5" ) )
-		BTD_TEXT_LINE( 368, dvarString( "ui_btd_abm_ab6" ) )
-		BTD_TEXT_LINE( 381, dvarString( "ui_btd_abm_ab7" ) )
-		BTD_TEXT_LINE( 394, dvarString( "ui_btd_abm_ab8" ) )
+		CHOICE_BUTTON( 11, "^1[^7Close^1]", close self; )
+
+		BTD_TEXT_LINE( 312, dvarString( "ui_btd_abm_ab0" ) )
+		BTD_TEXT_LINE( 325, dvarString( "ui_btd_abm_ab1" ) )
+		BTD_TEXT_LINE( 338, dvarString( "ui_btd_abm_ab2" ) )
+		BTD_TEXT_LINE( 351, dvarString( "ui_btd_abm_ab3" ) )
+		BTD_TEXT_LINE( 364, dvarString( "ui_btd_abm_ab4" ) )
+		BTD_TEXT_LINE( 377, dvarString( "ui_btd_abm_ab5" ) )
+		BTD_TEXT_LINE( 390, dvarString( "ui_btd_abm_ab6" ) )
+		BTD_TEXT_LINE( 403, dvarString( "ui_btd_abm_ab7" ) )
+		BTD_TEXT_LINE( 416, dvarString( "ui_btd_abm_ab8" ) )
 	}
 }

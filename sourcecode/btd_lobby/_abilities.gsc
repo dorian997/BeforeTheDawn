@@ -23,6 +23,7 @@
 setup()
 {
 	level.btd_ability_autobind = createdvar("btd_ability_autobind", 1, 0, 1, "int");
+	btd_lobby\_hoverboard::setup();	// prestige item, opened from the Abilities menu and key 8
 
 	game["menu_btd_ability"] = "btd_ability";
 	precacheMenu(game["menu_btd_ability"]);
@@ -175,6 +176,7 @@ define_abilities()
 	label("turret", 0, &"Turret: ");
 	label("ward", 0, &"Ward: ");
 	label("medpack", 0, &"Medpacks [7]: ");
+	label("hover", 0, &"Hoverboard: ");
 }
 
 add_turret(unlock, model, custom, height, fwd, up, dmg, life, gap, range, name)
@@ -409,6 +411,12 @@ menu_loop()
 		self waittill("menuresponse", menu, response);
 		if(menu == game["menu_btd_abilities"])
 		{
+			if(response == "hover")
+			{
+				self closeMenu();
+				self btd_lobby\_hoverboard::toggle();
+				continue;
+			}
 			// Clicked in the Abilities menu: close it first so the player sees where things are placed.
 			if(response.size == 4 && getSubStr(response, 0, 3) == "use")
 			{
@@ -436,6 +444,8 @@ menu_loop()
 			self use_active(2);
 		else if(response == "active3")
 			self use_medpack();
+		else if(response == "active4")
+			self btd_lobby\_hoverboard::toggle();
 	}
 }
 
@@ -452,7 +462,7 @@ open_menu()
 		self iPrintLnBold("This server has no classes, so there are no abilities");
 		return;
 	}
-	if(self get_class_id() == "")
+	if(self get_class_id() == "" && !self btd_lobby\_hoverboard::owned())
 	{
 		self iPrintLnBold("Pick a class at the upgrade bench in the safe zone first");
 		return;
@@ -499,6 +509,9 @@ update_menu_dvars()
 		}
 		self setClientDvar("ui_btd_abm_btn" + n, text);
 	}
+
+	// Hoverboard (prestige item): button 8 of the menu, empty when not bought.
+	self setClientDvar("ui_btd_abm_hover", self btd_lobby\_hoverboard::menu_text());
 
 	// Which ability sits on key 5 and key 6 (click to change).
 	for(slot = 1; slot <= 2; slot++)
