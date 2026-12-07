@@ -32,8 +32,8 @@
 // Dvars (btd_lobby.cfg, section "Crafting and salvage"):
 //   btd_craft                0 = off, the button says so
 //   btd_salvage_pct          percent of the price paid back as material value (40)
-//   btd_mat_value_scrap/_cells/_parts   currency value of one material (5 / 25 / 100)
-//   btd_salvage_mid_price, btd_salvage_high_price   price tiers (1500 / 2500)
+//   btd_mat_value_scrap/_cells/_parts   currency value of one material (15 / 75 / 300, 3x the old values so materials per weapon stay the same)
+//   btd_salvage_mid_price, btd_salvage_high_price   price tiers (4500 / 7500)
 //   btd_salvage_split_low/_mid/_high    percent of the value paid as "scrap cells parts"
 //   btd_craft_only           weapon files only craftable, e.g. "barrett_mp,rpg_mp" ("")
 //   btd_recipe0..btd_recipe23   "weapon <weapon file> <scrap> <cells> <parts>" or
@@ -48,8 +48,8 @@ setup()
 {
 	level.btd_craft = createdvar("btd_craft", 1, 0, 1, "int");
 	level.btd_salvage_pct = createdvar("btd_salvage_pct", 40, 1, 90, "int");
-	level.btd_salvage_mid = createdvar("btd_salvage_mid_price", 1500, 1, 100000000, "int");
-	level.btd_salvage_high = createdvar("btd_salvage_high_price", 2500, 1, 100000000, "int");
+	level.btd_salvage_mid = createdvar("btd_salvage_mid_price", 4500, 1, 100000000, "int");
+	level.btd_salvage_high = createdvar("btd_salvage_high_price", 7500, 1, 100000000, "int");
 
 	level.btd_mats = [];
 	level.btd_mats[0] = "scrap";
@@ -67,9 +67,9 @@ setup()
 	level.btd_mat_short["parts"] = "P";
 
 	level.btd_mat_value = [];
-	level.btd_mat_value["scrap"] = createdvar("btd_mat_value_scrap", 5, 1, 1000000, "int");
-	level.btd_mat_value["cells"] = createdvar("btd_mat_value_cells", 25, 1, 1000000, "int");
-	level.btd_mat_value["parts"] = createdvar("btd_mat_value_parts", 100, 1, 1000000, "int");
+	level.btd_mat_value["scrap"] = createdvar("btd_mat_value_scrap", 15, 1, 1000000, "int");
+	level.btd_mat_value["cells"] = createdvar("btd_mat_value_cells", 75, 1, 1000000, "int");
+	level.btd_mat_value["parts"] = createdvar("btd_mat_value_parts", 300, 1, 1000000, "int");
 
 	level.btd_salvage_split = [];
 	level.btd_salvage_split["low"] = parse_split(createdvar("btd_salvage_split_low", "100 0 0", 0, 0, "string"));

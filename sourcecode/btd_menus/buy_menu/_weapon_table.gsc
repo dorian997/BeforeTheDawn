@@ -186,8 +186,32 @@ add_class(weapon, name, category, price, unlock_level, class_id)
 	w.weapon = weapon;
 	w.name = name;
 	w.category = category;
-	w.price = price;
+	w.base_price = price;
+	w.price = shop_price(price, unlock_level);
 	w.unlock = unlock_level;
 	w.class = class_id;
 	level.btd_weapons[level.btd_weapons.size] = w;
+}
+
+// What the trader asks for a weapon. Everything that uses w.price (buying, salvage payback, trade value)
+// follows from here, so this is the one place for weapon prices.
+//   btd_weapon_price_mult  (default 3)  multiplier on the old price scale
+//   btd_weapon_price_mode  (default 1)  1 = price rises with the unlock level, same for every weapon of that
+//                                       level: mult * (200 + 37.5 * (level - 1)) rounded to 50, level 1 = 600,
+//                                       level 100 = 11750 with mult 3. A higher level always costs more.
+//                                       0 = the price column of the table times the multiplier (not monotone)
+shop_price(table_price, unlock_level)
+{
+	mult = getDvarInt("btd_weapon_price_mult");
+	if(getDvar("btd_weapon_price_mult") == "")
+		mult = 3;
+	if(mult < 1)
+		mult = 1;
+
+	if(getDvar("btd_weapon_price_mode") == "0")
+		return table_price * mult;
+
+	// mult * (400 + 75 * (level - 1)) / 2, to the nearest 50
+	raw = mult * (400 + 75 * (unlock_level - 1));
+	return int((raw + 50) / 100) * 50;
 }
