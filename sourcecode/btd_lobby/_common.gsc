@@ -193,6 +193,9 @@ load_player()
 			self set_value("currency", self get_int("currency") * 10);
 			self set_value("cur_v", 2);
 		}
+
+		// A trade whose commit was cut short (crash, full disk) is finished here.
+		self btd_lobby\_trade::recover();
 	}
 	else if(!FS_TestFile(player_path(self.btd_key)))
 	{

@@ -81,6 +81,7 @@ Players spawn in a calm hub where no zombies spawn and no damage is dealt. The h
 map installed on the safe zone servers (see [Hosting](#️-hosting-and-tooling)). Here you:
 
 - **Trade** weapons at the trader. One persistent currency pays for everything: weapons, upgrades and cosmetics.
+- **Trade with other players** (trader menu, Trade): currency, weapons and cosmetics, both sides confirm, nothing is lost if someone leaves. See `docs/trading.md`.
 - **Upgrade** at the bench: **Armor** (+10 max health per level) and **Bounty** (+10% currency per kill per level), five levels each, and from level 70 the **Second Primary Slot** (15,000 currency) to carry two main weapons.
 - **Prestige** at the bench once you reach level 100 (see below).
 - **Dress up** in the **Cosmetics** shop and check **Stats and Top** for the leaderboard.
@@ -370,7 +371,7 @@ sourcecode/    GSC scripts, menus, models, sounds (zombies, bosses, lobby, class
 tools/         supervisor, monitoring console, deploy scripts, Blender and Meshy converters
 custom_weapons/  Meshy weapon pipeline and build notes
 custom_bosses/   Blender boss rigs
-docs/          hosting guide, monitoring console, safe zone auto-scaling, leaderboard, cosmetics, safe zone roadmap
+docs/          hosting guide, monitoring console, safe zone auto-scaling, leaderboard, cosmetics, player trading, safe zone roadmap
 ```
 
 ---

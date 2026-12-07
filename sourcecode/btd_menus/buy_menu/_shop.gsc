@@ -80,13 +80,20 @@ onMenuResponse()
 
 		if(menu == game["menu_btd_shop"])
 		{
-			if(isDefined(level.btd_shop_titles[response]))
+			if(response == "trade")
+			{
+				if(isDefined(level.btd_trade) && level.btd_trade)
+					self btd_lobby\_trade::open();	// safe zone only, btd_lobby\_trade.gsc
+			}
+			else if(isDefined(level.btd_shop_titles[response]))
 			{
 				self.btd_shop_cat = response;
 				self.btd_shop_page = 0;
 				self show_page();
 			}
 		}
+		else if(menu == game["menu_btd_shop_items"] && isDefined(self.btd_shop_cat) && self.btd_shop_cat == "trade")
+			self btd_lobby\_trade::on_response(response);	// opened from the trader, btd_lobby\_trade.gsc
 		else if(menu == game["menu_btd_shop_items"] && isDefined(self.btd_shop_cat) && self.btd_shop_cat == "cosmetic")
 			self btd_lobby\_cosmetics::on_response(response);	// opened from the upgrade bench
 		else if(menu == game["menu_btd_shop_items"] && isDefined(self.btd_shop_cat) && self.btd_shop_cat == "craft")
