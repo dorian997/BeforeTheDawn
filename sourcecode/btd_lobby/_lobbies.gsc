@@ -921,6 +921,8 @@ update_ui()
 			text = btd_lobby\_match_settings::row_text(my_settings, i);
 		self set_ui("ui_btd_set" + i, text);
 	}
+	for(i = level.btd_ms.size; i < 16; i++)
+		self set_ui("ui_btd_set" + i, "");
 	reward = "";
 	if(isDefined(my_settings))
 		reward = btd_lobby\_match_settings::reward_text(my_settings);

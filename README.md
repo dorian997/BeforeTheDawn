@@ -68,7 +68,7 @@ match to match.
 | 🏆 | **Stats and leaderboard** | Kills, best wave, matches and more are saved per player; top 10 lists and personal stats at the upgrade bench. See `docs/leaderboard-stats.md`. |
 | 📈 | **Levels 1 to 100** | Server-side XP, stored in the player file so it can not be edited on the client. |
 | ⭐ | **Prestige** | At level 100, reset your level at the bench for a permanent XP, currency and health bonus and a scoreboard icon. Purchases stay. |
-| 🎚️ | **Four difficulties** | Easy, Normal, Hard, Nightmare, with bigger rewards for harder runs. |
+| 🎚️ | **Five difficulties** | Easy, Normal, Hard, Nightmare, Insane, with bigger rewards for harder runs. |
 | 🗺️ | **Custom maps from GameBanana** | Pick a map in the lobby and the supervisor downloads, scans, test-loads and installs it. |
 | 👥 | **Friends and party** | Send friend requests in the safe zone, see which friends are online and where, jump to them. A party joins the same lobby, plays the same match and returns together. See `docs/party-friends.md`. |
 | 🔁 | **Auto-scaling safe zones** | The supervisor starts and stops extra safe zone servers by itself when the hub fills up. |
@@ -110,27 +110,29 @@ map installed on the safe zone servers (see [Hosting](#️-hosting-and-tooling))
 
 | Setting | Range |
 |---|---|
-| Difficulty | Easy / Normal / Hard / Nightmare |
+| Difficulty | Easy / Normal / Hard / Nightmare / Insane |
 | Map | Stock CoD4 maps or GameBanana maps |
 | Waves | 5 to 50 |
-| Zombie health, damage, speed | Tunable per match |
 | Break between waves | 10 to 300 s |
 | Night, ammo drops, trader in match | On / off |
 | Hardcore HUD (stock CoD4), pistols only | On / off |
 | **Hardcore mode** | On / off, see below |
-| Boss wave interval, boss health %, boss damage % | Tunable |
+| Boss wave interval | 0 (off) to 10 |
 
 ### Difficulty presets
 
-| Difficulty | Zombie health | Damage | Speed | Reward |
-|---|---:|---:|---:|---:|
-| Easy | 100 | 3 | 6 | 50% |
-| Normal | 150 | 5 | 8 | 100% |
-| Hard | 300 | 10 | 9 | 150% |
-| Nightmare | 600 | 20 | 10 | 200% |
+| Difficulty | Zombie health | Damage | Speed | Boss health | Boss damage | Reward |
+|---|---:|---:|---:|---:|---:|---:|
+| Easy | 150 | 4 | 7 | 75% | 75% | 50% |
+| Normal | 300 | 8 | 8 | 100% | 100% | 100% |
+| Hard | 500 | 14 | 9 | 150% | 125% | 150% |
+| Nightmare | 900 | 25 | 10 | 200% | 175% | 200% |
+| Insane | 1500 | 40 | 10 | 300% | 250% | 300% |
 
-The reward follows the highest preset your actual settings reach, so lowering zombie health after picking
-"Hard" lowers your payout too.
+The difficulty alone sets all of these; the leader no longer tunes zombie or boss values by hand. The table lives in
+`init()` of `sourcecode/btd_lobby/_match_settings.gsc` (`add_difficulty` lines). The values go to the game server as
+`btd_zombiehealth`, `btd_zomdmg`, `btd_zomspeed`, `btd_boss_health`, `btd_boss_dmg` and `btd_reward_pct`, so all of them must
+stay inside `allowed_settings` of the supervisor config (`btd_reward_pct` now goes up to 300).
 
 ### Hardcore mode
 
@@ -231,6 +233,7 @@ running. The chance depends on the match difficulty, and the event is then picke
 | Normal | 10% |
 | Hard | 20% |
 | Nightmare | 35% |
+| Insane | 35% |
 
 | Event | What happens |
 |---|---|

@@ -87,6 +87,10 @@ assert len(procs)==1 and procs[0].rc is None and assign("lobby9")["state"]=="rea
 # bad map name is replaced by default
 S.write_kv(os.path.join(rq,"lobby10.txt"),{"active":"1","map":"mp_x; quit"})
 t[0]+=1; sup.tick(); print(procs[-1].cmd[-1]); assert procs[-1].cmd[-1]=="mp_crash"
+# the Insane preset (every value the lobby sends for a difficulty) passes allowed_settings
+_, got = sup.match_settings({"map":"mp_crash","set_btd_zombiehealth":"1500","set_btd_zomdmg":"40","set_btd_zomspeed":"10",
+    "set_btd_boss_health":"300","set_btd_boss_dmg":"250","set_btd_reward_pct":"300"})
+assert dict(got)=={"btd_zombiehealth":1500,"btd_zomdmg":40,"btd_zomspeed":10,"btd_boss_health":300,"btd_boss_dmg":250,"btd_reward_pct":300}, got
 print("settings OK")
 
 # ---- safe zone index: fresh zone files are listed, old ones dropped

@@ -9,7 +9,7 @@
 // With the defaults (100, 25) level 100 needs 131,175 XP, about 6,500 zombie kills.
 //
 // Dvars: btd_max_level (100), btd_xp_base (100), btd_xp_step (25), btd_xp_kill (20),
-//        btd_xp_assist (10), btd_reward_pct (XP and currency in percent, 50 to 200, set per
+//        btd_xp_assist (10), btd_reward_pct (XP and currency in percent, 50 to 300, set per
 //        match by the lobby)
 //
 // Currency is the only money in the mod. It is kept in the player's file, earned per zombie kill
@@ -47,7 +47,7 @@ setup()
 	level.btd_prestige_currency_pct = createdvar("btd_prestige_currency_pct", 5, 0, 1000, "int");
 	level.btd_prestige_health = createdvar("btd_prestige_health", 5, 0, 1000, "int");
 	// Reward in percent from the match difficulty, set by the supervisor on game servers.
-	level.btd_reward_pct = createdvar("btd_reward_pct", 100, 50, 200, "int");
+	level.btd_reward_pct = createdvar("btd_reward_pct", 100, 50, 300, "int");
 
 	precacheString(&"Level: ");
 	precacheString(&"Prestige: ");	// one more config string, only used when a player has prestiged
