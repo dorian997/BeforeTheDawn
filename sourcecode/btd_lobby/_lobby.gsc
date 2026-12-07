@@ -251,6 +251,8 @@ onMenuResponse()
 			self btd_lobby\_classes::open_menu();	// pick a class
 		else if(menu == game["menu_btd_upgrade"] && response == "pitems")
 			self btd_lobby\_prestige_items::open_menu();	// prestige 2-10 items
+		else if(menu == game["menu_btd_upgrade"] && response == "craft")
+			self btd_lobby\_crafting::open_menu();	// salvage weapons, craft upgrades and rare weapons
 		else if(menu == game["menu_btd_upgrade"] && response == "stats")
 			self btd_lobby\_stats::open_menu();	// my statistics and the top lists
 		else if(menu == game["menu_btd_stats"])

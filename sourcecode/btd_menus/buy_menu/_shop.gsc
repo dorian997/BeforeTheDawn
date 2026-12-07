@@ -19,6 +19,7 @@ init()
 	btd_lobby\_classes::setup();
 	btd_lobby\_abilities::setup();
 	btd_lobby\_cosmetics::setup();
+	btd_lobby\_crafting::setup();	// recipes, materials, btd_craft_only
 	btd_menus\buy_menu\_weapon_table::build();
 
 	for(i = 0; i < level.btd_weapons.size; i++)
@@ -88,6 +89,8 @@ onMenuResponse()
 		}
 		else if(menu == game["menu_btd_shop_items"] && isDefined(self.btd_shop_cat) && self.btd_shop_cat == "cosmetic")
 			self btd_lobby\_cosmetics::on_response(response);	// opened from the upgrade bench
+		else if(menu == game["menu_btd_shop_items"] && isDefined(self.btd_shop_cat) && self.btd_shop_cat == "craft")
+			self btd_lobby\_crafting::on_response(response);	// opened from the upgrade bench
 		else if(menu == game["menu_btd_shop_items"])
 		{
 			if(response == "next")
@@ -152,7 +155,7 @@ category_weapons(cat)
 		current = self btd_lobby\_classes::get_class();
 		for(i = 0; i < level.btd_weapons.size; i++)
 		{
-			if(current != "" && level.btd_weapons[i].class == current)
+			if(current != "" && level.btd_weapons[i].class == current && !self btd_lobby\_crafting::hidden_in_shop(level.btd_weapons[i]))
 				list[list.size] = level.btd_weapons[i];
 		}
 		return list;
@@ -160,7 +163,7 @@ category_weapons(cat)
 
 	for(i = 0; i < level.btd_weapons.size; i++)
 	{
-		if(level.btd_weapons[i].category == cat)
+		if(level.btd_weapons[i].category == cat && !self btd_lobby\_crafting::hidden_in_shop(level.btd_weapons[i]))
 			list[list.size] = level.btd_weapons[i];
 	}
 	return list;
@@ -256,6 +259,13 @@ buy_slot(slot)
 		self equip_owned(w);
 		if(self.btd_shop_cat == "owned")
 			self show_page();	// refresh the "(equipped)" marks
+		return;
+	}
+
+	if(self btd_lobby\_crafting::hidden_in_shop(w))
+	{
+		self iPrintLnBold("^3" + w.name + " ^7can only be crafted at the upgrade bench");
+		self playLocalSound("error_btd");
 		return;
 	}
 
