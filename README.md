@@ -24,7 +24,7 @@
 ### *The night is long. The dead do not sleep. Survive until the dawn.*
 
 **A co-op zombie survival mod for Call of Duty 4: Modern Warfare**
-with persistent progression, ten classes, giant bosses and a safe zone to come home to.
+with persistent progression, ten classes, giant bosses, random events from the sky and a safe zone to come home to.
 
 ![Call of Duty 4](https://img.shields.io/badge/Call%20of%20Duty%204-Mod-8b0000?style=for-the-badge)
 ![Server](https://img.shields.io/badge/CoD4X-Dedicated%20server-222?style=for-the-badge)
@@ -58,26 +58,32 @@ match to match.
 |---|---|---|
 | 🧟 | **Endless-feeling hordes** | Wave sizes scale with the number of players. No artificial cap by default: only the engine safety limit of **250 zombies alive at once** applies. |
 | 🦇 | **Flying zombies** | From wave 4, some zombies take to the air, hover to the nearest player, bite up close and spit slow explosive bolts. |
-| 👹 | **Five bosses** | A boss wave every few waves, each with its own attacks and a health bar across the top of the screen. |
-| 🎭 | **10 classes** | Passive and active abilities that unlock level by level, on keys **5** and **6**. |
-| 🔫 | **Custom weapons** | Five Meshy-built weapons: Tommy Gun, Plasma Rifle, Flamethrower, Laser Rifle and a Nuke Launcher. |
+| 👹 | **Five bosses** | A boss wave every few waves, each with its own attacks and a health bar across the top of the screen. The Brood Mother sheds Eye Brains and Brain Servants as she is hurt. |
+| 🌠 | **Random events** | Six things that can happen at the start of a wave: Alien Mothership, Blood Moon, Supply Drop, Zombie Horde Siren, Meteor Shower and EMP Storm. The odds grow with the difficulty. |
+| 🎭 | **10 classes, 66 abilities** | Passive and active abilities that unlock level by level, on keys **5** and **6**, plus medpacks on **7**. |
+| 🔫 | **Class weapons** | 42 weapons that belong to one class each. 16 of them already have their own Meshy models (Engineer and Shock), the rest wear a placeholder until their model arrives. |
 | 🏚️ | **Safe zone hub** | A zombie-free lobby with a trader, an upgrade bench, class selection and lobby gates. |
 | 💰 | **One persistent currency** | Earned per kill and per wave, saved between matches, spent at the trader and the bench. |
+| 🛍️ | **Cosmetics shop** | Name colors, titles and trails bought with currency. They never touch gameplay. See `docs/cosmetics.md`. |
 | 🏆 | **Stats and leaderboard** | Kills, best wave, matches and more are saved per player; top 10 lists and personal stats at the upgrade bench. See `docs/leaderboard-stats.md`. |
 | 📈 | **Levels 1 to 100** | Server-side XP, stored in the player file so it can not be edited on the client. |
 | ⭐ | **Prestige** | At level 100, reset your level at the bench for a permanent XP, currency and health bonus and a scoreboard icon. Purchases stay. |
 | 🎚️ | **Four difficulties** | Easy, Normal, Hard, Nightmare, with bigger rewards for harder runs. |
 | 🗺️ | **Custom maps from GameBanana** | Pick a map in the lobby and the supervisor downloads, scans, test-loads and installs it. |
-| 📊 | **Monitoring console** | A web page with live CPU, RAM and zombie cost per server. |
+| 🔁 | **Auto-scaling safe zones** | The supervisor starts and stops extra safe zone servers by itself when the hub fills up. |
+| 📊 | **Monitoring console** | A web page with live CPU, RAM and zombie cost per server, plus admin and moderation tools. |
 
 ---
 
 ## 🏚️ The Safe Zone
 
-Players spawn in a calm hub where no zombies spawn and no damage is dealt. Here you:
+Players spawn in a calm hub where no zombies spawn and no damage is dealt. The hub is **Sub Base** (`mp_sbase`), a custom
+map installed on the safe zone servers (see [Hosting](#️-hosting-and-tooling)). Here you:
 
-- **Trade** weapons at the trader. One currency for everything.
-- **Upgrade** at the bench: **Armor** (+10 max health per level) and **Bounty** (+10% currency per kill per level), five levels each.
+- **Trade** weapons at the trader. One persistent currency pays for everything: weapons, upgrades and cosmetics.
+- **Upgrade** at the bench: **Armor** (+10 max health per level) and **Bounty** (+10% currency per kill per level), five levels each, and from level 70 the **Second Primary Slot** (15,000 currency) to carry two main weapons.
+- **Prestige** at the bench once you reach level 100 (see below).
+- **Dress up** in the **Cosmetics** shop and check **Stats and Top** for the leaderboard.
 - **Pick your class.** Every class is available from level 1.
 - **Equip from "My weapons".** Weapons you have bought stay owned; swap between them for free at the bench or the trader.
 - **Walk to a gate** to open the lobby browser.
@@ -152,8 +158,14 @@ Bosses come in order, then start over **one step stronger**, and scale with the 
 | 1 | **Butcher** | A big melee brute that slams the ground when you get close. |
 | 2 | **Reaper** | Machine gun on one arm, blade on the other. Shoots from range, slashes up close. |
 | 3 | **Warlord** | Shoulder-mounted launcher that fires a rocket at every player at once. |
-| 4 | **Brood Mother** | Floats, keeps her distance and calls in new zombies around her. |
+| 4 | **Brood Mother** | Floats, keeps her distance and calls in new zombies around her. Every 10% of health she loses releases an **Eye Brain**, and every 15 damage she takes releases a **Brain Servant**. |
 | 5 | **Behemoth** | The final boss. Huge and slow, punches the ground with a shockwave you can jump over, fires plasma bolts, summons zombies and goes into a rage under 30% health. |
+
+**Eye Brain.** A floating eye with a fraction of her health (up to 6 alive). It keeps its distance, charges up with a red glow
+and fires a red ray you can see coming and step out of. The ray tracks slower than a running player.
+
+**Brain Servant.** A small flying brain that races at the nearest player and bursts on contact, infecting them: a little
+damage per second (it never kills), slower movement and a blurred screen for 10 s. Kill them before they arrive.
 
 Custom boss models (rigged in Blender, see [`custom_bosses/`](custom_bosses/README.md)) are switched on with
 `btd_custom_bosses 1`; without them every boss uses the zombie model as a placeholder.
@@ -163,22 +175,32 @@ Custom boss models (rigged in Blender, see [`custom_bosses/`](custom_bosses/READ
 ## 🎭 Classes
 
 Ten classes, each with passives that are always on and actives you trigger with **5** and **6**
-(bound automatically on first spawn, or through the in-game **Abilities menu**). Abilities unlock by level.
+(bound automatically on first spawn, or through the in-game **Abilities menu**, which can bind any unlocked ability to a key).
+Abilities unlock at levels 1, 5, 15, 20, 40 and 60 (turrets and wards at 10, 30 and 70). Every class can be picked from level 1.
 
-| Class | Passives | Actives |
+| Class | Passives | Actives (unlock level) |
 |---|---|---|
-| **Soldier** | Marksman (+10% assault rifle damage), Conditioning (+20 max health) | Rally: heals nearby allies, +20% damage |
-| **Medic** | Regeneration, Field Care (nearby allies heal) | Medkit, **Healing Ward** (levels 10 / 30 / 70) |
-| **Scout** | Light Feet (+12% speed), Scavenger (+20% currency) | Sprint |
-| **Assassin** | Cold Steel (+30% pistol and knife damage), Shadow | Vanish: zombies lose you for 5 s |
-| **Sniper** | Deadeye (+50% headshot damage), Heavy Rounds | Marked Target: double damage on one zombie |
-| **Engineer** | Thrifty (cheaper upgrades), Overclock | **Sentry Turret** (levels 10 / 30 / 70), Ammo Drop |
-| **Demolisher** | Blast Expert (+40% explosive damage), Resupply | Airstrike: three blasts where you aim |
-| **Tank** | Thick Skin (+50% max health), Plating | Taunt: zombies target you, 60% less damage |
-| **Gunner** | Heavy Hands (+15% machine gun damage), Belt Feed | Overdrive: double damage |
-| **Shock** | Static (bullets slow zombies), Conductor | Chain Lightning: shocks up to 6 zombies |
+| **Soldier** | Marksman (+10% assault rifle damage), Conditioning (+20 max health) | Rally (5): heals nearby allies, +20% damage. Frag Barrage (20), Suppressing Fire (40), Adrenaline Rush (60) |
+| **Medic** | Regeneration, Field Care (nearby allies heal) | **Medpack Crate** (5), **Healing Ward** (10 / 30 / 70), Revive Pulse (20), Antidote Aura (40), Overheal (60) |
+| **Scout** | Light Feet (+12% speed), Scavenger (+20% currency) | Sprint (5), Smoke Bomb (20), Grappling Dash (40), Currency Surge (60) |
+| **Assassin** | Cold Steel (+30% pistol and knife damage), Shadow | Vanish (5), Shadow Strike (20), Poison Blades (40), Death Mark (60) |
+| **Sniper** | Deadeye (+50% headshot damage), Heavy Rounds (+25%) | Marked Target (5), Ghillie Cloak (20), Piercing Round (40), Spotter Drone (60) |
+| **Engineer** | Thrifty (cheaper upgrades), Overclock (stronger turrets) | **Ammo Crate** (5), **Sentry Turret** (10 / 30 / 70), Barricade Wall (20), Tesla Coil (40), EMP Pulse (60) |
+| **Demolisher** | Blast Expert (+40% explosive damage), Resupply | Airstrike (5), Cluster Mine (20), Carpet Bomb (40), Shockwave Slam (60) |
+| **Tank** | Thick Skin (+50% max health), Plating (-20% damage) | Taunt (5), Ground Slam (20), Fortress Mode (40), Reflect Shield (60) |
+| **Gunner** | Heavy Hands (+15% machine gun damage), Belt Feed | Overdrive (5), Ammo Belt (20), Suppression Zone (40), Minigun Burst (60) |
+| **Shock** | Static (bullets slow zombies), Conductor (+15% damage to slowed zombies) | Shock Burst (5), Chain Lightning (20), Stun Grenade (40), Storm Field (60) |
 
-Some weapons belong to one class and can only be bought and used by it. Each class also has its own player model.
+Each class also has its own player model, and a class viewer in the safe zone lets you look before you choose.
+The turret and ward lifetimes show as HUD timers.
+
+### 📦 Crates and medpacks
+
+- **Engineer Ammo Crate**: drops a Meshy crate that refills every player's ammo, once each, for 30 s (cooldown 45 s).
+- **Medic Medpack Crate**: drops a Meshy crate holding **8 medpacks** for 45 s (cooldown 40 s). Nobody is healed on the spot:
+  players walk up and take medpacks, **carry up to 2**, and press **7** to heal to full.
+- You can also buy medpacks at the trader in a match (the safe zone refuses, they only matter in fights).
+- In **hardcore** matches there are no medpacks (see below).
 
 ### 🔧 Turrets and wards
 
@@ -191,24 +213,75 @@ level, cooldown and stats.
 | II | 30 | Sentry Turret Mk II: 35 damage, 40 s | Healing Ward Mk II: 8 hp/s, 9 m, 1.5 min |
 | III | 70 | Heavy Sentry (miniguns): 55 damage, 50 s | Healing Beacon: 15 hp/s, 11 m, 1 min |
 
-Turrets are Meshy models split into a fixed tripod and a rotating gun.
+Turrets and wards are Meshy models; turrets are split into a fixed tripod and a rotating gun. During an **EMP Storm** turrets and tesla coils go offline.
+
+---
+
+## 🌠 Random events
+
+At the start of a wave (from wave 2) the game rolls once for an event, at most one per wave and never while another is still
+running. The chance depends on the match difficulty, and the event is then picked by weight (all six default to equal weight).
+
+| Difficulty | Chance per wave |
+|---|---:|
+| Easy | 5% |
+| Normal | 10% |
+| Hard | 20% |
+| Nightmare | 35% |
+
+| Event | What happens |
+|---|---|
+| 🛸 **Alien Mothership** | A mothership arrives high above after 20 s and launches 2 to 3 small ships. They hover around players and fire red rays like the Eye Brain. Shoot them down for the reward; any left after 75 s fly away. |
+| 🌑 **Blood Moon** | Red fog and a dark red tint for the whole wave. Zombies are faster and tougher (150% health) but every kill pays **double** XP and currency. |
+| 📦 **Supply Drop** | A crate floats down on a parachute at a marked spot. The first player to reach it gets max ammo, a medpack with full health, or a random weapon. It stays 60 s. |
+| 🚨 **Zombie Horde Siren** | A siren sounds, and 30 s later an extra horde (30% of the wave, 5 to 60 zombies) charges from one spawn point. The 250 zombie limit still applies. |
+| ☄️ **Meteor Shower** | For 30 s meteors with fire trails fall at players. The landing spot is ringed with lights, so run. They hurt players and zombies alike. |
+| ⚡ **EMP Storm** | The sky turns blue for 30 s. Class abilities, sentry turrets and tesla coils stop working. Weapons and passives are not affected. |
+
+`btd_events 0` turns events off. Chances (`btd_event_chance_*`), the first possible wave (`btd_event_minwave`) and each event's
+weight (`btd_event_<name>_weight`, 0 = never) are in `btd_settings.cfg`.
+Supply Drop and Meteor Shower use Meshy models, the rest use stock effects as placeholders.
 
 ---
 
 ## 🔫 Weapons
 
-The trader sells the stock CoD4 arsenal plus five custom weapons, all unlockable by level:
+The trader sells the stock CoD4 arsenal plus **42 class weapons**. Each belongs to one class and only that class can buy and use it.
+Prices and unlock levels are in `sourcecode/btd_menus/buy_menu/_weapon_table.gsc`.
 
-| Weapon | Category | Price | Level |
-|---|---|---:|---:|
-| Tommy Gun | SMG | 2600 | 70 |
-| Plasma Rifle | Assault | 3500 | 85 |
-| Steampunk Flamethrower | LMG | 3400 | 87 |
-| Steampunk Laser Rifle | Sniper | 3600 | 90 |
-| Nuke Launcher | Launcher | 6000 | 100 |
+| Class | Class weapons |
+|---|---:|
+| Engineer | 10 |
+| Shock | 8 |
+| Soldier, Medic, Scout, Assassin, Sniper, Demolisher, Tank, Gunner | 3 each |
 
-Details and the build steps are in [`custom_weapons/README.md`](custom_weapons/README.md).
-Set `btd_custom_weapons 0` on a server whose `mod.ff` was built without these models.
+**Real Meshy models (16):**
+
+- **Engineer:** Tesla Pistol, Drill Launcher, Bolt Thrower, Gear Rifle, Pneumatic Carbine, Wrench Pistol, Scrap Cannon, Nail Gun Pro
+- **Shock:** Capacitor Rifle, Arc Caster, Overload Revolver, Chain Lightning Gun, Ion SMG, Thunder Cannon, Storm Pistol, Voltaic Shotgun
+
+**Placeholders (26):** the rest, for example the Vanguard Rifle or the Gatling Minigun, use the model and animations of a stock donor
+weapon with their own stats, so they are playable today and get a real model later. Special effects in the weapon notes
+(burning, chaining, piercing and so on) are not implemented yet, they fire plain bullets.
+
+The old custom weapons (Tommy Gun, Plasma Rifle, Flamethrower, Laser Rifle, Nuke Launcher) were retired to free weapon slots under
+CoD4's limit of 128 weapon files. Their files stay in the repository.
+
+Set `btd_class_weapons 0` on a server whose `mod.ff` was built without these weapon files, or the server crashes on precache.
+Build steps and the model converter are in [`custom_weapons/README.md`](custom_weapons/README.md) and
+[`custom_weapons/CLASS_WEAPONS.md`](custom_weapons/CLASS_WEAPONS.md).
+
+---
+
+## ⭐ Progression
+
+- **Levels 1 to 100.** XP is stored server-side. Level 100 takes about 6,500 zombie kills with the default settings.
+- **Prestige.** At level 100, reset to level 1 at the bench. Everything you bought stays (currency, weapons, upgrades, class) and so do the unlocks you earned.
+  Each prestige rank (up to 10) gives **+5% XP, +5% currency per kill and +5 max health in matches**, plus a scoreboard icon.
+- **Stats and leaderboard.** Kills, boss kills, deaths, best wave, matches and currency earned are saved per player.
+  Open **Stats and Top** at the bench for the top 10 lists and your own numbers. The supervisor builds the leaderboard file, so it needs to be running.
+- **Cosmetics.** Name colors (also rainbow), titles, trails and player skins, bought at the bench. Colors and titles show in the mod's own
+  messages (kill sprees, multikills, join messages). The skin list is empty until models are added.
 
 ---
 
@@ -229,10 +302,12 @@ The server side is a small ecosystem written in Python and GSC:
 
 | Piece | What it does |
 |---|---|
-| **Safe zone server** | Always-on lobby server (one or more channels). |
+| **Safe zone server** | Always-on lobby server (one or more channels) on the custom map `mp_sbase`. `tools/deploy/windows/install_lobby_map.ps1` installs the map files from the downloaded zip. |
+| **Safe zone auto-scaling** | Off by default (`"safezone": {"enabled": true}` in `supervisor.json`). The supervisor projects free slots, counting everyone who will come back from running matches, and starts or stops extra safe zones before the hub fills. Returning players go to the zone with the most room, and the last slots of a zone are kept for them while newcomers are redirected. See [`docs/safezone-autoscale.md`](docs/safezone-autoscale.md). |
 | **Supervisor** (`tools/supervisor/btd_supervisor.py`) | Starts and stops game servers on demand, checks free RAM and CPU first, optionally pins servers to CPU cores. |
 | **Map installer** | Downloads GameBanana maps, checks archives (paths, sizes, file types), scans with ClamAV, test-loads, then installs. |
-| **Monitoring console** | Web page on port 8090 with per-server CPU, RAM, players, wave and zombie count, and a fitted cost model for how many zombies a server can carry. See [`docs/monitoring-console.md`](docs/monitoring-console.md). |
+| **Monitoring console** | Web page on port 8090 with per-server CPU, RAM, players, wave and zombie count, and a fitted cost model for how many zombies a server can carry. Optional **admin tools** over rcon: player lists, kick, say, temporary and permanent bans shared across servers, match restart and server shutdown, an audit log, alerts for overload or crashed servers, and Discord webhooks. Admin and moderator roles. See [`docs/monitoring-console.md`](docs/monitoring-console.md). |
+| **Leaderboard builder** | The supervisor writes the top lists the safe zone shows (`tools/supervisor/btd_leaderboard.py`). |
 | **Deploy scripts** | Windows batch files and Linux systemd units, plus an nginx config for fast map downloads (`tools/deploy/`). |
 
 ---
@@ -259,6 +334,17 @@ systemd services and nginx for map downloads.
 **Building the mod files** (`mod.ff`, `.iwd`) uses the CoD4 Mod Builder with the included `mod.csv`.
 Custom weapons and bosses have their own steps in their folders.
 
+### Ports
+
+| Range | Used for |
+|---|---|
+| `28950`-`28960` | Manually started safe zones (the first one is `28960`) |
+| `28900`-`28949` | **50 ports** for auto-scaled safe zones |
+| `28961`-`29010` | **50 ports** for game servers started by the supervisor |
+| `29050` | Test-load of downloaded maps |
+
+Open them in the firewall as UDP (`28900:28960` and `28961:29010`). The ranges must not overlap, or auto-scaling switches itself off with an error in the log.
+
 ### Main configuration files
 
 | File | Purpose |
@@ -271,7 +357,7 @@ Custom weapons and bosses have their own steps in their folders.
 | `btd_maprotation.cfg`, `btd_music.cfg`, `btd_messages.cfg`, `btd_zoom.cfg` | Map rotation, music, messages, zoom |
 
 Notable dvars: `btd_maxzombies` (0 = no cap, up to 250), `btd_boss_interval`, `btd_flyer_wave`,
-`btd_flyer_pct`, `btd_custom_weapons`, `btd_custom_bosses`.
+`btd_flyer_pct`, `btd_custom_bosses`, `btd_class_weapons`, `btd_events`, `btd_hardcore`.
 
 ---
 
@@ -282,7 +368,7 @@ sourcecode/    GSC scripts, menus, models, sounds (zombies, bosses, lobby, class
 tools/         supervisor, monitoring console, deploy scripts, Blender and Meshy converters
 custom_weapons/  Meshy weapon pipeline and build notes
 custom_bosses/   Blender boss rigs
-docs/          hosting guide, monitoring console, safe zone roadmap
+docs/          hosting guide, monitoring console, safe zone auto-scaling, leaderboard, cosmetics, safe zone roadmap
 ```
 
 ---
@@ -291,7 +377,7 @@ docs/          hosting guide, monitoring console, safe zone roadmap
 
 Based on the original **Before The Dawn** horror co-op bot mod for CoD4 by the Before The Dawn Development Crew
 (Abney Park, KiLL3R and others), with PeZBOT for zombie pathing. Extended with the safe zone, classes,
-bosses, custom weapons and server tooling in this repository.
+bosses, class weapons, random events and server tooling in this repository.
 
 <div align="center">
 
