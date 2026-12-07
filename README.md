@@ -281,6 +281,7 @@ Build steps and the model converter are in [`custom_weapons/README.md`](custom_w
 - **Hoverboard** (prestige 1+, 20,000 currency, bought once at the bench). In a match, start it from the Abilities menu or key 8: fly for 20 s, hold USE to fly where you look, and keep shooting. Dvars: `btd_hoverboard*` in `btd_lobby.cfg`.
 - **Stats and leaderboard.** Kills, boss kills, deaths, best wave, matches and currency earned are saved per player.
   Open **Stats and Top** at the bench for the top 10 lists and your own numbers. The supervisor builds the leaderboard file, so it needs to be running.
+- **Challenges and daily reward.** Three daily and three weekly challenges (kills with a weapon type or class, waves, bosses, currency earned, matches) and a daily login reward with a 7 day chain, claimed at the bench under **Challenges**. See `docs/challenges.md`.
 - **Cosmetics.** Name colors (also rainbow), titles, trails and player skins, bought at the bench. Colors and titles show in the mod's own
   messages (kill sprees, multikills, join messages). The skin list is empty until models are added.
 

@@ -36,7 +36,7 @@
 		name "btd_upgrade"
 		visible 0
 		fullscreen 0
-		rect 0 40 300 384 0 0
+		rect 0 40 300 424 0 0
 		focusColor COLOR_FOCUSED
 		style WINDOW_STYLE_FILLED
 		border 1
@@ -45,7 +45,7 @@
 		itemDef
 		{
 			name window
-			rect 0 -20 300 424 0 0
+			rect 0 -20 300 464 0 0
 			style WINDOW_STYLE_FILLED
 			border 1
 			bordercolor .1 .1 .1 .1
@@ -90,6 +90,7 @@
 
 		CHOICE_BUTTON( 10, "^3[^7Prestige Items^3]", scriptMenuResponse "pitems"; )
 		CHOICE_BUTTON( 11, "^3[^7Crafting^3]", scriptMenuResponse "craft"; )
-		CHOICE_BUTTON( 12, "^1[^7Exit Menu^1]", close self; )
+		CHOICE_BUTTON( 12, "^3[^7Challenges^3]", scriptMenuResponse "challenges"; )
+		CHOICE_BUTTON( 13, "^1[^7Exit Menu^1]", close self; )
 	}
 }

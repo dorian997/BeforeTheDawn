@@ -27,6 +27,7 @@ main()
 	game["menu_btd_class"] = "btd_class";	// class picker, btd_lobby\_classes.gsc
 	precacheMenu(game["menu_btd_class"]);
 	btd_lobby\_stats::init_menu();	// statistics and leaderboard, btd_lobby\_stats.gsc
+	btd_lobby\_challenges::init_menu();	// daily and weekly challenges, btd_lobby\_challenges.gsc
 	precacheModel("body_trader");
 	precacheShader("waypoint_trader");
 	precacheShader("compass_waypoint_defend");
@@ -255,6 +256,10 @@ onMenuResponse()
 			self btd_lobby\_crafting::open_menu();	// salvage weapons, craft upgrades and rare weapons
 		else if(menu == game["menu_btd_upgrade"] && response == "stats")
 			self btd_lobby\_stats::open_menu();	// my statistics and the top lists
+		else if(menu == game["menu_btd_upgrade"] && response == "challenges")
+			self btd_lobby\_challenges::open_menu();	// daily and weekly challenges, login reward
+		else if(menu == game["menu_btd_challenges"])
+			self btd_lobby\_challenges::on_menu_response(response);
 		else if(menu == game["menu_btd_stats"])
 			self btd_lobby\_stats::on_menu_response(response);
 		else if(menu == game["menu_btd_class"] && response == "back")

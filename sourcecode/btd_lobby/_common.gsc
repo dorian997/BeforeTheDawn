@@ -31,6 +31,8 @@ init()
 	if(level.btd_role == "")
 		return;
 
+	btd_lobby\_challenges::setup();	// daily / weekly challenges and login reward settings
+
 	level.btd_server_id = getdvar("btd_server_id");
 	level.btd_lobby_address = getdvar("btd_lobby_address");
 	level.btd_data_dir = createdvar("btd_data_dir", "btd_data", 0, 0, "string");

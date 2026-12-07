@@ -1,0 +1,103 @@
+// Safe zone daily and weekly challenges and the daily login reward (upgrade bench, "Challenges").
+// Text comes from client dvars set by btd_lobby\_challenges.gsc: ui_btd_ch_foot, ui_btd_chn0..10
+// (left column) and ui_btd_chv0..10 (right column). Buttons send "claim", "login" and "back".
+#include "ui/menudef.h"
+#include "ui_mp/common_macro.inc"
+
+#define CHOICE_SIZE_X			100
+#define CHOICE_SIZE_Y			20
+
+#define CHOICE_X_START			30
+#define CHOICE_Y_START			40
+
+#include "ui_mp/menustyle.inc"
+#include "ui_mp/choices_setup_teams.menu"
+
+#define BTD_TEXT_LINE( y, x, w, textexp, color ) \
+		itemDef \
+		{ \
+			style WINDOW_STYLE_EMPTY \
+			textscale TEXTSIZE_SMALL \
+			rect x y w 20 0 0 \
+			textalign ITEM_ALIGN_LEFT \
+			textfont UI_FONT_NORMAL \
+			forecolor color \
+			exp text( textexp ); \
+			visible 1 \
+			decoration \
+		}
+
+{
+	menuDef
+	{
+		onEsc
+		{
+			close self;
+		}
+		name "btd_challenges"
+		visible 0
+		fullscreen 0
+		rect 0 40 480 300 0 0
+		focusColor COLOR_FOCUSED
+		style WINDOW_STYLE_FILLED
+		border 1
+		popup
+
+		itemDef
+		{
+			name window
+			rect 0 -20 480 300 0 0
+			style WINDOW_STYLE_FILLED
+			border 1
+			bordercolor .1 .1 .1 .1
+			forecolor 1 1 1 1
+			backcolor 0 0 0 .5
+			visible 1
+			decoration
+		}
+
+		itemDef
+		{
+			name title
+			text "Challenges"
+			style WINDOW_STYLE_EMPTY
+			textscale TEXTSIZE_DEFAULT
+			rect 10 0 460 24 0 0
+			textalign ITEM_ALIGN_LEFT
+			textaligny 20
+			textfont UI_FONT_NORMAL
+			forecolor 1 0.8 0.4 1
+			visible 1
+			decoration
+		}
+
+		CHOICE_BUTTON( 1, "^2[^7Claim rewards^2]", play "mouse_click"; scriptMenuResponse "claim"; )
+		CHOICE_BUTTON( 2, "^3[^7Daily login^3]", play "mouse_click"; scriptMenuResponse "login"; )
+		CHOICE_BUTTON( 4, "^1[^7Back^1]", scriptMenuResponse "back"; )
+
+		BTD_TEXT_LINE( 28, 140, 250, dvarString( "ui_btd_chn0" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 28, 390, 90, dvarString( "ui_btd_chv0" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 47, 140, 250, dvarString( "ui_btd_chn1" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 47, 390, 90, dvarString( "ui_btd_chv1" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 66, 140, 250, dvarString( "ui_btd_chn2" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 66, 390, 90, dvarString( "ui_btd_chv2" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 85, 140, 250, dvarString( "ui_btd_chn3" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 85, 390, 90, dvarString( "ui_btd_chv3" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 104, 140, 250, dvarString( "ui_btd_chn4" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 104, 390, 90, dvarString( "ui_btd_chv4" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 123, 140, 250, dvarString( "ui_btd_chn5" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 123, 390, 90, dvarString( "ui_btd_chv5" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 142, 140, 250, dvarString( "ui_btd_chn6" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 142, 390, 90, dvarString( "ui_btd_chv6" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 161, 140, 250, dvarString( "ui_btd_chn7" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 161, 390, 90, dvarString( "ui_btd_chv7" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 180, 140, 250, dvarString( "ui_btd_chn8" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 180, 390, 90, dvarString( "ui_btd_chv8" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 199, 140, 250, dvarString( "ui_btd_chn9" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 199, 390, 90, dvarString( "ui_btd_chv9" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 218, 140, 250, dvarString( "ui_btd_chn10" ), 1 1 1 1 )
+		BTD_TEXT_LINE( 218, 390, 90, dvarString( "ui_btd_chv10" ), 1 1 1 1 )
+
+		BTD_TEXT_LINE( 252, 140, 330, dvarString( "ui_btd_ch_foot" ), 0.7 0.7 0.7 1 )
+	}
+}

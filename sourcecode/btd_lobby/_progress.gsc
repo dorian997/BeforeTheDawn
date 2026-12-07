@@ -305,11 +305,12 @@ prestige_request()
 }
 
 // Called from k3\_zombie.gsc when a player kills a zombie.
-on_zombie_kill()
+on_zombie_kill(sMeansOfDeath)
 {
 	self earn_kill_currency(1);
 	self add_xp(scaled(level.btd_xp_kill));
 	self btd_lobby\_stats::on_kill();
+	self btd_lobby\_challenges::on_kill(sMeansOfDeath);	// daily and weekly challenges
 }
 
 // Applies the match difficulty reward (btd_reward_pct) to an amount of XP or currency.
