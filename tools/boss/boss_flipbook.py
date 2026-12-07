@@ -38,10 +38,10 @@ BOSSES = {
     # just in front of its rings (Meshy x right, y back, z up), tag_flash is put there and the rays and rockets start at it
     'pyramid': dict(scale=800.0, lift=0.0, poses='pyramid_poses.npz', flash=None, zcenter=True, eye=(0.0, -0.30, 0.02), groups=[]),
     # Demonic cyborg (enemy dropped by the pyramid, _pyramid.gsc): rigged by cyborg_rig.py. 1.0 model units -> 80 CoD units (a player
-    # is 72), feet on the floor. tag_walk_1..12 = both legs and the right arm in one pose (the zombie-style walk, looped by the script),
+    # is 72), feet on the floor. tag_walk_1..10 = both legs and the right arm in one pose (looped by the script), tag_armwalk_1..10 = the blade arm in the same walk,
     # tag_melee_1..8 = the blade arm slashing (tag_melee_1 is shown at rest)
     'cyborg': dict(scale=80.0, lift=0.0, poses='cyborg_poses.npz', flash=None,
-                   groups=[('tag_walk_', ['legA_{n}', 'legB_{n}', 'armB_{n}'], ['legA', 'legB', 'armB']), ('tag_melee_', ['melee_{n}'], ['armA'])]),
+                   groups=[('tag_walk_', ['legA_{n}', 'legB_{n}', 'armB_{n}'], ['legA', 'legB', 'armB']), ('tag_armwalk_', ['armAw_{n}'], ['armA']), ('tag_melee_', ['melee_{n}'], ['armA'])]),
     # Abomination cyborg (big hi-tech zombie from the pyramid, _pyramid.gsc), rigged by abom_rig.py: 3.0 model units -> 110 CoD units (scale 36.7), feet on
     # the floor. tag_walk_1..12 = both legs, tag_rocket_1..6 / tag_ray_1..6 = recoil of the rocket launcher arm (+x) and the raygun arm (-x),
     # tags (Meshy coordinates) = tag_rocket and tag_ray are the weapon muzzles (the shots start there)

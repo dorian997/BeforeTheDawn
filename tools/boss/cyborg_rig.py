@@ -5,7 +5,7 @@
 #   pip install bpy numpy pillow
 #   python3 cyborg_rig.py <Meshy folder with the .fbx and .png files> <output folder>
 # Writes cyborg.blend and cyborg_poses.npz. Meshy units: x right, y back, z up, the model faces -y, A-pose, 1.0 tall (feet at z=-0.5).
-# armA is the arm with the blade (x < 0): it does the melee swing. armB (x > 0) swings with the walk. Both arms are lowered a bit.
+# armA is the arm with the blade (x < 0): it swings with the walk too (armAw_n) and has its own slash poses (melee_n). armB (x > 0) swings with the walk. Both arms are lowered a bit.
 import sys, os, glob, math
 import numpy as np
 import bpy
@@ -13,7 +13,7 @@ from mathutils import Vector, Matrix
 
 SRC, OUT = sys.argv[-2], sys.argv[-1]
 TRIS = 3500                                      # CoD4 keeps one copy of the legs per pose, so it has to be light
-WALK_N, MELEE_N = 12, 8                          # poses baked for the game
+WALK_N, MELEE_N = 10, 8                          # poses baked for the game
 FWD = Vector((0, -1, 0))
 STRIDE, LIFT = 0.11, 0.07                        # walk: foot travel front to back and foot lift (model units)
 ARM_REST = Vector((0.07, -0.04, -0.14))          # hands hang a bit lower and closer to the body than in the A-pose
@@ -168,6 +168,8 @@ def pose(walk=None, melee=None):
         off = Vector((ARM_REST[0] * sgn, ARM_REST[1], ARM_REST[2]))
         if a == 'armB' and walk is not None:          # swings with the walk
             off = off + FWD * (ARM_SWING * math.sin(2 * math.pi * walk))
+        if a == 'armA' and walk is not None:          # the blade arm swings against the other arm
+            off = off + FWD * (-ARM_SWING * math.sin(2 * math.pi * walk))
         if a == 'armA' and melee is not None:
             m = Vector(melee); off = Vector((m[0] * sgn, m[1], m[2]))
         elbow, R1, R2 = reach(j['shoulder'], j['elbow'], j['hand'], j['hand'] + off, POLE[a])
@@ -201,6 +203,7 @@ for name in PARTS:
 for f in range(WALK_N):
     t = pose_tris(walk=f / WALK_N)
     for p in ('legA', 'legB', 'armB'): out[f'{p}_{f+1}'] = t[tpart == p]
+    out[f'armAw_{f+1}'] = t[tpart == 'armA']
 for f in range(MELEE_N): out[f'melee_{f+1}'] = pose_tris(melee=MELEE_KEYS[f])[tpart == 'armA']
 os.makedirs(OUT, exist_ok=True)
 np.savez(f'{OUT}/cyborg_poses.npz', **out)

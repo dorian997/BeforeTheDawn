@@ -508,7 +508,10 @@ drop_ground(abom)
 		z.movespeed = 1;
 	if(custom)
 	{
-		z thread btd_zombies\_boss::cycle_parts("tag_walk_", 12);
+		if(!abom)
+			z thread cyborg_walk();	// legs + both arms, 10 poses
+		else
+			z thread btd_zombies\_boss::cycle_parts("tag_walk_", 12);
 		if(abom)
 		{
 			z init_parts("tag_rocket_", 6);
@@ -516,7 +519,7 @@ drop_ground(abom)
 		}
 		else
 		{
-			z init_parts("tag_melee_", 8);
+			z thread cyborg_melee_init();
 			z thread cyborg_melee_anim();
 		}
 	}
@@ -576,6 +579,49 @@ anim_once(prefix, frames)
 	self.animplaying[prefix] = undefined;
 }
 
+// cyborg walk: tag_walk_ (legs and the right arm) and tag_armwalk_ (blade arm) go through 10 poses together, 0.1 s each.
+// While the blade arm slashes (self.meleeing) its walk pose is hidden and tag_melee_ is shown instead.
+cyborg_walk()
+{
+	self endon("death");
+	wait 0.1;
+	for(i = 2; i <= 10; i++)
+	{
+		self hidePart("tag_walk_" + i);
+		self hidePart("tag_armwalk_" + i);
+	}
+	self showPart("tag_walk_1");
+	self showPart("tag_armwalk_1");
+
+	shown = 1;
+	while(1)
+	{
+		wait 0.1;
+		if(isDefined(self.animactive) && !self.animactive)
+			continue;
+		next = shown + 1;
+		if(next > 10)
+			next = 1;
+		self hidePart("tag_walk_" + shown);
+		self showPart("tag_walk_" + next);
+		if(!isDefined(self.meleeing))
+		{
+			self hidePart("tag_armwalk_" + shown);
+			self showPart("tag_armwalk_" + next);
+		}
+		shown = next;
+		self.walkpose = shown;
+	}
+}
+
+cyborg_melee_init()
+{
+	self endon("death");
+	wait 0.1;
+	for(f = 1; f <= 8; f++)
+		self hidePart("tag_melee_" + f);
+}
+
 // the cyborg swings its blade arm when a player is within reach
 cyborg_melee_anim()
 {
@@ -589,7 +635,23 @@ cyborg_melee_anim()
 			continue;
 		if(distance((self.origin[0], self.origin[1], 0), (p.origin[0], p.origin[1], 0)) < 150)
 		{
-			self anim_once("tag_melee_", 8);
+			shown = 1;
+			if(isDefined(self.walkpose))
+				shown = self.walkpose;
+			self.meleeing = true;
+			self hidePart("tag_armwalk_" + shown);
+			for(f = 1; f <= 8; f++)
+			{
+				self showPart("tag_melee_" + f);
+				wait 0.05;
+				self hidePart("tag_melee_" + f);
+			}
+			// back to the walk pose the walk loop is on now
+			now = 1;
+			if(isDefined(self.walkpose))
+				now = self.walkpose;
+			self.meleeing = undefined;
+			self showPart("tag_armwalk_" + now);
 			wait 0.5;
 		}
 	}

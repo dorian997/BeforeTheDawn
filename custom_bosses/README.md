@@ -111,9 +111,9 @@ zombija (`btd_pyramid_cyborg_dmg_mult`), 600 % zdravlja zombija.
 Meshy model (`Meshy_AI_Demonic_cyborg_soldier_...`) je bez kostura (A-pose, 8.147 trokuta), pa je ovdje isti postupak kao za Butchera:
 `python3 tools/boss/cyborg_rig.py <Meshy folder> <radni folder>` (reže ga na noge i ruke, gradi kostur, peče hod i zamah oštricom, 3.500 trokuta,
 `cyborg.blend`), pa `python3 tools/boss/boss_flipbook.py cyborg <Meshy folder> <radni folder> custom_bosses`. Model `btd_cyborg` je visok 80,
-21 površina: tijelo, `tag_walk_1..12` (obje noge i desna ruka, petlja u skripti) i `tag_melee_1..8` (ruka s oštricom).
+29 površina: tijelo, `tag_walk_1..10` (obje noge i desna ruka, petlja u skripti), `tag_armwalk_1..10` (ruka s oštricom u hodu) i `tag_melee_1..8` (ruka s oštricom u zamahu, zamjenjuje `tag_armwalk_`).
 Zombi animacija (`tag_l_arm_` itd.) se ne koristi, skripta vrti `tag_walk_` (`spawnzombie(health, model)` preskače zombi udove).
-Uključuje se s `btd_pyramid_cyborg_custom_model "1"` (model mora biti u `mod.ff`). Zamah oštricom (`tag_melee_1..8`) skripta pušta kad je igrač bliže od 150. Ograničenja: ruka s oštricom ne miče se pri hodu, a na spojevima ramena i kukova mogu se vidjeti male rupe i rep ogrtača se trga.
+Uključuje se s `btd_pyramid_cyborg_custom_model "1"` (model mora biti u `mod.ff`). Zamah oštricom (`tag_melee_1..8`) skripta pušta kad je igrač bliže od 150. Ograničenja: na spojevima ramena i kukova mogu se vidjeti male rupe i rep ogrtača se trga.
 
 ### Abomination cyborg (ispušta ga piramida na svakih 30 % izgubljenog zdravlja)
 
@@ -141,6 +141,6 @@ Prompt za Meshy:
 ### Animacije (što se miče, a što ne)
 
 CoD4 ne pušta kosturne animacije na modelima koje skripta stvara, pa su sve animacije flipbook: poze su zasebni dijelovi modela koje skripta prikazuje jednu po jednu.
-- Cyborg: hod (noge i desna ruka, petlja) i zamah oštricom kad je igrač blizu.
-- Abomination: hod (noge) i odboj raketne i raygun ruke pri svakom pucanju.
+- Cyborg: hod (noge i obje ruke, 10 poza, petlja) i zamah oštricom kad je igrač bliže od 150.
+- Abomination: hod nogu (ruke s oružjem ostaju mirne, 32 površine ne dopuštaju njihanje uz 12 poza hoda) i odboj raketne i raygun ruke pri svakom pucanju.
 - Piramida: statičan model (1 površina), pa se oko ne vrti i prstenovi ne rotiraju; skripta je njiše (lagani nagib i lebdenje gore-dolje). Za rotirajuće prstenove oka treba model razdvojiti na dijelove (oko, prstenovi), pa bi se dodale poze kao kod ostalih bossova.
