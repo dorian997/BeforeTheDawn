@@ -168,4 +168,43 @@
 		"normalMap" "texture_assets\\btd_bosses\\btd_meteor_nml.tga"
 		"surfaceType" "rock"
 	}
+	"btd_pyramid" ( "xmodel.gdf" )
+	{
+		"filename" "btd_bosses\\btd_pyramid.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_pyramid" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_bosses\\btd_pyramid_col.tga"
+		"normalMap" "texture_assets\\btd_bosses\\btd_pyramid_nml.tga"
+		"surfaceType" "metal"
+	}
+	"btd_cyborg" ( "xmodel.gdf" )
+	{
+		"filename" "btd_bosses\\btd_cyborg.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_cyborg" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_bosses\\btd_cyborg_col.tga"
+		"normalMap" "texture_assets\\btd_bosses\\btd_cyborg_nml.tga"
+		"surfaceType" "flesh"
+	}
+	"btd_abomination" ( "xmodel.gdf" )
+	{
+		"filename" "btd_bosses\\btd_abomination.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_abomination" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_bosses\\btd_abomination_col.tga"
+		"normalMap" "texture_assets\\btd_bosses\\btd_abomination_nml.tga"
+		"surfaceType" "flesh"
+	}
 }

@@ -130,7 +130,7 @@ deletemarkeronmorezoms()
 	self.markerent delete();
 }
 
-spawnzombie(health)
+spawnzombie(health, model)
 {
 	if(!level.zomspawns.size)
 		return undefined;	// no spawn points at all (see _survival_spawns.gsc), callers skip it
@@ -139,7 +139,10 @@ spawnzombie(health)
 	if(level.currentspawnnum >= level.zomspawns.size)
 		level.currentspawnnum = 0;
 	zom = spawn("script_model", level.zomspawns[num].origin);
-	zom setModel("zombie");
+	if(isDefined(model))
+		zom setModel(model);	// BTD pyramid: own enemy models (their parts are animated by the caller)
+	else
+		zom setModel("zombie");
 //	zom.angles = level.zomspawns[num].angles;
 	zom.angles = (0,0,0);
 	zom.targetname = "zom";
@@ -150,10 +153,13 @@ spawnzombie(health)
 	zom.timesreset = 0;
 
 	zom thread zombie_anim_lod();
-	zom thread moveparts("tag_l_arm_",12);
-	zom thread moveparts("tag_r_arm_",12);
-	zom thread moveparts("tag_l_leg_",11);
-	zom thread moveparts("tag_r_leg_",11);
+	if(!isDefined(model))
+	{
+		zom thread moveparts("tag_l_arm_",12);
+		zom thread moveparts("tag_r_arm_",12);
+		zom thread moveparts("tag_l_leg_",11);
+		zom thread moveparts("tag_r_leg_",11);
+	}
 	zom thread dmg(health);
 	zom thread undermap();
 	zom thread zombie_sounds();

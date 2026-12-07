@@ -1368,6 +1368,9 @@ BotMelee()
 				meleeDamage = self.meleedmg;
 
 			self.bestTarget thread [[level.callbackPlayerDamage]](self,self.bestTarget,meleeDamage,0,"MOD_MELEE","",self.bestTarget.origin,VectorNormalize(self.bestTarget.origin - self.origin),"none",0);
+			// BTD pyramid: a cyborg hit splatters blood on the player, the same effect as a zombie death (level.fx_gib)
+			if((isDefined(self.iscyborg) || isDefined(self.isabom)) && isDefined(level.fx_gib))
+				playfx(level.fx_gib, self.bestTarget.origin + (0,0,45));
 			if(!self.attacksoundplaying)
 			self thread k3\_zombie::attacksound();
 

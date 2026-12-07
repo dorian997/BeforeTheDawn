@@ -4,7 +4,7 @@
 # bone: tag_walk_1 .. (both legs in one pose), tag_axe_1 .., tag_saw_1 .., and the script shows one after
 # another with showPart / hidePart (see _boss.gsc). The converter allows 32 surfaces (bones with geometry)
 # per model, so the body + walk + gun + sword poses together must stay below that (checked at the end).
-#   python3 boss_flipbook.py <warlord|behemoth|brood|servant|eyebrain|alien_mothership|alien_scout> <Meshy folder with the .png files> <folder with boss_poses.npz> <output folder>
+#   python3 boss_flipbook.py <warlord|behemoth|brood|servant|eyebrain|alien_mothership|alien_scout|pyramid|cyborg|abomination> <Meshy folder with the .png files> <folder with boss_poses.npz> <output folder>
 # Writes xmodel_export (game units, x forward, y left, z up, feet on z=0), the TGA textures, {NAME}_anim.json
 # (the poses for the web preview).
 import sys, os, glob, json, base64
@@ -33,6 +33,21 @@ BOSSES = {
     'supplycrate': dict(scale=90.0, lift=0.0, poses='supplycrate_poses.npz', flash=None, axes='yup', ground=True, groups=[]),
     'parachute': dict(scale=332.0, lift=0.0, poses='parachute_poses.npz', flash=None, axes='yup', ground=True, groups=[]),
     'meteor': dict(scale=75.0, lift=0.0, poses='meteor_poses.npz', flash=None, axes='tail', center=True, groups=[]),
+    # Eye of the Void (_pyramid.gsc): z up Meshy export, pyramid with the apex up, an eye on the -y (front) face. 1.0 model units ->
+    # 800 CoD units tall (about 660 wide). zcenter = origin in the middle of the height (it hovers). eye = the middle of the eye,
+    # just in front of its rings (Meshy x right, y back, z up), tag_flash is put there and the rays and rockets start at it
+    'pyramid': dict(scale=800.0, lift=0.0, poses='pyramid_poses.npz', flash=None, zcenter=True, eye=(0.0, -0.30, 0.02), groups=[]),
+    # Demonic cyborg (enemy dropped by the pyramid, _pyramid.gsc): rigged by cyborg_rig.py. 1.0 model units -> 80 CoD units (a player
+    # is 72), feet on the floor. tag_walk_1..10 = both legs and the right arm in one pose (looped by the script), tag_armwalk_1..10 = the blade arm in the same walk,
+    # tag_melee_1..8 = the blade arm slashing (tag_melee_1 is shown at rest)
+    'cyborg': dict(scale=80.0, lift=0.0, poses='cyborg_poses.npz', flash=None,
+                   groups=[('tag_walk_', ['legA_{n}', 'legB_{n}', 'armB_{n}'], ['legA', 'legB', 'armB']), ('tag_armwalk_', ['armAw_{n}'], ['armA']), ('tag_melee_', ['melee_{n}'], ['armA'])]),
+    # Abomination cyborg (big hi-tech zombie from the pyramid, _pyramid.gsc), rigged by abom_rig.py: 3.0 model units -> 110 CoD units (scale 36.7), feet on
+    # the floor. tag_walk_1..12 = both legs, tag_rocket_1..6 / tag_ray_1..6 = recoil of the rocket launcher arm (+x) and the raygun arm (-x),
+    # tags (Meshy coordinates) = tag_rocket and tag_ray are the weapon muzzles (the shots start there)
+    'abomination': dict(scale=36.7, lift=0.0, poses='abomination_poses.npz', flash=None,
+                        tags={'tag_rocket': (1.43, -0.70, 2.33), 'tag_ray': (-1.51, -0.73, 2.36)},
+                        groups=[('tag_walk_', ['legA_{n}', 'legB_{n}'], ['legA', 'legB']), ('tag_rocket_', ['rocket_{n}'], ['gunR']), ('tag_ray_', ['ray_{n}'], ['gunL'])]),
     'brood': dict(scale=150.0, lift=100.0, poses='brood_poses.npz', flash=None,
                   groups=[('tag_walk_', ['tent_{n}'], ['tent']), ('tag_summon_', ['summon_{n}'], ['tent'])]),
 }
@@ -58,6 +73,7 @@ pos = d['body']
 # meshy (x right, y back, z up) -> cod (x forward, y left, z up); feet on the floor; scaled
 zmin = min(t[:, :, 2].min() for _, t, _ in poses)
 zmid = (min(t[:, :, 1].min() for _, t, _ in poses) + max(t[:, :, 1].max() for _, t, _ in poses)) / 2   # yup models: the middle of the height
+zmid_z = (zmin + max(t[:, :, 2].max() for _, t, _ in poses)) / 2
 if CFG.get('ground'):
     zmid = min(t[:, :, 1].min() for _, t, _ in poses)      # origin on the floor
 if CFG.get('axes') == 'tail':
@@ -75,7 +91,7 @@ def to_cod(t):
         return np.stack([q @ FW, q @ LF, q @ UP], 1).reshape(-1, 3, 3) * SCALE + np.array([0, 0, CFG['lift']])
     if CFG.get('axes') == 'yup':     # y up, nose to +z: cod forward = z, left = x, up = y
         return np.stack([z, x, y - zmid], 1).reshape(-1, 3, 3) * SCALE + np.array([0, 0, CFG['lift']])
-    return np.stack([-y, x, z - zmin], 1).reshape(-1, 3, 3) * SCALE + np.array([0, 0, CFG['lift']])
+    return np.stack([-y, x, z - (zmid_z if CFG.get('zcenter') else zmin)], 1).reshape(-1, 3, 3) * SCALE + np.array([0, 0, CFG['lift']])
 if CFG['flash'] and CFG.get('front'):
     P = to_cod(d[CFG['flash']]).reshape(-1, 3); tip = P[P[:, 0] >= P[:, 0].max() - 3].mean(0); tip[1] = 0.0   # in front, between both barrels
 elif CFG['flash']:
@@ -91,7 +107,8 @@ else:
 
 # ---- xmodel_export
 def face_normals(t): n = np.cross(t[:, 1]-t[:, 0], t[:, 2]-t[:, 0]); l = np.linalg.norm(n, axis=1, keepdims=True); return n / np.maximum(l, 1e-12)
-bones = ['tag_origin'] + [n for n, _, _ in poses if n != 'body'] + ['tag_flash']
+EXTRA = {n: to_cod(np.array([[e, e, e]])).reshape(-1, 3)[0] for n, e in CFG.get('tags', {}).items()}
+bones = ['tag_origin'] + [n for n, _, _ in poses if n != 'body'] + ['tag_flash'] + list(EXTRA)
 vertex_lines, face_lines = [], []
 verts = {}; vlist = []; flist = []
 for name, tri, tuv in poses:
@@ -119,7 +136,7 @@ os.makedirs(f'{OUT}/model_export/btd_bosses', exist_ok=True); os.makedirs(f'{OUT
 L = ['// Generated by tools/boss/boss_flipbook.py', '', 'MODEL', 'VERSION 6', '', f'NUMBONES {len(bones)}']
 for i, b in enumerate(bones): L.append(f'BONE {i} {-1 if i == 0 else 0} "{b}"')
 for i, b in enumerate(bones):
-    o = tip if b == 'tag_flash' else (0, 0, 0)
+    o = tip if b == 'tag_flash' else (EXTRA[b] if b in EXTRA else (0, 0, 0))
     L += ['', f'BONE {i}', 'OFFSET %f %f %f' % tuple(o), 'SCALE 1.000000 1.000000 1.000000', 'X 1.000000 0.000000 0.000000', 'Y 0.000000 1.000000 0.000000', 'Z 0.000000 0.000000 1.000000']
 L += ['', '', f'NUMVERTS {len(vlist)}']
 for i, (b, p) in enumerate(vlist): L += [f'VERT {i}', 'OFFSET %f %f %f' % tuple(p), 'BONES 1', f'BONE {b} 1.000000', '']
