@@ -112,6 +112,10 @@ ZONE_DEFAULTS = {
         "+exec", "{zone_cfg}",
         "+map", "{map}",
     ],
+    # Port of the entry server (btd_zone_gate). 0 = none. With it, return.txt carries "entry=<ip:port>" and
+    # game servers send players coming back from a match there too, so the supervisor's zone choice
+    # (one shared count) decides where they go. Parties still go straight to one zone.
+    "gate_port": 0,
     # How often return.txt / scale.txt are written (seconds).
     "write_interval": 3,
 }
@@ -252,8 +256,20 @@ class ZoneScaler:
             if zid not in live and a.process.poll() is None:
                 pending += self.cfg["slots"]
         returning = self.returning_players()
-        return {"live": live, "free": free, "pending": pending, "returning": returning,
-                "projected": free + pending - returning, "draining": draining}
+        waiting = self.gate_waiting()
+        return {"live": live, "free": free, "pending": pending, "returning": returning, "waiting": waiting,
+                "projected": free + pending - returning - waiting, "draining": draining}
+
+    def gate_waiting(self):
+        """Players held at the entry server (btd_zone_gate) because every zone was full."""
+        from btd_supervisor import read_kv, to_int
+        path = os.path.join(self.sup.zones_dir, "gate.txt")
+        try:
+            if time.time() - os.path.getmtime(path) > 10:
+                return 0    # the entry server is not running (or stuck): old numbers don't count
+        except OSError:
+            return 0
+        return max(0, to_int((read_kv(path) or {}).get("waiting"), 0))
 
     def tick(self):
         if not self.enabled:
@@ -456,6 +472,8 @@ class ZoneScaler:
         for i, (zid, address, free) in enumerate(entries):
             data["addr%d" % i] = address
             data["free%d" % i] = str(free)
+        if self.cfg["gate_port"] > 0:
+            data["entry"] = "%s:%d" % (public_ip, self.cfg["gate_port"])
         write_kv(os.path.join(self.sup.zones_dir, "return.txt"), data)
 
         status = {
@@ -467,6 +485,7 @@ class ZoneScaler:
             "free": str(p["free"]),
             "pending": str(p["pending"]),
             "returning": str(p["returning"]),
+            "waiting": str(p["waiting"]),
             "projected": str(p["projected"]),
             "min_free": str(self.cfg["min_free"]),
         }
