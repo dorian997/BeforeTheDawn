@@ -19,6 +19,7 @@
 			exec "bind 7 openscriptmenu btd_ability active3";	// use a medpack
 			exec "bind 8 openscriptmenu btd_ability active4";	// hoverboard (prestige item)
 			exec "bind 9 openscriptmenu btd_ability active5";	// prestige items menu
+			exec "bind 0 openscriptmenu btd_party key";	// party and friends (safe zone only)
 			close btd_ability;
 		}
 		onEsc

@@ -194,5 +194,10 @@
     "map": "mp_sbase",
     "cfg": "server_lobby.cfg",
     "name_prefix": "BTD Safe Zone "
+  },
+  "social": {
+    "enabled": true,
+    "interval": 3,
+    "ttl": 300
   }
 }

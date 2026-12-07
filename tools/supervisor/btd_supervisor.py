@@ -65,6 +65,7 @@ import btd_affinity
 import btd_leaderboard
 import btd_maps
 import btd_resources
+import btd_social
 import btd_zonescale
 
 DEFAULTS = {
@@ -150,6 +151,9 @@ DEFAULTS = {
     # Top players for the safe zone's leaderboard menu, written to btd_data/leaderboard.txt, see
     # btd_leaderboard.py. {"enabled": false} turns it off.
     "leaderboard": {},
+    # Friends and party: merges the presence and message files of the servers into what each
+    # player's server reads, see btd_social.py. {"enabled": false} turns it off.
+    "social": {},
 }
 
 
@@ -239,6 +243,9 @@ class Supervisor:
         self.zonescale = btd_zonescale.ZoneScaler(self, self.cfg["safezone"], popen=popen, clock=clock)
 
         self.leaderboard = btd_leaderboard.Leaderboard(self.cfg["data_dir"], self.cfg["leaderboard"], clock=clock)
+
+        self.social = btd_social.Social(self.cfg["data_dir"], self.cfg["social"], public_ip=self.cfg["public_ip"],
+                                        clock=clock)
 
         self.maps = None
         if self.cfg["maps"].get("enabled", True):
@@ -615,6 +622,7 @@ class Supervisor:
         self.zonescale.tick()
         self.write_capacity()
         self.leaderboard.tick()
+        self.social.tick()
 
         if self.maps:
             try:

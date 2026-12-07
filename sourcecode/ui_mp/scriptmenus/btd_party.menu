@@ -1,0 +1,173 @@
+// Party and friends (btd_lobby\_social.gsc). Opened from the lobby list ("Party and friends") or
+// with key 0. All text comes from client dvars:
+//   ui_btd_pf0..7       list rows (friends, players on this safe zone, or party members)
+//   ui_btd_pf_page      "Page 1/1"           ui_btd_pf_tab   "0" friends, "1" players here, "2" party
+//   ui_btd_pf_sel       selected player      ui_btd_pf_isf   "1" when the selected player is a friend
+//   ui_btd_pf_jump      "1" when the selected friend is online on another server
+//   ui_btd_pf_party     party line           ui_btd_pf_inparty / ui_btd_pf_leader  "1" or "0"
+//   ui_btd_pf_req       first open request   ui_btd_pf_msg   last result
+// Buttons send script menu responses: open, close, tab0..tab2, sel0..sel7, prev, next, addfriend,
+// rmfriend, invite, jump, kick, leave, accept, decline.
+#include "ui/menudef.h"
+
+#define BTD_PF_LABEL( py, ptext, pcolor ) \
+		itemDef \
+		{ \
+			style WINDOW_STYLE_EMPTY \
+			textscale TEXTSIZE_SMALL \
+			rect 10 py 460 18 0 0 \
+			textalign ITEM_ALIGN_LEFT \
+			textaligny 14 \
+			textfont UI_FONT_NORMAL \
+			forecolor pcolor \
+			text ptext \
+			visible 1 \
+			decoration \
+		}
+
+#define BTD_PF_TEXT( px, py, textexp, visexp ) \
+		itemDef \
+		{ \
+			style WINDOW_STYLE_EMPTY \
+			textscale TEXTSIZE_SMALL \
+			rect px py 460 18 0 0 \
+			textalign ITEM_ALIGN_LEFT \
+			textaligny 14 \
+			textfont UI_FONT_NORMAL \
+			forecolor 1 1 1 1 \
+			exp text( textexp ); \
+			visible when( visexp ); \
+			decoration \
+		}
+
+#define BTD_PF_ROW( py, dvarname, response ) \
+		itemDef \
+		{ \
+			type ITEM_TYPE_BUTTON \
+			style WINDOW_STYLE_FILLED \
+			rect 10 py 460 18 0 0 \
+			backcolor 0.2 0.2 0.2 0.5 \
+			forecolor 1 1 1 1 \
+			textscale TEXTSIZE_SMALL \
+			textalign ITEM_ALIGN_LEFT \
+			textalignx 6 \
+			textaligny 14 \
+			textfont UI_FONT_NORMAL \
+			exp text( dvarString( dvarname ) ); \
+			visible when( dvarString( dvarname ) != "" ); \
+			action { scriptMenuResponse response; } \
+		}
+
+#define BTD_PF_BUTTON( px, py, pw, ptext, visexp, response ) \
+		itemDef \
+		{ \
+			type ITEM_TYPE_BUTTON \
+			style WINDOW_STYLE_FILLED \
+			rect px py pw 20 0 0 \
+			backcolor 0.35 0.25 0.1 0.8 \
+			forecolor 1 1 1 1 \
+			textscale TEXTSIZE_SMALL \
+			textalign ITEM_ALIGN_CENTER \
+			textalignx 0 \
+			textaligny 15 \
+			textfont UI_FONT_NORMAL \
+			text ptext \
+			visible when( visexp ); \
+			action { scriptMenuResponse response; } \
+		}
+
+{
+	menuDef
+	{
+		name "btd_party"
+		visible 0
+		fullscreen 0
+		rect 80 18 480 444 0 0
+		focusColor COLOR_FOCUSED
+		style WINDOW_STYLE_FILLED
+		border 1
+		popup
+		onOpen
+		{
+			scriptMenuResponse "open";
+		}
+		onClose
+		{
+			scriptMenuResponse "close";
+		}
+		onEsc
+		{
+			close self;
+		}
+
+		itemDef
+		{
+			name window
+			rect 0 0 480 444 0 0
+			style WINDOW_STYLE_FILLED
+			border 1
+			bordercolor .1 .1 .1 .1
+			backcolor 0 0 0 .7
+			visible 1
+			decoration
+		}
+
+		itemDef
+		{
+			name title
+			text "Party and friends"
+			style WINDOW_STYLE_EMPTY
+			textscale TEXTSIZE_DEFAULT
+			rect 10 4 300 24 0 0
+			textalign ITEM_ALIGN_LEFT
+			textaligny 20
+			textfont UI_FONT_NORMAL
+			forecolor 1 0.8 0.4 1
+			visible 1
+			decoration
+		}
+
+		// Tabs
+		BTD_PF_BUTTON( 10, 32, 110, "Friends", dvarString( "ui_btd_pf_tab" ) != "0", "tab0" )
+		BTD_PF_BUTTON( 10, 32, 110, "^2Friends", dvarString( "ui_btd_pf_tab" ) == "0", "tab0" )
+		BTD_PF_BUTTON( 126, 32, 110, "Players here", dvarString( "ui_btd_pf_tab" ) != "1", "tab1" )
+		BTD_PF_BUTTON( 126, 32, 110, "^2Players here", dvarString( "ui_btd_pf_tab" ) == "1", "tab1" )
+		BTD_PF_BUTTON( 242, 32, 110, "Party", dvarString( "ui_btd_pf_tab" ) != "2", "tab2" )
+		BTD_PF_BUTTON( 242, 32, 110, "^2Party", dvarString( "ui_btd_pf_tab" ) == "2", "tab2" )
+
+		// The list (click to select)
+		BTD_PF_ROW( 62, "ui_btd_pf0", "sel0" )
+		BTD_PF_ROW( 82, "ui_btd_pf1", "sel1" )
+		BTD_PF_ROW( 102, "ui_btd_pf2", "sel2" )
+		BTD_PF_ROW( 122, "ui_btd_pf3", "sel3" )
+		BTD_PF_ROW( 142, "ui_btd_pf4", "sel4" )
+		BTD_PF_ROW( 162, "ui_btd_pf5", "sel5" )
+		BTD_PF_ROW( 182, "ui_btd_pf6", "sel6" )
+		BTD_PF_ROW( 202, "ui_btd_pf7", "sel7" )
+		BTD_PF_BUTTON( 10, 228, 70, "< Prev", 1, "prev" )
+		BTD_PF_TEXT( 200, 230, dvarString( "ui_btd_pf_page" ), 1 )
+		BTD_PF_BUTTON( 400, 228, 70, "Next >", 1, "next" )
+
+		// What to do with the selected player
+		BTD_PF_TEXT( 10, 258, dvarString( "ui_btd_pf_sel" ), 1 )
+		BTD_PF_BUTTON( 10, 282, 110, "Add friend", dvarString( "ui_btd_pf_sel" ) != "" && dvarString( "ui_btd_pf_isf" ) != "1" && dvarString( "ui_btd_pf_tab" ) != "2", "addfriend" )
+		BTD_PF_BUTTON( 10, 282, 110, "Remove friend", dvarString( "ui_btd_pf_isf" ) == "1", "rmfriend" )
+		BTD_PF_BUTTON( 126, 282, 110, "Invite to party", dvarString( "ui_btd_pf_sel" ) != "" && dvarString( "ui_btd_pf_tab" ) != "2" && ( dvarString( "ui_btd_pf_inparty" ) != "1" || dvarString( "ui_btd_pf_leader" ) == "1" ), "invite" )
+		BTD_PF_BUTTON( 242, 282, 110, "Jump to friend", dvarString( "ui_btd_pf_jump" ) == "1", "jump" )
+		BTD_PF_BUTTON( 358, 282, 110, "Kick from party", dvarString( "ui_btd_pf_leader" ) == "1" && dvarString( "ui_btd_pf_tab" ) == "2" && dvarString( "ui_btd_pf_sel" ) != "", "kick" )
+
+		// Party
+		BTD_PF_LABEL( 316, "Your party", 1 0.8 0.4 1 )
+		BTD_PF_TEXT( 10, 336, dvarString( "ui_btd_pf_party" ), 1 )
+		BTD_PF_BUTTON( 10, 360, 110, "Leave party", dvarString( "ui_btd_pf_inparty" ) == "1", "leave" )
+		BTD_PF_TEXT( 130, 362, "The leader picks a lobby, the party follows and starts together.", dvarString( "ui_btd_pf_inparty" ) == "1" )
+
+		// Requests (friend requests and party invites sent to you)
+		BTD_PF_LABEL( 392, "Requests", 1 0.8 0.4 1 )
+		BTD_PF_TEXT( 10, 410, dvarString( "ui_btd_pf_req" ), dvarString( "ui_btd_pf_req" ) != "" )
+		BTD_PF_TEXT( 10, 410, "No requests.", dvarString( "ui_btd_pf_req" ) == "" )
+		BTD_PF_BUTTON( 330, 408, 70, "Accept", dvarString( "ui_btd_pf_req" ) != "", "accept" )
+		BTD_PF_BUTTON( 404, 408, 66, "Decline", dvarString( "ui_btd_pf_req" ) != "", "decline" )
+		BTD_PF_TEXT( 10, 428, dvarString( "ui_btd_pf_msg" ), 1 )
+	}
+}

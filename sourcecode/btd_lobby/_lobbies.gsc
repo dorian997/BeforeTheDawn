@@ -113,6 +113,10 @@ create_lobby()
 	lobby.server_id = "";
 	lobby.address = "";
 	lobby.settings = btd_lobby\_match_settings::new_settings();
+	lobby.party_leaders = [];	// keys of the party leaders in the lobby, see _social.gsc
+	lobby.party_waiting = [];	// party members who are on a safe zone but not in the lobby (yet)
+	lobby.party_wait = [];		// their names
+	lobby.party_reserved = 0;	// places kept for them
 	lobby.created = getTime();
 	lobby.request_written = 0;
 	lobby.request = "";
@@ -146,6 +150,12 @@ join_lobby(lobby)
 	if(lobby.starting && !lobby.allow_join)
 	{
 		self iPrintLnBold("^1That lobby is already starting its match.");
+		return;
+	}
+	blocked = self btd_lobby\_social::join_block(lobby);	// room for the party, places kept for a party
+	if(blocked != "")
+	{
+		self iPrintLnBold(blocked);
 		return;
 	}
 
@@ -269,6 +279,12 @@ leader_action(action)
 	{
 		if(lobby.starting)
 			return;
+		blocked = btd_lobby\_social::start_block(lobby);	// party members still on their way
+		if(blocked != "")
+		{
+			self iPrintLnBold(blocked);
+			return;
+		}
 		start_server(lobby);
 	}
 	else if(action == "cancel")
@@ -282,7 +298,7 @@ leader_action(action)
 	}
 	else if(action == "slots")
 	{
-		lobby.slots = next_slots(lobby.slots, member_count(lobby));
+		lobby.slots = next_slots(lobby.slots, member_count(lobby) + lobby.party_reserved);
 	}
 	else if(action == "allowjoin")
 	{
@@ -661,8 +677,16 @@ onLobbyMenuResponse(response)
 
 	if(response == "create")
 		self create_lobby();
+	else if(response == "party")
+	{
+		self btd_lobby\_social::open_menu();	// friends and party
+		return;
+	}
 	else if(response == "leave")
+	{
+		self btd_lobby\_social::manual_leave();
 		self leave_lobby(true);
+	}
 	else if(response == "start" || response == "cancel" || response == "slots" || response == "allowjoin")
 		self leader_action(response);
 	else if(response == "settings")
@@ -715,6 +739,7 @@ onWaitMenuResponse(response)
 	else if(response == "leave")
 	{
 		self.btd_wait_open = undefined;
+		self btd_lobby\_social::manual_leave();
 		self leave_lobby(true);
 		self closeMenu();
 		return;
