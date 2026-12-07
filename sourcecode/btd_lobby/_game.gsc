@@ -39,8 +39,28 @@ main()
 	btd_lobby\_loadtest::init();
 
 	thread heartbeat();
+	thread challenge_waves();
 	thread onPlayerConnect();
 	thread onGameEnded();
+}
+
+// Every player who is alive when a wave is defeated survived it (challenges: "Survive N waves").
+challenge_waves()
+{
+	while(1)
+	{
+		level waittill("wave_end");
+		players = level.players;
+		for(i = 0; i < players.size; i++)
+		{
+			p = players[i];
+			if(!isDefined(p) || !isDefined(p.btd_admitted) || !p.btd_admitted)
+				continue;
+			if(!isDefined(p.sessionstate) || p.sessionstate != "playing")
+				continue;
+			p btd_lobby\_challenges::on_wave_survived();
+		}
+	}
 }
 
 onPlayerConnect()

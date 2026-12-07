@@ -76,6 +76,7 @@ on_kill()
 on_boss_kill()
 {
 	self add_stat("st_boss", 1);
+	self btd_lobby\_challenges::on_boss_kill();
 }
 
 on_death()
@@ -87,6 +88,7 @@ on_death()
 on_earned(amount)
 {
 	self add_stat("st_earned", amount);
+	self btd_lobby\_challenges::on_earned(amount);
 }
 
 // Highest wave this player reached in one match. Also called when the player leaves early.
@@ -94,6 +96,7 @@ record_wave()
 {
 	if(!self can_count() || !isDefined(level.currentwave))
 		return;
+	self btd_lobby\_challenges::on_wave_reached();
 	if(level.currentwave > self get_int("st_best_wave"))
 	{
 		self set_value("st_best_wave", level.currentwave);
@@ -106,6 +109,7 @@ on_match_end()
 {
 	self record_wave();
 	self add_stat("st_matches", 1);
+	self btd_lobby\_challenges::on_match_end();
 }
 
 // Keeps the name in the file current, so the leaderboard can show it. Saved with the next save.

@@ -89,6 +89,7 @@
 		CHOICE_BUTTON( 9, "^5[^7Stats and Top^5]", scriptMenuResponse "stats"; )
 
 		CHOICE_BUTTON( 10, "^3[^7Prestige Items^3]", scriptMenuResponse "pitems"; )
-		CHOICE_BUTTON( 11, "^1[^7Exit Menu^1]", close self; )
+		CHOICE_BUTTON( 11, "^3[^7Challenges^3]", scriptMenuResponse "challenges"; )
+		CHOICE_BUTTON( 12, "^1[^7Exit Menu^1]", close self; )
 	}
 }

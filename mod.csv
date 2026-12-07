@@ -28,6 +28,7 @@ menufile,ui_mp/scriptmenus/btd_shop.menu
 menufile,ui_mp/scriptmenus/btd_shop_items.menu
 menufile,ui_mp/scriptmenus/btd_class.menu
 menufile,ui_mp/scriptmenus/btd_stats.menu
+menufile,ui_mp/scriptmenus/btd_challenges.menu
 menufile,ui_mp/scriptmenus/btd_ability.menu
 menufile,ui_mp/scriptmenus/btd_abilities.menu
 menufile,ui_mp/scriptmenus/btd_prestige.menu
