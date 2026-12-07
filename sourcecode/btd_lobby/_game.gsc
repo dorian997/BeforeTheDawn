@@ -206,6 +206,8 @@ apply_armor()
 	self endon("disconnect");
 
 	extra = self get_int("upg_armor") * 10 + self btd_lobby\_progress::get_prestige() * level.btd_prestige_health;
+	if(self btd_lobby\_prestige_items::dawn_bearer())
+		extra += 10;	// Prestige 10
 	if(extra <= 0)
 		return;
 

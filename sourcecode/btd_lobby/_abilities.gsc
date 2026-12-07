@@ -23,6 +23,7 @@
 setup()
 {
 	level.btd_ability_autobind = createdvar("btd_ability_autobind", 1, 0, 1, "int");
+	btd_lobby\_prestige_items::setup();	// prestige 2-10 items (menu btd_prestige, key 9)
 	btd_lobby\_hoverboard::setup();	// prestige item, opened from the Abilities menu and key 8
 
 	game["menu_btd_ability"] = "btd_ability";
@@ -369,6 +370,7 @@ player_init()
 	self.btd_bind = [];	// key slot -> ability id picked in the menu
 	self.btd_medpacks = 0;	// carried medpacks, up to 2
 	self create_hud();
+	self thread btd_lobby\_prestige_items::player_init();
 	self thread menu_loop();
 	self thread hud_loop();
 
@@ -411,6 +413,11 @@ menu_loop()
 		self waittill("menuresponse", menu, response);
 		if(menu == game["menu_btd_abilities"])
 		{
+			if(response == "pitems")
+			{
+				self btd_lobby\_prestige_items::open_menu();
+				continue;
+			}
 			if(response == "hover")
 			{
 				self closeMenu();
@@ -446,6 +453,8 @@ menu_loop()
 			self use_medpack();
 		else if(response == "active4")
 			self btd_lobby\_hoverboard::toggle();
+		else if(response == "active5")
+			self btd_lobby\_prestige_items::open_key();
 	}
 }
 
@@ -462,7 +471,7 @@ open_menu()
 		self iPrintLnBold("This server has no classes, so there are no abilities");
 		return;
 	}
-	if(self get_class_id() == "" && !self btd_lobby\_hoverboard::owned())
+	if(self get_class_id() == "" && !self btd_lobby\_hoverboard::owned() && self btd_lobby\_progress::get_prestige() < 2)
 	{
 		self iPrintLnBold("Pick a class at the upgrade bench in the safe zone first");
 		return;
@@ -2661,6 +2670,8 @@ incoming_damage(iDamage, attacker)
 
 	if(isDefined(self.btd_immortal_until) && self.btd_immortal_until > now)
 		return 0;	// Adrenaline Rush
+	if(self btd_lobby\_prestige_items::try_second_wind(iDamage))
+		return 0;	// Prestige 2: Second Wind
 	if(zombie && isDefined(attacker.btd_stun_until) && attacker.btd_stun_until > now)
 		return 0;	// stunned zombies can't hit
 
@@ -2702,6 +2713,10 @@ currency_pct()
 		pct += 20;
 	if(isDefined(self.btd_surge_until) && self.btd_surge_until > getTime())
 		pct += 50;	// Currency Surge
+	if(isDefined(self.btd_gold_until) && self.btd_gold_until > getTime())
+		pct += 200;	// Prestige 4: Gold Rush (triple)
+	if(self btd_lobby\_prestige_items::dawn_bearer())
+		pct += 10;	// Prestige 10
 	return pct;
 }
 

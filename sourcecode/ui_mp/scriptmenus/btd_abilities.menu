@@ -48,7 +48,7 @@
 		itemDef
 		{
 			name window
-			rect 0 -20 420 482 0 0
+			rect 0 -20 420 504 0 0
 			style WINDOW_STYLE_FILLED
 			border 1
 			bordercolor .1 .1 .1 .1
@@ -85,19 +85,21 @@
 
 		CHOICE_BUTTON_VIS( 8, dvarString( ui_btd_abm_hover ), play "mouse_click"; scriptMenuResponse "hover";, when( dvarString( ui_btd_abm_hover ) != "" ); )
 
-		CHOICE_BUTTON_VIS( 9, dvarString( ui_btd_abm_key1 ), play "mouse_click"; scriptMenuResponse "bind1";, when( dvarString( ui_btd_abm_key1 ) != "" ); )
-		CHOICE_BUTTON_VIS( 10, dvarString( ui_btd_abm_key2 ), play "mouse_click"; scriptMenuResponse "bind2";, when( dvarString( ui_btd_abm_key2 ) != "" ); )
+		CHOICE_BUTTON( 9, "^3[^7Prestige Items [9]^3]", scriptMenuResponse "pitems"; )
 
-		CHOICE_BUTTON( 11, "^1[^7Close^1]", close self; )
+		CHOICE_BUTTON_VIS( 10, dvarString( ui_btd_abm_key1 ), play "mouse_click"; scriptMenuResponse "bind1";, when( dvarString( ui_btd_abm_key1 ) != "" ); )
+		CHOICE_BUTTON_VIS( 11, dvarString( ui_btd_abm_key2 ), play "mouse_click"; scriptMenuResponse "bind2";, when( dvarString( ui_btd_abm_key2 ) != "" ); )
 
-		BTD_TEXT_LINE( 312, dvarString( "ui_btd_abm_ab0" ) )
-		BTD_TEXT_LINE( 325, dvarString( "ui_btd_abm_ab1" ) )
-		BTD_TEXT_LINE( 338, dvarString( "ui_btd_abm_ab2" ) )
-		BTD_TEXT_LINE( 351, dvarString( "ui_btd_abm_ab3" ) )
-		BTD_TEXT_LINE( 364, dvarString( "ui_btd_abm_ab4" ) )
-		BTD_TEXT_LINE( 377, dvarString( "ui_btd_abm_ab5" ) )
-		BTD_TEXT_LINE( 390, dvarString( "ui_btd_abm_ab6" ) )
-		BTD_TEXT_LINE( 403, dvarString( "ui_btd_abm_ab7" ) )
-		BTD_TEXT_LINE( 416, dvarString( "ui_btd_abm_ab8" ) )
+		CHOICE_BUTTON( 12, "^1[^7Close^1]", close self; )
+
+		BTD_TEXT_LINE( 334, dvarString( "ui_btd_abm_ab0" ) )
+		BTD_TEXT_LINE( 347, dvarString( "ui_btd_abm_ab1" ) )
+		BTD_TEXT_LINE( 360, dvarString( "ui_btd_abm_ab2" ) )
+		BTD_TEXT_LINE( 373, dvarString( "ui_btd_abm_ab3" ) )
+		BTD_TEXT_LINE( 386, dvarString( "ui_btd_abm_ab4" ) )
+		BTD_TEXT_LINE( 399, dvarString( "ui_btd_abm_ab5" ) )
+		BTD_TEXT_LINE( 412, dvarString( "ui_btd_abm_ab6" ) )
+		BTD_TEXT_LINE( 425, dvarString( "ui_btd_abm_ab7" ) )
+		BTD_TEXT_LINE( 438, dvarString( "ui_btd_abm_ab8" ) )
 	}
 }
