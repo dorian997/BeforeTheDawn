@@ -104,17 +104,32 @@ Dok model nije u `mod.ff` koristi se placeholder `zombie` (konstanta `level.pyra
 
 ### Demonic cyborg (neprijatelj koji pada iz piramide, nije boss)
 
-Piramida svakih `btd_pyramid_cyborg_interval` (25) s ispušta `btd_pyramid_cyborg_count` demonskih cyborga koji padaju na tlo
-(udarni efekt), a zatim trče na igrače pješice (PeZBOT, kao zombiji). Model je trenutno placeholder `zombie`
-(`level.pyramid_cyborg_model_placeholder`, pravi je `level.pyramid_cyborg_model_custom` = `btd_cyborg`, uključuje se s
-`btd_pyramid_cyborg_custom_model "1"`). Pošto ide kroz zombi animaciju, model mora imati iste dijelove kao zombi
-(`tag_l_arm_1..12`, `tag_r_arm_1..12`, `tag_l_leg_1..11`, `tag_r_leg_1..11`), pa ga treba napraviti iz zombi rigga, a Meshy
-model služi kao tekstura/oblik.
+Piramida svakih `btd_pyramid_cyborg_interval` (25) s ispušta `btd_pyramid_cyborg_count` demonskih cyborga. Padaju na tlo (udarni efekt),
+pa trče na igrače pješice (PeZBOT) i napadaju **samo izbliza**: brzina 2,5 puta zombija (`btd_pyramid_cyborg_speed_mult`), šteta 2 puta
+zombija (`btd_pyramid_cyborg_dmg_mult`), 600 % zdravlja zombija.
+
+Meshy model (`Meshy_AI_Demonic_cyborg_soldier_...`) je bez kostura (A-pose, 8.147 trokuta), pa je ovdje isti postupak kao za Butchera:
+`python3 tools/boss/cyborg_rig.py <Meshy folder> <radni folder>` (reže ga na noge i ruke, gradi kostur, peče hod i zamah oštricom, 3.500 trokuta,
+`cyborg.blend`), pa `python3 tools/boss/boss_flipbook.py cyborg <Meshy folder> <radni folder> custom_bosses`. Model `btd_cyborg` je visok 80,
+21 površina: tijelo, `tag_walk_1..12` (obje noge i desna ruka, petlja u skripti) i `tag_melee_1..8` (ruka s oštricom).
+Zombi animacija (`tag_l_arm_` itd.) se ne koristi, skripta vrti `tag_walk_` (`spawnzombie(health, model)` preskače zombi udove).
+Uključuje se s `btd_pyramid_cyborg_custom_model "1"` (model mora biti u `mod.ff`). Ograničenja: oštrica u zamahu se ne pušta dok hoda
+(`tag_melee_` ostaje na pozi 1, nema skripte za zamah), a na spojevima ramena i kukova mogu se vidjeti male rupe i rep ogrtača se trga.
+
+### Abomination cyborg (ispušta ga piramida na svakih 30 % izgubljenog zdravlja)
+
+Kad piramida izgubi još 30 % zdravlja (`btd_pyramid_abom_step`, dakle na 70, 40 i 10 % ostalog zdravlja) ispusti jednog abominationa: veći, žilaviji
+hi-tech cyborg zombi (4000 % zdravlja zombija, brzina 0,8 zombija). Pada na tlo, hoda prema igračima (PeZBOT), **puca iz daljine** (jedna ruka rakete,
+druga raygun) i udara izbliza kad priđe (4 puta šteta zombija). Raketna ruka: salva od 2 rakete svake 4 s (`btd_pyramid_abom_rocket_*`), raygun: brza
+crvena zraka svakih 2,5 s (`btd_pyramid_abom_ray_*`, bez entiteta, samo efekti). Model je trenutno placeholder `zombie`
+(`level.pyramid_abom_model_placeholder`, pravi je `btd_abomination`, `btd_pyramid_abom_custom_model "1"`). Model treba isti rig kao cyborg
+(`tag_walk_1..12`), napravi ga se istim postupkom (`cyborg_rig.py` kao predložak).
 
 Prompt za Meshy:
 
-> Demonic cyborg soldier, humanoid in a neutral T-pose, muscular body half demon and half machine: curved black horns, glowing red eyes,
-> cracked red-black skin fused with rusted steel plates, exposed pistons and cables along the spine, one arm replaced by a bladed
-> mechanical claw, the other a clawed demonic hand, glowing red runic circuitry veins, tattered cloth around the hips, digitigrade
-> armored legs, small chest reactor glowing orange. Sci-fi horror, game-ready, symmetrical, PBR textures, dark palette with red and
-> orange emissive details, about 5000 triangles, no background.
+> Abomination cyborg hi-tech zombie, a huge hunched mutated humanoid in a neutral A-pose, twice as bulky as a normal soldier: rotting grey-green
+> zombie flesh with exposed ribs and torn skin fused with glossy black hi-tech armor plates, glowing cyan and red cybernetic implants, an extra
+> mechanical spine with cables, an asymmetric oversized head with a cracked visor over one glowing eye and a dislocated jaw. The RIGHT arm is
+> replaced by a bulky shoulder-mounted multi-barrel rocket launcher with two missile tubes and an ammo belt, the LEFT arm by a large raygun
+> cannon with a glowing red lens and cooling fins. Thick armored legs with hydraulic pistons, bone spikes on the shoulders and back, steaming
+> vents. Sci-fi horror, game-ready, PBR textures, dark palette with red and cyan emissive details, about 5000 triangles, no background.

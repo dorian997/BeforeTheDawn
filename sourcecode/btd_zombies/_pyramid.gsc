@@ -21,7 +21,7 @@
 //
 // Dvars (btd_settings.cfg):
 //   btd_pyramid_custom_model  1 = use the btd_pyramid model (must be built into mod.ff)       default 0
-//   btd_pyramid_cyborg_custom_model 1 = use the btd_cyborg model (must be built into mod.ff)  default 0
+//   btd_pyramid_cyborg_custom_model / _abom_custom_model  1 = use btd_cyborg / btd_abomination (must be in mod.ff)  default 0
 //   btd_pyramid_enable        1 = in the boss rotation                                        default 1
 //   btd_pyramid_health        base health (scaled by wave and players like every boss)        default 30000
 //   btd_pyramid_speed         flight speed, units per 0.05 s                                  default 4
@@ -46,8 +46,14 @@
 //   btd_pyramid_cyborg_count  cyborgs per drop (+1 per 2 players)                              default 2
 //   btd_pyramid_cyborg_max    most cyborgs alive at once                                       default 8
 //   btd_pyramid_cyborg_health health, percent of a normal zombie                              default 600
-//   btd_pyramid_cyborg_dmg    melee damage per hit (scaled by wave like the boss)             default 25
-//   btd_pyramid_cyborg_speed  speed, units per frame (normal zombies btd_zomspeed, 8)         default 9
+//   btd_pyramid_cyborg_speed_mult  speed, times a normal zombie (btd_zomspeed)                 default 2.5
+//   btd_pyramid_cyborg_dmg_mult    melee damage, times a normal zombie (btd_zomdmg)            default 2
+//   btd_pyramid_abom_step     every this many percent of the boss's health lost an abomination drops   default 30
+//   btd_pyramid_abom_health   health, percent of a normal zombie                              default 4000
+//   btd_pyramid_abom_speed_mult speed, times a normal zombie                                   default 0.8
+//   btd_pyramid_abom_dmg_mult melee damage when close, times a normal zombie                   default 4
+//   btd_pyramid_abom_rocket_interval / _count / _dmg / _radius  rocket launcher arm            default 4 s / 2 / 45 / 120
+//   btd_pyramid_abom_ray_interval / _dmg / _range  raygun arm (instant red ray)                default 2.5 s / 15 / 1800
 //   btd_pyramid_enrage        health fraction in percent below which it speeds up             default 30
 //
 // Model: ONE constant, level.pyramid_model, set in init() below. Until the Meshy model is built into
@@ -85,8 +91,19 @@ init()
 	level.pyramid_cyborg_count = createdvar("btd_pyramid_cyborg_count", 2, 1, 10, "int");
 	level.pyramid_cyborg_max = createdvar("btd_pyramid_cyborg_max", 8, 1, 30, "int");
 	level.pyramid_cyborg_health = createdvar("btd_pyramid_cyborg_health", 600, 10, 100000, "int");
-	level.pyramid_cyborg_dmg = createdvar("btd_pyramid_cyborg_dmg", 25, 1, 1000, "int");
-	level.pyramid_cyborg_speed = createdvar("btd_pyramid_cyborg_speed", 9, 1, 30, "int");
+	level.pyramid_cyborg_speed_mult = createdvar("btd_pyramid_cyborg_speed_mult", 2.5, 0.5, 6, "float");
+	level.pyramid_cyborg_dmg_mult = createdvar("btd_pyramid_cyborg_dmg_mult", 2, 0.5, 20, "float");
+	level.pyramid_abom_step = createdvar("btd_pyramid_abom_step", 30, 5, 100, "int");
+	level.pyramid_abom_health = createdvar("btd_pyramid_abom_health", 4000, 10, 1000000, "int");
+	level.pyramid_abom_speed_mult = createdvar("btd_pyramid_abom_speed_mult", 0.8, 0.3, 4, "float");
+	level.pyramid_abom_dmg_mult = createdvar("btd_pyramid_abom_dmg_mult", 4, 0.5, 50, "float");
+	level.pyramid_abom_rocket_interval = createdvar("btd_pyramid_abom_rocket_interval", 4, 1, 60, "float");
+	level.pyramid_abom_rocket_count = createdvar("btd_pyramid_abom_rocket_count", 2, 1, 6, "int");
+	level.pyramid_abom_rocket_dmg = createdvar("btd_pyramid_abom_rocket_dmg", 45, 1, 1000, "int");
+	level.pyramid_abom_rocket_radius = createdvar("btd_pyramid_abom_rocket_radius", 120, 30, 600, "int");
+	level.pyramid_abom_ray_interval = createdvar("btd_pyramid_abom_ray_interval", 2.5, 0.5, 60, "float");
+	level.pyramid_abom_ray_dmg = createdvar("btd_pyramid_abom_ray_dmg", 15, 1, 500, "int");
+	level.pyramid_abom_ray_range = createdvar("btd_pyramid_abom_ray_range", 1800, 300, 4000, "int");
 	level.pyramid_enrage = createdvar("btd_pyramid_enrage", 30, 0, 100, "int");
 
 	// ---- the model: the only place that names it ----
@@ -98,13 +115,22 @@ init()
 	level.pyramid_cyborg_model_placeholder = "zombie";
 	level.pyramid_cyborg_model_custom = "btd_cyborg";
 	level.pyramid_cyborg_model = level.pyramid_cyborg_model_placeholder;
+	// abomination cyborg (bigger, tougher hi-tech zombie that drops at every btd_pyramid_abom_step % of the boss's health lost): one arm
+	// with rocket launchers, the other a raygun. Same rig rules as the cyborg (tag_walk_1..12).
+	level.pyramid_abom_model_placeholder = "zombie";
+	level.pyramid_abom_model_custom = "btd_abomination";
+	level.pyramid_abom_model = level.pyramid_abom_model_placeholder;
 	level.pyramid_custom = createdvar("btd_pyramid_custom_model", 0, 0, 1, "int");	// separate from btd_custom_bosses: a server without the model in mod.ff crashes on precache
 	level.pyramid_cyborg_custom = createdvar("btd_pyramid_cyborg_custom_model", 0, 0, 1, "int");	// 1 = btd_cyborg must be in mod.ff
 	if(level.pyramid_custom)
 		level.pyramid_model = level.pyramid_model_custom;
+	level.pyramid_abom_custom = createdvar("btd_pyramid_abom_custom_model", 0, 0, 1, "int");	// 1 = btd_abomination must be in mod.ff
 	if(level.pyramid_cyborg_custom)
 		level.pyramid_cyborg_model = level.pyramid_cyborg_model_custom;
+	if(level.pyramid_abom_custom)
+		level.pyramid_abom_model = level.pyramid_abom_model_custom;
 	precacheModel(level.pyramid_cyborg_model);
+	precacheModel(level.pyramid_abom_model);
 }
 
 // called from _boss.gsc define_bosses(); returns the boss definition or undefined when switched off
@@ -139,6 +165,7 @@ think()
 	self.nextship = gettime() + 6000;
 	self.nextzombie = gettime() + 4000;
 	self.nextcyborg = gettime() + 10000;
+	self.aboms = 0;
 	self.shipslot = 0;
 	self.beams = 0;
 
@@ -198,6 +225,15 @@ think()
 		{
 			self.nextzombie = now + int(level.pyramid_zombie_interval * 1000 * rage);
 			self launch_zombies(players.size);
+		}
+
+		// every btd_pyramid_abom_step percent of health lost: an abomination cyborg (at 70, 40 and 10 percent with the default 30)
+		lost = 100.0 - (self.health * 100.0 / self.maxhealth);
+		while(self.aboms * level.pyramid_abom_step + level.pyramid_abom_step <= lost && (self.aboms + 1) * level.pyramid_abom_step < 100)
+		{
+			self.aboms++;
+			iPrintlnBold("^1" + self.def.name + " ^7drops an ^1ABOMINATION^7!");
+			self thread drop_ground(true);
 		}
 
 		if(level.pyramid_cyborg_interval > 0 && now >= self.nextcyborg)
@@ -417,35 +453,71 @@ drop_cyborgs(numplayers)
 	room = level.pyramid_cyborg_max - count_cyborgs();
 	if(count > room)
 		count = room;
-	if(level.maxzombies && count > level.maxzombies - level.zombies.size - 2)
-		count = level.maxzombies - level.zombies.size - 2;
-
 	for(i = 0; i < count; i++)
 	{
 		self playSound(level.boss_snd_roar);
-		health = int(level.zommaxhealth * level.pyramid_cyborg_health / 100.0);
-		z = k3\_zombie::spawnzombie(health);
-		if(!isDefined(z))
-			return;
-		z setModel(level.pyramid_cyborg_model);
-		z.name = "^1A Demonic Cyborg";
-		z.iscyborg = true;
-		z.movespeed = level.pyramid_cyborg_speed;
-		z.meleedmg = int(level.pyramid_cyborg_dmg * self.dmgscale);
-
-		// start under the ship, fall to the ground, only then PeZBOT takes over
-		start = self.origin + (randomIntRange(-150, 150), randomIntRange(-150, 150), -200);
-		ground = bulletTrace(start, start + (0,0,-6000), false, z);
-		land = ground["position"] + (0,0,4);
-		z.origin = start;
-		z.pers["isBot"] = true;
-		z.bIsBot = true;
-		z thread cyborg_land(land);
+		self drop_ground(false);
 		wait 1.2;
 	}
 }
 
-cyborg_land(land)
+// one ground enemy falls out of the ship: cyborg (abom false) or abomination (abom true)
+drop_ground(abom)
+{
+	if(level.maxzombies && level.zombies.size >= level.maxzombies - 2)
+		return;
+
+	model = level.pyramid_cyborg_model;
+	pct = level.pyramid_cyborg_health;
+	if(abom)
+	{
+		model = level.pyramid_abom_model;
+		pct = level.pyramid_abom_health;
+	}
+	health = int(level.zommaxhealth * pct / 100.0);
+	custom = abom && level.pyramid_abom_custom || !abom && level.pyramid_cyborg_custom;
+
+	// a model other than "zombie" has no zombie limb parts, spawnzombie then skips the limb animation (we do it below)
+	if(custom)
+		z = k3\_zombie::spawnzombie(health, model);
+	else
+		z = k3\_zombie::spawnzombie(health);
+	if(!isDefined(z))
+		return;
+	if(!custom)
+		z setModel(model);
+
+	if(abom)
+	{
+		z.name = "^1An Abomination";
+		z.isabom = true;
+		z.movespeed = int(level.zomspeed * level.pyramid_abom_speed_mult);
+		z.meleedmg = int(level.zomdmg * level.pyramid_abom_dmg_mult);
+		z thread abom_ranged();
+	}
+	else
+	{
+		z.name = "^1A Demonic Cyborg";
+		z.iscyborg = true;
+		z.movespeed = int(level.zomspeed * level.pyramid_cyborg_speed_mult);	// 2.5 times a normal zombie
+		z.meleedmg = int(level.zomdmg * level.pyramid_cyborg_dmg_mult);		// 2 times a normal zombie, melee only
+	}
+	if(z.movespeed < 1)
+		z.movespeed = 1;
+	if(custom)
+		z thread btd_zombies\_boss::cycle_parts("tag_walk_", 12);
+
+	// start under the ship, fall to the ground, only then PeZBOT takes over
+	start = self.origin + (randomIntRange(-150, 150), randomIntRange(-150, 150), -200);
+	ground = bulletTrace(start, start + (0,0,-6000), false, z);
+	land = ground["position"] + (0,0,4);
+	z.origin = start;
+	z.pers["isBot"] = true;
+	z.bIsBot = true;
+	z thread ground_land(land);
+}
+
+ground_land(land)
 {
 	self endon("death");
 	dist = distance(self.origin, land);
@@ -458,6 +530,75 @@ cyborg_land(land)
 	earthquake(0.4, 0.6, land, 400);
 	thread playsoundatlocation(level.boss_snd_explosion, land, 2);
 	self thread svr\PeZBOT::Connected();
+}
+
+// abomination: a rocket launcher arm and a raygun arm, shoots while it walks, melee when it gets close (PeZBOT)
+abom_ranged()
+{
+	self endon("death");
+	wait 3;	// still falling
+	self.nextrocket = gettime() + 2000;
+	self.nextray = gettime() + 1000;
+	while(1)
+	{
+		wait 0.1;
+		target = btd_zombies\_alienship::nearest_player(self.origin);
+		if(!isDefined(target))
+			continue;
+		eye = self.origin + (0,0,60);
+		if(!sightTracePassed(eye, target getEye(), false, self))
+			continue;
+		d = distance(self.origin, target.origin);
+		now = gettime();
+
+		if(now >= self.nextray && d < level.pyramid_abom_ray_range)
+		{
+			self.nextray = now + int(level.pyramid_abom_ray_interval * 1000);
+			self thread abom_ray(target);
+		}
+		if(now >= self.nextrocket && d > 200)
+		{
+			self.nextrocket = now + int(level.pyramid_abom_rocket_interval * 1000);
+			self thread abom_rockets(target);
+		}
+	}
+}
+
+// raygun: short red charge, then an instant red ray that hurts the player if it still has him in sight (no entities, only effects)
+abom_ray(target)
+{
+	self endon("death");
+	for(i = 0; i < 6; i++)
+	{
+		playfx(level.eye_fx_dot, self.origin + (0,0,60) + anglesToRight(self.angles) * 14);
+		wait 0.1;
+	}
+	if(!isDefined(target) || target.sessionstate != "playing")
+		return;
+	start = self.origin + (0,0,60) + anglesToRight(self.angles) * 14;
+	end = target getEye();
+	trace = bulletTrace(start, end, false, self);
+	dir = vectorNormalize(trace["position"] - start);
+	n = int(distance(start, trace["position"]) / 48);
+	for(i = 0; i <= n; i++)
+		playfx(level.eye_fx_dot, start + dir * (i * 48));
+	self playSound(level.boss_snd_gun);
+	if(trace["fraction"] > 0.97)
+		target thread [[level.callbackPlayerDamage]](self, self, int(level.pyramid_abom_ray_dmg), 0, "MOD_EXPLOSIVE", "", target.origin, dir, "none", 0);
+}
+
+// rocket launcher arm: a short salvo at the player
+abom_rockets(target)
+{
+	self endon("death");
+	for(i = 0; i < level.pyramid_abom_rocket_count; i++)
+	{
+		if(!isDefined(target) || target.sessionstate != "playing")
+			return;
+		start = self.origin + (0,0,70) + anglesToRight(self.angles) * -18 + (0,0,i * 6);
+		thread btd_zombies\_boss::fire_rocket(self, start, target.origin + (0,0,30), 900, level.pyramid_abom_rocket_radius, level.pyramid_abom_rocket_dmg);
+		wait 0.35;
+	}
 }
 
 // when the boss dies, every ship it launched flies away so the wave can end

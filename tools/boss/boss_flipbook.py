@@ -4,7 +4,7 @@
 # bone: tag_walk_1 .. (both legs in one pose), tag_axe_1 .., tag_saw_1 .., and the script shows one after
 # another with showPart / hidePart (see _boss.gsc). The converter allows 32 surfaces (bones with geometry)
 # per model, so the body + walk + gun + sword poses together must stay below that (checked at the end).
-#   python3 boss_flipbook.py <warlord|behemoth|brood|servant|eyebrain|alien_mothership|alien_scout|pyramid> <Meshy folder with the .png files> <folder with boss_poses.npz> <output folder>
+#   python3 boss_flipbook.py <warlord|behemoth|brood|servant|eyebrain|alien_mothership|alien_scout|pyramid|cyborg> <Meshy folder with the .png files> <folder with boss_poses.npz> <output folder>
 # Writes xmodel_export (game units, x forward, y left, z up, feet on z=0), the TGA textures, {NAME}_anim.json
 # (the poses for the web preview).
 import sys, os, glob, json, base64
@@ -37,6 +37,11 @@ BOSSES = {
     # 800 CoD units tall (about 660 wide). zcenter = origin in the middle of the height (it hovers). eye = the middle of the eye,
     # just in front of its rings (Meshy x right, y back, z up), tag_flash is put there and the rays and rockets start at it
     'pyramid': dict(scale=800.0, lift=0.0, poses='pyramid_poses.npz', flash=None, zcenter=True, eye=(0.0, -0.30, 0.02), groups=[]),
+    # Demonic cyborg (enemy dropped by the pyramid, _pyramid.gsc): rigged by cyborg_rig.py. 1.0 model units -> 80 CoD units (a player
+    # is 72), feet on the floor. tag_walk_1..12 = both legs and the right arm in one pose (the zombie-style walk, looped by the script),
+    # tag_melee_1..8 = the blade arm slashing (tag_melee_1 is shown at rest)
+    'cyborg': dict(scale=80.0, lift=0.0, poses='cyborg_poses.npz', flash=None,
+                   groups=[('tag_walk_', ['legA_{n}', 'legB_{n}', 'armB_{n}'], ['legA', 'legB', 'armB']), ('tag_melee_', ['melee_{n}'], ['armA'])]),
     'brood': dict(scale=150.0, lift=100.0, poses='brood_poses.npz', flash=None,
                   groups=[('tag_walk_', ['tent_{n}'], ['tent']), ('tag_summon_', ['summon_{n}'], ['tent'])]),
 }

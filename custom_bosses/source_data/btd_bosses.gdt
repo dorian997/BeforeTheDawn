@@ -181,4 +181,17 @@
 		"normalMap" "texture_assets\\btd_bosses\\btd_pyramid_nml.tga"
 		"surfaceType" "metal"
 	}
+	"btd_cyborg" ( "xmodel.gdf" )
+	{
+		"filename" "btd_bosses\\btd_cyborg.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_cyborg" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_bosses\\btd_cyborg_col.tga"
+		"normalMap" "texture_assets\\btd_bosses\\btd_cyborg_nml.tga"
+		"surfaceType" "flesh"
+	}
 }
