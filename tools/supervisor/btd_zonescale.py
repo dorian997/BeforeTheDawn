@@ -112,6 +112,10 @@ ZONE_DEFAULTS = {
         "+exec", "{zone_cfg}",
         "+map", "{map}",
     ],
+    # Port of the entry server (btd_zone_gate). 0 = none. With it, return.txt carries "entry=<ip:port>" and
+    # game servers send players coming back from a match there too, so the supervisor's zone choice
+    # (one shared count) decides where they go. Parties still go straight to one zone.
+    "gate_port": 0,
     # How often return.txt / scale.txt are written (seconds).
     "write_interval": 3,
 }
@@ -468,6 +472,8 @@ class ZoneScaler:
         for i, (zid, address, free) in enumerate(entries):
             data["addr%d" % i] = address
             data["free%d" % i] = str(free)
+        if self.cfg["gate_port"] > 0:
+            data["entry"] = "%s:%d" % (public_ip, self.cfg["gate_port"])
         write_kv(os.path.join(self.sup.zones_dir, "return.txt"), data)
 
         status = {

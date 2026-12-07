@@ -241,8 +241,13 @@ gate_player()
 {
 	self endon("disconnect");
 
-	self.btd_persist = false;	// nothing to load or save on this visit
+	self.btd_persist = false;	// nothing is saved on this visit
 	reserve = int(getdvar("btd_zone_reserve"));
+	// A player coming back from a match may use the reserved slots (send_to_lobby marks them).
+	self load_player();
+	if(self.btd_persist && self get_int("return_until") > getRealTime())
+		reserve = 0;
+	self.btd_persist = false;
 	max_wait = createdvar("btd_gate_wait", 120, 5, 3600, "int");
 	port = int(getdvar("net_port"));
 	waited = 0;

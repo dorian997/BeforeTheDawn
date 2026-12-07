@@ -273,6 +273,14 @@ redirect(address, message)
 send_to_lobby(message)
 {
 	address = self btd_lobby\_social::return_address();	// a party goes back together
+	// Everyone else goes through the entry server when the supervisor lists one (return.txt "entry"):
+	// it picks the zone from the live counts for all game servers together (_lobby::gate_player).
+	if(!(self btd_lobby\_social::returns_with_party()))
+	{
+		entry = lobby_entry_address();
+		if(entry != "")
+			address = entry;
+	}
 	// Tell the safe zone that this player is coming back, so it keeps a slot for them (see
 	// _lobby::playerConnected, btd_zone_reserve).
 	if(self.btd_persist && isDefined(self.btd_key))
@@ -349,6 +357,17 @@ lobby_return_address(exclude_port, min_free, need)
 		pick -= free;
 	}
 	return fallback;
+}
+
+// The entry server's address from return.txt (written by the supervisor when "gate_port" is set), or "".
+lobby_entry_address()
+{
+	data = read_kv_file(level.btd_data_dir + "/zones/return.txt");
+	if(!isDefined(data) || !isDefined(data["updated"]) || getRealTime() - to_int(data["updated"]) > 30)
+		return "";
+	if(!isDefined(data["entry"]))
+		return "";
+	return data["entry"];
 }
 
 // Free slots of zone i in return.txt that a player may be sent to (0 = not this one).

@@ -1289,6 +1289,12 @@ remote_may_join(lobby, w, taken)
 // Back from a match (game server): the party goes to the same safe zone
 //================================================================================================
 
+// True when the player is in a party that must arrive in one zone (return_address picks it).
+returns_with_party()
+{
+	return (social_on() && isDefined(self.btd_pl) && self.btd_pl != "");
+}
+
 return_address()
 {
 	if(!social_on() || !isDefined(self.btd_pl) || self.btd_pl == "")
