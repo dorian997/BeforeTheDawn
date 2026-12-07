@@ -75,3 +75,4 @@ Parametri pretvorbe (os cijevi, duljina u inčima, rukohvat h v, cijev h v), da 
 | `nailgunpro` | Engineer | `-x 24 0.18 0.00 -0.495 0.29` |
 
 Neki Meshy exporti nemaju normal map: tada skripta pravi ravnu (`_nml.tga`). Rukohvat i cijev su očitani sa slike bočne projekcije modela, bez rendera u igri, pa ih treba provjeriti u igri.
+- Zvukovi: vidi `docs/weapon-sounds.md` (sintetizirani, `tools/weapons/btd_sounds.py`).
