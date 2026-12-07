@@ -113,17 +113,21 @@ Meshy model (`Meshy_AI_Demonic_cyborg_soldier_...`) je bez kostura (A-pose, 8.14
 `cyborg.blend`), pa `python3 tools/boss/boss_flipbook.py cyborg <Meshy folder> <radni folder> custom_bosses`. Model `btd_cyborg` je visok 80,
 21 površina: tijelo, `tag_walk_1..12` (obje noge i desna ruka, petlja u skripti) i `tag_melee_1..8` (ruka s oštricom).
 Zombi animacija (`tag_l_arm_` itd.) se ne koristi, skripta vrti `tag_walk_` (`spawnzombie(health, model)` preskače zombi udove).
-Uključuje se s `btd_pyramid_cyborg_custom_model "1"` (model mora biti u `mod.ff`). Ograničenja: oštrica u zamahu se ne pušta dok hoda
-(`tag_melee_` ostaje na pozi 1, nema skripte za zamah), a na spojevima ramena i kukova mogu se vidjeti male rupe i rep ogrtača se trga.
+Uključuje se s `btd_pyramid_cyborg_custom_model "1"` (model mora biti u `mod.ff`). Zamah oštricom (`tag_melee_1..8`) skripta pušta kad je igrač bliže od 150. Ograničenja: ruka s oštricom ne miče se pri hodu, a na spojevima ramena i kukova mogu se vidjeti male rupe i rep ogrtača se trga.
 
 ### Abomination cyborg (ispušta ga piramida na svakih 30 % izgubljenog zdravlja)
 
 Kad piramida izgubi još 30 % zdravlja (`btd_pyramid_abom_step`, dakle na 70, 40 i 10 % ostalog zdravlja) ispusti jednog abominationa: veći, žilaviji
 hi-tech cyborg zombi (4000 % zdravlja zombija, brzina 0,8 zombija). Pada na tlo, hoda prema igračima (PeZBOT), **puca iz daljine** (jedna ruka rakete,
 druga raygun) i udara izbliza kad priđe (4 puta šteta zombija). Raketna ruka: salva od 2 rakete svake 4 s (`btd_pyramid_abom_rocket_*`), raygun: brza
-crvena zraka svakih 2,5 s (`btd_pyramid_abom_ray_*`, bez entiteta, samo efekti). Model je trenutno placeholder `zombie`
-(`level.pyramid_abom_model_placeholder`, pravi je `btd_abomination`, `btd_pyramid_abom_custom_model "1"`). Model treba isti rig kao cyborg
-(`tag_walk_1..12`), napravi ga se istim postupkom (`cyborg_rig.py` kao predložak).
+crvena zraka svakih 2,5 s (`btd_pyramid_abom_ray_*`, bez entiteta, samo efekti).
+
+Meshy model (`Meshy_AI_Abomination_cyborg_zombie_hulking_...`, 8.422 trokuta, visok 3.0, ruke raširene, bez kostura) rigan je s
+`python3 tools/boss/abom_rig.py <Meshy folder> <radni folder>` (5.000 trokuta, noge i dvije ruke s oružjem kao zasebni dijelovi), pa
+`python3 tools/boss/boss_flipbook.py abomination <Meshy folder> <radni folder> custom_bosses`. Model `btd_abomination` je visok 110 (raširen 120),
+25 površina: tijelo, `tag_walk_1..12` (obje noge), `tag_rocket_1..6` (odboj raketnog lansera, +x) i `tag_ray_1..6` (odboj raygun ruke, -x).
+`tag_rocket` i `tag_ray` su ustima oružja (odatle izlaze rakete i zraka). Uključuje se s `btd_pyramid_abom_custom_model "1"` (model u `mod.ff`).
+Ograničenja: ruke se samo odbijaju unatrag pri pucanju (ne miču se pri hodu, jer su oružje), a na spoju ramena i oružja mogu se vidjeti male rupe pri odboju.
 
 Prompt za Meshy:
 
@@ -133,3 +137,10 @@ Prompt za Meshy:
 > replaced by a bulky shoulder-mounted multi-barrel rocket launcher with two missile tubes and an ammo belt, the LEFT arm by a large raygun
 > cannon with a glowing red lens and cooling fins. Thick armored legs with hydraulic pistons, bone spikes on the shoulders and back, steaming
 > vents. Sci-fi horror, game-ready, PBR textures, dark palette with red and cyan emissive details, about 5000 triangles, no background.
+
+### Animacije (što se miče, a što ne)
+
+CoD4 ne pušta kosturne animacije na modelima koje skripta stvara, pa su sve animacije flipbook: poze su zasebni dijelovi modela koje skripta prikazuje jednu po jednu.
+- Cyborg: hod (noge i desna ruka, petlja) i zamah oštricom kad je igrač blizu.
+- Abomination: hod (noge) i odboj raketne i raygun ruke pri svakom pucanju.
+- Piramida: statičan model (1 površina), pa se oko ne vrti i prstenovi ne rotiraju; skripta je njiše (lagani nagib i lebdenje gore-dolje). Za rotirajuće prstenove oka treba model razdvojiti na dijelove (oko, prstenovi), pa bi se dodale poze kao kod ostalih bossova.

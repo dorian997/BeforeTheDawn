@@ -159,6 +159,7 @@ think()
 	self endon("death");
 	level.alien_gone = false;	// the shared small ship code reads it
 	self.orbit = randomInt(360);
+	self.bob = 0;
 	self.rayaim = self.origin;
 	self.nextrocket = gettime() + 3000;
 	self.nextray = gettime() + 4000;
@@ -257,11 +258,12 @@ fly()
 			continue;
 		self.orbit += 0.2;
 		goal = target.origin + anglesToForward((0, self.orbit, 0)) * level.pyramid_radius + (0,0,level.pyramid_height);
-		self.angles = (0, vectorToAngles(target.origin - self.origin)[1], 0);
+		self.bob += 3;	// degrees, a full sway every 6 seconds
+		self.angles = (sin(self.bob) * 3, vectorToAngles(target.origin - self.origin)[1], sin(self.bob * 0.5) * 4);	// slow hover sway
 		speed = level.pyramid_speed;
 		if(self.enraged)
 			speed = int(speed * 1.5);
-		self btd_zombies\_alienship::step_to(goal, speed);
+		self btd_zombies\_alienship::step_to(goal + (0, 0, sin(self.bob) * 12), speed);	// hover bob
 	}
 }
 
@@ -505,7 +507,19 @@ drop_ground(abom)
 	if(z.movespeed < 1)
 		z.movespeed = 1;
 	if(custom)
+	{
 		z thread btd_zombies\_boss::cycle_parts("tag_walk_", 12);
+		if(abom)
+		{
+			z init_parts("tag_rocket_", 6);
+			z init_parts("tag_ray_", 6);
+		}
+		else
+		{
+			z init_parts("tag_melee_", 8);
+			z thread cyborg_melee_anim();
+		}
+	}
 
 	// start under the ship, fall to the ground, only then PeZBOT takes over
 	start = self.origin + (randomIntRange(-150, 150), randomIntRange(-150, 150), -200);
@@ -530,6 +544,63 @@ ground_land(land)
 	earthquake(0.4, 0.6, land, 400);
 	thread playsoundatlocation(level.boss_snd_explosion, land, 2);
 	self thread svr\PeZBOT::Connected();
+}
+
+// ---- flipbook animation of the custom models (poses are parts shown one after another, see custom_bosses/README.md)
+init_parts(prefix, frames)
+{
+	self endon("death");
+	wait 0.1;
+	self showPart(prefix + 1);
+	for(f = 2; f <= frames; f++)
+		self hidePart(prefix + f);
+}
+
+// plays a pose sequence once (forward, then back to pose 1)
+anim_once(prefix, frames)
+{
+	self endon("death");
+	if(!isDefined(self.animplaying))
+		self.animplaying = [];
+	if(isDefined(self.animplaying[prefix]))
+		return;
+	self.animplaying[prefix] = true;
+	for(f = 2; f <= frames; f++)
+	{
+		self hidePart(prefix + (f - 1));
+		self showPart(prefix + f);
+		wait 0.05;
+	}
+	self hidePart(prefix + frames);
+	self showPart(prefix + 1);
+	self.animplaying[prefix] = undefined;
+}
+
+// the cyborg swings its blade arm when a player is within reach
+cyborg_melee_anim()
+{
+	self endon("death");
+	wait 1;
+	while(1)
+	{
+		wait 0.2;
+		p = btd_zombies\_alienship::nearest_player(self.origin);
+		if(!isDefined(p))
+			continue;
+		if(distance((self.origin[0], self.origin[1], 0), (p.origin[0], p.origin[1], 0)) < 150)
+		{
+			self anim_once("tag_melee_", 8);
+			wait 0.5;
+		}
+	}
+}
+
+// where a weapon shot starts: the muzzle tag of the real model, or a guess for the placeholder (right = side, -1 left)
+abom_muzzle(tag, side)
+{
+	if(level.pyramid_abom_custom)
+		return self getTagOrigin(tag);
+	return self.origin + (0,0,60) + anglesToRight(self.angles) * (14 * side);
 }
 
 // abomination: a rocket launcher arm and a raygun arm, shoots while it walks, melee when it gets close (PeZBOT)
@@ -570,12 +641,14 @@ abom_ray(target)
 	self endon("death");
 	for(i = 0; i < 6; i++)
 	{
-		playfx(level.eye_fx_dot, self.origin + (0,0,60) + anglesToRight(self.angles) * 14);
+		playfx(level.eye_fx_dot, self abom_muzzle("tag_ray", -1));
 		wait 0.1;
 	}
 	if(!isDefined(target) || target.sessionstate != "playing")
 		return;
-	start = self.origin + (0,0,60) + anglesToRight(self.angles) * 14;
+	start = self abom_muzzle("tag_ray", -1);
+	if(level.pyramid_abom_custom)
+		self thread anim_once("tag_ray_", 6);
 	end = target getEye();
 	trace = bulletTrace(start, end, false, self);
 	dir = vectorNormalize(trace["position"] - start);
@@ -595,7 +668,9 @@ abom_rockets(target)
 	{
 		if(!isDefined(target) || target.sessionstate != "playing")
 			return;
-		start = self.origin + (0,0,70) + anglesToRight(self.angles) * -18 + (0,0,i * 6);
+		start = self abom_muzzle("tag_rocket", 1) + (0,0,i * 6);
+		if(level.pyramid_abom_custom)
+			self thread anim_once("tag_rocket_", 6);
 		thread btd_zombies\_boss::fire_rocket(self, start, target.origin + (0,0,30), 900, level.pyramid_abom_rocket_radius, level.pyramid_abom_rocket_dmg);
 		wait 0.35;
 	}
