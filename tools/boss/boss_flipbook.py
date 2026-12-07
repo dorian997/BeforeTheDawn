@@ -4,7 +4,7 @@
 # bone: tag_walk_1 .. (both legs in one pose), tag_axe_1 .., tag_saw_1 .., and the script shows one after
 # another with showPart / hidePart (see _boss.gsc). The converter allows 32 surfaces (bones with geometry)
 # per model, so the body + walk + gun + sword poses together must stay below that (checked at the end).
-#   python3 boss_flipbook.py <warlord|behemoth|brood|servant|eyebrain|alien_mothership|alien_scout> <Meshy folder with the .png files> <folder with boss_poses.npz> <output folder>
+#   python3 boss_flipbook.py <warlord|behemoth|brood|servant|eyebrain|alien_mothership|alien_scout|pyramid> <Meshy folder with the .png files> <folder with boss_poses.npz> <output folder>
 # Writes xmodel_export (game units, x forward, y left, z up, feet on z=0), the TGA textures, {NAME}_anim.json
 # (the poses for the web preview).
 import sys, os, glob, json, base64
@@ -33,6 +33,10 @@ BOSSES = {
     'supplycrate': dict(scale=90.0, lift=0.0, poses='supplycrate_poses.npz', flash=None, axes='yup', ground=True, groups=[]),
     'parachute': dict(scale=332.0, lift=0.0, poses='parachute_poses.npz', flash=None, axes='yup', ground=True, groups=[]),
     'meteor': dict(scale=75.0, lift=0.0, poses='meteor_poses.npz', flash=None, axes='tail', center=True, groups=[]),
+    # Eye of the Void (_pyramid.gsc): z up Meshy export, pyramid with the apex up, an eye on the -y (front) face. 1.0 model units ->
+    # 800 CoD units tall (about 660 wide). zcenter = origin in the middle of the height (it hovers). eye = the middle of the eye,
+    # just in front of its rings (Meshy x right, y back, z up), tag_flash is put there and the rays and rockets start at it
+    'pyramid': dict(scale=800.0, lift=0.0, poses='pyramid_poses.npz', flash=None, zcenter=True, eye=(0.0, -0.30, 0.02), groups=[]),
     'brood': dict(scale=150.0, lift=100.0, poses='brood_poses.npz', flash=None,
                   groups=[('tag_walk_', ['tent_{n}'], ['tent']), ('tag_summon_', ['summon_{n}'], ['tent'])]),
 }
@@ -58,6 +62,7 @@ pos = d['body']
 # meshy (x right, y back, z up) -> cod (x forward, y left, z up); feet on the floor; scaled
 zmin = min(t[:, :, 2].min() for _, t, _ in poses)
 zmid = (min(t[:, :, 1].min() for _, t, _ in poses) + max(t[:, :, 1].max() for _, t, _ in poses)) / 2   # yup models: the middle of the height
+zmid_z = (zmin + max(t[:, :, 2].max() for _, t, _ in poses)) / 2
 if CFG.get('ground'):
     zmid = min(t[:, :, 1].min() for _, t, _ in poses)      # origin on the floor
 if CFG.get('axes') == 'tail':
@@ -75,7 +80,7 @@ def to_cod(t):
         return np.stack([q @ FW, q @ LF, q @ UP], 1).reshape(-1, 3, 3) * SCALE + np.array([0, 0, CFG['lift']])
     if CFG.get('axes') == 'yup':     # y up, nose to +z: cod forward = z, left = x, up = y
         return np.stack([z, x, y - zmid], 1).reshape(-1, 3, 3) * SCALE + np.array([0, 0, CFG['lift']])
-    return np.stack([-y, x, z - zmin], 1).reshape(-1, 3, 3) * SCALE + np.array([0, 0, CFG['lift']])
+    return np.stack([-y, x, z - (zmid_z if CFG.get('zcenter') else zmin)], 1).reshape(-1, 3, 3) * SCALE + np.array([0, 0, CFG['lift']])
 if CFG['flash'] and CFG.get('front'):
     P = to_cod(d[CFG['flash']]).reshape(-1, 3); tip = P[P[:, 0] >= P[:, 0].max() - 3].mean(0); tip[1] = 0.0   # in front, between both barrels
 elif CFG['flash']:

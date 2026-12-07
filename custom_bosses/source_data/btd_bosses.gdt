@@ -168,4 +168,17 @@
 		"normalMap" "texture_assets\\btd_bosses\\btd_meteor_nml.tga"
 		"surfaceType" "rock"
 	}
+	"btd_pyramid" ( "xmodel.gdf" )
+	{
+		"filename" "btd_bosses\\btd_pyramid.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_pyramid" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_bosses\\btd_pyramid_col.tga"
+		"normalMap" "texture_assets\\btd_bosses\\btd_pyramid_nml.tga"
+		"surfaceType" "metal"
+	}
 }

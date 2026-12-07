@@ -91,18 +91,13 @@ treba ponoviti u skripti ili ispeći poze iz svog .blenda.
 - Dijelovi (tijelo, noge, ruke) su zasebne površine, pa se pri većem pomaku može vidjeti uski razmak u kuku i
   ramenu. Trup se ne njiše.
 
-## Eye of the Void (završni boss, leteća piramida) — model još ne postoji
+## Eye of the Void (završni boss, leteća piramida)
 
-Skripta `sourcecode/btd_zombies/_pyramid.gsc`, boss broj 6 u rotaciji. Dok nema modela koristi se placeholder `zombie`
-(konstanta `level.pyramid_model_placeholder`, pravi model je `level.pyramid_model_custom` = `btd_pyramid`).
-Kad model bude u `mod.ff`, uključi `btd_pyramid_custom_model "1"`. Model je statičan, 1 površina, ishodište u sredini,
-oko 700 širok i 600 visok; `tag_flash` neka bude usred oka (iz njega izlaze rayevi i rakete). Izvoz kao alien brodovi:
-`python3 tools/boss/servant_rig.py <Meshy folder> <radni folder> pyramid`, pa `boss_flipbook.py pyramid ...` (treba dodati ime u skripte).
-
-Prompt za Meshy:
-
-> Colossal floating pyramid spaceship, Eye of Providence style: a giant glowing red eye with a slit pupil set in the middle of the pyramid face,
-> surrounded by a ring of black spikes. The hull is corrupted by demonism and technology: dark rusted metal plates fused with pulsing flesh and
-> bone, glowing red runes and circuitry veins, cracked obsidian panels, hanging cables and tendrils, demonic horns on the three upper edges,
-> exhaust vents glowing orange, missile pods and laser emitters under the hull. Sci-fi horror, game-ready, symmetrical, PBR textures, dark palette
-> with red and orange emissive details, A-pose not needed, single static model, no background.
+Skripta `sourcecode/btd_zombies/_pyramid.gsc`, boss broj 6 u rotaciji. Meshy model je u `custom_bosses/` (`btd_pyramid`):
+četverostrana piramida s vrhom gore i okom na svakoj strani, 7.998 trokuta (Meshy 8.000 budget), 1 površina, z up Meshy export.
+Visok 800 i širok oko 660, ishodište u sredini visine (leti), nos/oko gleda prema +x. `tag_flash` je sredina oka na prednjoj strani
+(240 naprijed, 16 gore), iz njega izlaze rayevi i rakete.
+Izvoz: `python3 tools/boss/servant_rig.py <Meshy folder> <radni folder> pyramid` pa
+`python3 tools/boss/boss_flipbook.py pyramid <Meshy folder> <radni folder> custom_bosses`.
+Dok model nije u `mod.ff` koristi se placeholder `zombie` (konstanta `level.pyramid_model_placeholder`); nakon builda uključi
+`btd_pyramid_custom_model "1"` (odvojeno od `btd_custom_bosses`, da server bez modela ne padne na precache).
