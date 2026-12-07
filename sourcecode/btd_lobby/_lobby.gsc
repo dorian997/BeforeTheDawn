@@ -55,12 +55,22 @@ define_upgrades()
 	add_upgrade("cash", "Bounty", 5, 500);	// +10% currency per kill per level (7,500 for all 5)
 	add_upgrade("slot2", "Second Primary Slot", 1, 15000);	// carry 2 main weapons, from level 70
 	level.btd_upgrades[2].unlock = 70;
+
+	// Hoverboard (btd_lobby\_hoverboard.gsc): prestige item, bought once, used in matches.
+	if(createdvar("btd_hoverboard", 1, 0, 1, "int"))
+	{
+		add_upgrade("hoverboard", "Hoverboard", 1, createdvar("btd_hoverboard_price", 20000, 0, 100000000, "int"));
+		level.btd_upgrades[3].prestige = createdvar("btd_hoverboard_prestige", 1, 0, 100, "int");
+		level.btd_upgrades[3].bought_msg = "fly for " + createdvar("btd_hoverboard_time", 20, 1, 300, "int") + " s in matches (Abilities menu or key 8) and keep shooting.";
+	}
 }
 
 add_upgrade(id, name, maxlevel, cost)
 {
 	u = spawnStruct();
 	u.unlock = 0;
+	u.prestige = 0;	// prestige rank needed to buy it
+	u.bought_msg = "you can carry two main weapons.";
 	u.id = id;
 	u.name = name;
 	u.maxlevel = maxlevel;
@@ -96,6 +106,12 @@ buy_upgrade(id)
 		return;
 	}
 
+	if(self btd_lobby\_progress::get_prestige() < u.prestige)
+	{
+		self iPrintLnBold("^1" + u.name + " ^7needs prestige rank ^3" + u.prestige);
+		return;
+	}
+
 	current = self get_int("upg_" + id);
 	if(current >= u.maxlevel)
 	{
@@ -121,7 +137,7 @@ buy_upgrade(id)
 	}
 
 	if(u.maxlevel == 1)
-		self iPrintLnBold("^2" + u.name + " bought: ^7you can carry two main weapons.");
+		self iPrintLnBold("^2" + u.name + " bought: ^7" + u.bought_msg);
 	else
 		self iPrintLnBold("^2" + u.name + " upgraded to level " + (current + 1) + ".");
 	self update_upgrade_dvars();
@@ -139,6 +155,8 @@ update_upgrade_dvars()
 			text = u.name + ": bought";
 		else if(lvl >= u.maxlevel)
 			text = u.name + ": level " + lvl + " (max)";
+		else if(self btd_lobby\_progress::get_prestige() < u.prestige)
+			text = u.name + ": needs prestige " + u.prestige;
 		else if(self btd_lobby\_progress::get_level() < u.unlock)
 			text = u.name + ": unlocks at level " + u.unlock;
 		else if(u.maxlevel == 1)
@@ -231,6 +249,8 @@ onMenuResponse()
 			self btd_lobby\_cosmetics::open_menu();	// name colors, titles, trails, skins
 		else if(menu == game["menu_btd_upgrade"] && response == "class")
 			self btd_lobby\_classes::open_menu();	// pick a class
+		else if(menu == game["menu_btd_upgrade"] && response == "pitems")
+			self btd_lobby\_prestige_items::open_menu();	// prestige 2-10 items
 		else if(menu == game["menu_btd_upgrade"] && response == "stats")
 			self btd_lobby\_stats::open_menu();	// my statistics and the top lists
 		else if(menu == game["menu_btd_stats"])

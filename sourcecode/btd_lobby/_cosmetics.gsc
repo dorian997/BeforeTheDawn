@@ -185,6 +185,8 @@ display_name(player)
 	title = find_item("title", player equipped_id("title"));
 	if(isDefined(title))
 		name = "^7[^3" + title.value + "^7] " + name;
+	else if(player btd_lobby\_prestige_items::dawn_bearer())
+		name = "^7[^3Dawn Bearer^7] " + name;	// Prestige 10 reward
 
 	return name + "^7";
 }

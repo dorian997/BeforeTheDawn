@@ -17,6 +17,8 @@
 			exec "bind 5 openscriptmenu btd_ability active1";
 			exec "bind 6 openscriptmenu btd_ability active2";
 			exec "bind 7 openscriptmenu btd_ability active3";	// use a medpack
+			exec "bind 8 openscriptmenu btd_ability active4";	// hoverboard (prestige item)
+			exec "bind 9 openscriptmenu btd_ability active5";	// prestige items menu
 			close btd_ability;
 		}
 		onEsc

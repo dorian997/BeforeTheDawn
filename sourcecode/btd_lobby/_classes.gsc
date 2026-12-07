@@ -79,6 +79,8 @@ get_class()
 {
 	if(!self btd_lobby\_progress::has_levels())
 		return "";
+	if(isDefined(self.btd_class_swap) && isDefined(find_class(self.btd_class_swap)))
+		return self.btd_class_swap;	// Prestige 8: Class Swap, until the match ends (not saved)
 	id = self get_str("class");
 	if(!isDefined(find_class(id)))
 		return "";

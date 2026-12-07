@@ -30,6 +30,7 @@ menufile,ui_mp/scriptmenus/btd_class.menu
 menufile,ui_mp/scriptmenus/btd_stats.menu
 menufile,ui_mp/scriptmenus/btd_ability.menu
 menufile,ui_mp/scriptmenus/btd_abilities.menu
+menufile,ui_mp/scriptmenus/btd_prestige.menu
 rawfile,maps/mp/gametypes/_modwarfare.gsc2
 rawfile,maps/mp/gametypes/_teams.gsc2
 rawfile,maps/mp/gametypes/_class.gsc2
@@ -140,6 +141,7 @@ xmodel,btd_ward2
 xmodel,btd_ward3
 xmodel,btd_ammocrate
 xmodel,btd_medcrate
+xmodel,btd_hoverboard
 xmodel,btd_butcher
 xmodel,btd_reaper
 xmodel,btd_warlord

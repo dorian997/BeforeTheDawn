@@ -186,6 +186,19 @@
 		"normalMap" "texture_assets\\btd_weapons\\btd_medcrate_nml.tga"
 		"surfaceType" "metal"
 	}
+	"btd_hoverboard" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\btd_hoverboard.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_hoverboard" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_hoverboard_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_hoverboard_nml.tga"
+		"surfaceType" "metal"
+	}
 	"weapon_btd_drilllauncher" ( "xmodel.gdf" )
 	{
 		"filename" "btd_weapons\\weapon_btd_drilllauncher.xmodel_export"

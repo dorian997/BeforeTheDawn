@@ -59,3 +59,6 @@ Folder je složen kao korijen CoD4 instalacije, pa se cijeli kopira u `Call of D
 ## Ammo i medpack crate
 
 `btd_ammocrate` (Engineer Ammo Drop) i `btd_medcrate` (Medic Medkit, leži 10 s na mjestu upotrebe) iz Meshy modela. Konverzija: `tools/weapons/meshy_crate_to_xmodel.py <btd_ammocrate|btd_medcrate> <Meshy folder> <izlaz>`. Medpack model nema normal mapu pa je normal ravan. U Asset Manageru Convert za oba i njihove `mtl_` materijale, pa rebuild `mod.ff`. Sa `btd_custom_weapons 0` oba su i dalje placeholder sanduk.
+
+## Hoverboard
+`btd_hoverboard` (prestige item, `_hoverboard.gsc`) iz Meshy modela. Konverzija: `tools/weapons/meshy_hoverboard_to_xmodel.py <Meshy folder> <izlaz>` (48 in dugačka, ishodište na sredini gornje plohe, +x naprijed, 1784 trokuta). U Asset Manageru Convert za `btd_hoverboard` i `mtl_btd_hoverboard`, pa rebuild `mod.ff`. Sa `btd_custom_weapons 0` daska je nevidljiva.
