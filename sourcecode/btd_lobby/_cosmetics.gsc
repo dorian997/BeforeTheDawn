@@ -133,6 +133,18 @@ find_item(cat, id)
 // Owned and equipped
 //================================================================================================
 
+// Short category name for messages ("Title: Slayer"), used by the trade menu.
+cat_name(cat)
+{
+	if(cat == "name")
+		return "Name";
+	if(cat == "title")
+		return "Title";
+	if(cat == "trail")
+		return "Trail";
+	return "Skin";
+}
+
 is_owned(item)
 {
 	owned = strTok(self get_str("cos_owned"), ",");

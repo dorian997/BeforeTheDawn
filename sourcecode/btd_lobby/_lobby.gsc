@@ -35,6 +35,7 @@ main()
 	level.btd_next_objective = 0;
 
 	btd_lobby\_lobbies::main();
+	btd_lobby\_trade::setup();	// player to player trading, btd_lobby\_trade.gsc
 
 	thread setup_trader();
 	thread setup_upgrade_bench();
@@ -206,6 +207,7 @@ playerConnected()
 	self thread btd_menus\buy_menu\_shop::saved_loadout_loop();	// weapons bought earlier
 	self thread btd_lobby\_abilities::player_init();	// class ability keys and HUD
 	self thread btd_lobby\_cosmetics::player_init();	// trail and title
+	self thread btd_lobby\_trade::player_init();	// trade requests and cleanup
 
 	if(!self.btd_persist)
 		self iPrintLnBold("^1No valid GUID: you can look around, but upgrades and matches need one.");

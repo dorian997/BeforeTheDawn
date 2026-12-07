@@ -233,7 +233,8 @@ class Supervisor:
         self.zones_dir = os.path.join(self.cfg["data_dir"], "zones")
         self.last_zones = None
         for d in (self.requests_dir, self.assign_dir, self.servers_dir, self.zones_dir,
-                  os.path.join(self.zones_dir, "members")):
+                  os.path.join(self.zones_dir, "members"),
+                  os.path.join(self.cfg["data_dir"], "trades")):	# player trade journal and audit log
             os.makedirs(d, exist_ok=True)
 
         self.zonescale = btd_zonescale.ZoneScaler(self, self.cfg["safezone"], popen=popen, clock=clock)
