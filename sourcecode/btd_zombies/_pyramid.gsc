@@ -48,7 +48,7 @@
 //   btd_pyramid_cyborg_max    most cyborgs alive at once                                       default 8
 //   btd_pyramid_cyborg_health health for one player (absolute)                                 default 2500
 //   btd_pyramid_cyborg_health_per_player  extra health per player beyond the first             default 200
-//   btd_pyramid_cyborg_speed_mult  speed, times a normal zombie (btd_zomspeed)                 default 2.5
+//   btd_pyramid_cyborg_speed_mult  speed, times a normal zombie (btd_zomspeed)                 default 1.8
 //   btd_pyramid_cyborg_dmg_mult    melee damage, times a normal zombie (btd_zomdmg)            default 2
 //   btd_pyramid_abom_step     every this many percent of the boss's health lost an abomination drops   default 30
 //   btd_pyramid_abom_health   health for one player (absolute)                                 default 7000
@@ -96,7 +96,7 @@ init()
 	level.pyramid_cyborg_max = createdvar("btd_pyramid_cyborg_max", 8, 1, 30, "int");
 	level.pyramid_cyborg_health = createdvar("btd_pyramid_cyborg_health", 2500, 10, 1000000, "int");
 	level.pyramid_cyborg_health_pp = createdvar("btd_pyramid_cyborg_health_per_player", 200, 0, 1000000, "int");
-	level.pyramid_cyborg_speed_mult = createdvar("btd_pyramid_cyborg_speed_mult", 2.5, 0.5, 6, "float");
+	level.pyramid_cyborg_speed_mult = createdvar("btd_pyramid_cyborg_speed_mult", 1.8, 0.5, 6, "float");
 	level.pyramid_cyborg_dmg_mult = createdvar("btd_pyramid_cyborg_dmg_mult", 2, 0.5, 20, "float");
 	level.pyramid_abom_step = createdvar("btd_pyramid_abom_step", 30, 5, 100, "int");
 	level.pyramid_abom_health = createdvar("btd_pyramid_abom_health", 7000, 10, 1000000, "int");
@@ -517,7 +517,7 @@ drop_ground(abom)
 	{
 		z.name = "^1A Demonic Cyborg";
 		z.iscyborg = true;
-		z.movespeed = int(level.zomspeed * level.pyramid_cyborg_speed_mult);	// 2.5 times a normal zombie
+		z.movespeed = int(level.zomspeed * level.pyramid_cyborg_speed_mult);	// 1.8 times a normal zombie
 		z.meleedmg = int(level.zomdmg * level.pyramid_cyborg_dmg_mult);		// 2 times a normal zombie, melee only
 	}
 	if(z.movespeed < 1)
