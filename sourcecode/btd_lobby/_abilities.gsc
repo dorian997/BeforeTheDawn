@@ -2060,28 +2060,73 @@ barricade_wall()
 		wall.parts[wall.parts.size] = part;
 	}
 	wall.center = spot;
+	wall.fwd = anglesToForward((0, yaw, 0));
+	wall.right = right;
 	self.btd_barricade = wall;
 	wall thread barricade_think(self);
 	self iPrintLnBold("^2Barricade Wall! ^7500 HP, holds zombies for 45 s");
 	return true;
 }
 
-// Zombies have no collision, so the wall holds them instead: nearby zombies are slowed to a crawl
-// and lose their target while they chew on it (30 damage per second each).
+// Zombies are moved by script (PeZBOT sets self.origin directly), so brush/model collision never stops them
+// and they simply walked through the wall. The wall is therefore enforced here every server frame: a zombie
+// that would end up inside the wall's slab (or on the far side of it) is put back on the side it came from.
+// Zombies near it are also slowed and lose their target, and chewing on it costs the wall HP.
 barricade_think(owner)
 {
 	hp = 500;
 	end = getTime() + 45000;
+	half_w = 100;	// 3 crates of 60 units, plus a little margin for the zombie's own width
+	half_t = 32;	// slab thickness each side of the wall plane; must exceed one zombie step (btd_zomspeed max 10, bosses faster)
+	tick = 0;
 	while(getTime() < end && hp > 0 && !isDefined(self.btd_done))
 	{
-		list = zombies_near(self.center, 130, false);
+		list = zombies_near(self.center, 220, false);
 		for(i = 0; i < list.size; i++)
 		{
-			list[i] slow_by(0.6, 0.25);
-			list[i].btd_blind_until = getTime() + 600;
-			hp -= 7.5;
+			z = list[i];
+			rel = z.origin - self.center;
+			d = vectorDot(rel, self.fwd);
+			l = vectorDot(rel, self.right);
+			if(abs(l) > half_w || abs(d) > 200)
+			{
+				z.btd_wall_side = undefined;	// not in front of the wall: forget which side it was on
+				continue;
+			}
+			if(abs(d) > half_t)
+			{
+				// clearly on one side: remember it
+				if(d > 0)
+					z.btd_wall_side = 1;
+				else
+					z.btd_wall_side = -1;
+			}
+			else if(isDefined(z.btd_wall_side))
+			{
+				// inside the slab: push back out on the remembered side
+				nd = z.btd_wall_side * half_t;
+				z.origin = self.center + self.right * l + self.fwd * nd + (0, 0, z.origin[2] - self.center[2]);
+			}
+			else
+			{
+				// spawned or teleported into the slab: push out on the nearer side
+				if(d >= 0)
+					z.btd_wall_side = 1;
+				else
+					z.btd_wall_side = -1;
+				nd = z.btd_wall_side * half_t;
+				z.origin = self.center + self.right * l + self.fwd * nd + (0, 0, z.origin[2] - self.center[2]);
+			}
+
+			if(tick % 5 == 0 && distance(z.origin, self.center) < 130)
+			{
+				z slow_by(0.6, 0.25);
+				z.btd_blind_until = getTime() + 600;
+				hp -= 7.5;
+			}
 		}
-		wait 0.25;
+		tick++;
+		wait 0.05;
 	}
 	for(i = 0; i < self.parts.size; i++)
 	{
