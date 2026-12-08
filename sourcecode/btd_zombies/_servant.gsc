@@ -1,7 +1,7 @@
 //================================================================================================
 // File Name  : _servant.gsc
-// File Info  : Brain Servants. The Brood Mother releases one every time she has taken btd_servant_step
-//              (15) more damage. A servant is a small flying brain: it races at the nearest player,
+// File Info  : Brain Servants. The Brood Mother releases one every time she has lost btd_servant_pct
+//              percent (2) of her health. A servant is a small flying brain: it races at the nearest player,
 //              and when it reaches the player it bursts and infects them. An infected player takes
 //              a little damage every second, is slowed and gets a blurred screen until the
 //              infection runs out (reaching another servant only restarts the timer, it does not stack).
@@ -13,7 +13,7 @@
 //              no reward. No fire effects.
 //
 // Dvars (btd_settings.cfg):
-//   btd_servant_step     damage the Brood Mother takes per released servant             default 200
+//   btd_servant_pct      percent of her max health the Brood Mother loses per released servant default 2
 //   btd_servant_burst    most servants released by one hit (the rest of the damage is lost) default 4
 //   btd_servant_max      most servants alive at once (0 = no servants)                  default 24
 //   btd_servant_health   servant health for one player (absolute)                       default 500
@@ -31,7 +31,7 @@
 
 init()
 {
-	level.servant_step = createdvar("btd_servant_step", 200, 1, 1000, "int");
+	level.servant_pct = createdvar("btd_servant_pct", 2, 1, 100, "int");
 	level.servant_burst = createdvar("btd_servant_burst", 4, 1, 20, "int");
 	level.servant_max = createdvar("btd_servant_max", 24, 0, 100, "int");
 	level.servant_health = createdvar("btd_servant_health", 500, 1, 1000000, "int");
@@ -56,11 +56,14 @@ boss_hit(boss, taken)
 	if(!isDefined(boss.servant_acc))
 		boss.servant_acc = 0;
 
+	if(!isDefined(boss.maxhealth) || boss.maxhealth < 1)
+		return;
+	step = boss.maxhealth * level.servant_pct / 100.0;	// every 2 % of her health lost
 	boss.servant_acc += taken;
-	count = int(boss.servant_acc / level.servant_step);
+	count = int(boss.servant_acc / step);
 	if(count < 1)
 		return;
-	boss.servant_acc -= count * level.servant_step;
+	boss.servant_acc -= count * step;
 
 	if(count > level.servant_burst)
 		count = level.servant_burst;
@@ -148,6 +151,7 @@ charge()
 	self endon("death");
 	wait 0.1;
 
+	stuck = 0;
 	while(1)
 	{
 		wait 0.1;	// was 0.05: up to 24 servants x trace + entity update 20 times a second hitched the server
@@ -181,6 +185,20 @@ charge()
 			if(up["fraction"] < 1)
 				next = self.origin;
 		}
+		// stuck (geometry, other servants): after about 1 s hop up and toward the player, after 3 s burst where it is
+		if(distanceSquared(next, self.origin) < 4)
+		{
+			stuck++;
+			if(stuck >= 30)
+			{
+				self burst(target);
+				return;
+			}
+			if(stuck >= 10 && stuck % 10 == 0)
+				next = self.origin + (dir[0] * 40, dir[1] * 40, 60);
+		}
+		else
+			stuck = 0;
 		self.origin = next;
 		self.currentsurface = "default";
 	}
@@ -188,9 +206,16 @@ charge()
 
 burst(player)
 {
-	if(level.servant_dmg > 0)
+	if(isDefined(self.bursting))
+		return;
+	self.bursting = true;
+	if(!isDefined(player) || !isDefined(player.sessionstate) || player.sessionstate != "playing")
+		player = undefined;
+
+	if(isDefined(player) && level.servant_dmg > 0)
 		player thread [[level.callbackPlayerDamage]](self, self, level.servant_dmg, 0, "MOD_EXPLOSIVE", "", player.origin, vectorNormalize(player.origin - self.origin), "none", 0);
-	player thread infect();
+	if(isDefined(player))
+		player thread infect();
 	playfx(level.fx_gib, self.origin);
 	self playSound("btd_boss_brood_servant");
 

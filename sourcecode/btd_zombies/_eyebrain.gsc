@@ -158,6 +158,8 @@ think()
 	self endon("death");
 	wait 0.1;
 
+	stuck = 0;
+	self.spawnz = self.origin[2];
 	while(1)
 	{
 		wait 0.1;	// was 0.05, halves traces and entity updates with up to 6 eyes
@@ -167,6 +169,8 @@ think()
 			continue;
 
 		goal = target.origin + (0,0,140);
+		if(goal[2] > self.spawnz + 700)	// never float far above where it came from (roofs, building tops)
+			goal = (goal[0], goal[1], self.spawnz + 700);
 		flat = distance((self.origin[0], self.origin[1], 0), (target.origin[0], target.origin[1], 0));
 		dir = vectorNormalize(goal - self.origin);
 		self.angles = (0, vectorToAngles(dir)[1], 0);
@@ -199,6 +203,20 @@ think()
 			if(up["fraction"] < 1)
 				next = self.origin;
 		}
+		// stuck in geometry: after 1.5 s without moving, put it above the player in the open
+		if(distanceSquared(next, self.origin) < 4 && flat > 400)
+		{
+			stuck++;
+			if(stuck >= 15)
+			{
+				stuck = 0;
+				free = target.origin + (0,0,140);
+				if(bulletTrace(target.origin + (0,0,40), free, false, self)["fraction"] >= 1)
+					next = free;
+			}
+		}
+		else
+			stuck = 0;
 		self.origin = next;
 		self.currentsurface = "default";
 	}
@@ -318,8 +336,10 @@ remove_ray(b)
 }
 
 // red bars (btd_ray, 96 units long) end to end from start to end, or glowing dots when the models are off
-draw_ray(b, start, end, tick)
+draw_ray(b, start, end, tick, maxn)
 {
+	if(!isDefined(maxn))
+		maxn = 16;
 	len = distance(start, end);
 	dir = vectorNormalize(end - start);
 
@@ -337,8 +357,8 @@ draw_ray(b, start, end, tick)
 	}
 
 	n = int(len / 96) + 1;
-	if(n > 16)
-		n = 16;
+	if(n > maxn)
+		n = maxn;
 
 	while(b.segs.size < n)
 	{
