@@ -321,15 +321,6 @@ def generate():
         os.makedirs(os.path.join(ROOT, SOUND_DIR), exist_ok=True)
         r = R(wid + 'fire'); x = FIRE[wid](r); x = room(r, x, .3, .12)
         pcm, sr = finish(x, 'fire'); save(os.path.join(ROOT, SOUND_DIR, wid + '_fire.wav'), pcm, sr)
-        r = R(wid + 'reload'); x = build_reload(wid, r)
-        pcm, sr = finish(x, 'reload'); save(os.path.join(ROOT, SOUND_DIR, wid + '_reload.wav'), pcm, sr)
-        for stage, evs in stages(wid).items():     # the owner hears these, triggered by the donor animation's notetracks
-            r = R(wid + 'reload'); r.g = np.random.default_rng(zlib.crc32((wid + stage).encode()))
-            x = mix(stage_len(evs, r), [(0, e, 1.0) for e in evs])
-            pcm, sr = finish(x, 'reload'); save(os.path.join(ROOT, SOUND_DIR, '%s_reload_%s.wav' % (wid, stage)), pcm, sr)
-        if wid in RECHAMBER:
-            r = R(wid + 'rech'); x = RECHAMBER[wid](r)
-            pcm, sr = finish(x, 'rechamber'); save(os.path.join(ROOT, SOUND_DIR, wid + '_rechamber.wav'), pcm, sr)
     return out
 
 
@@ -362,11 +353,6 @@ def write_aliases():
         n = alias_names(wid)
         rows.append(alias_row(n['fire_plr'], wid + '_fire.wav', .95, .96, 1.04, 200, 2000, 'local'))
         rows.append(alias_row(n['fire_npc'], wid + '_fire.wav', 1, .96, 1.04, 400, 7000, 'weapon'))
-        rows.append(alias_row(n['reload'], wid + '_reload.wav', .8, .98, 1.02, 200, 1500, 'weapon'))
-        if 'rechamber' in n:
-            rows.append(alias_row(n['rechamber'], wid + '_rechamber.wav', .8, .98, 1.02, 200, 1500, 'weapon'))
-        for st in stage_names(wid):
-            rows.append(alias_row(n['reload_' + st], '%s_reload_%s.wav' % (wid, st), .8, .98, 1.02, 200, 1500, 'weapon'))
     rows.append(END)
     p = os.path.join(ROOT, ALIAS_CSV)
     s = open(p, encoding='latin-1', newline='').read()
@@ -386,28 +372,7 @@ def apply_to_weapon(wid, d, order):
         d[k] = v
     put('fireSound', n['fire_npc']); put('fireSoundPlayer', n['fire_plr'])
     put('lastShotSound', ''); put('lastShotSoundPlayer', '')
-    put('reloadSound', n['reload']); put('reloadSoundPlayer', '')       # like stock: the owner's reload comes from the notetracks
-    put('reloadEmptySound', n['reload']); put('reloadEmptySoundPlayer', '')
-    for k in ('reloadStartSound', 'reloadStartSoundPlayer', 'reloadEndSound', 'reloadEndSoundPlayer'):
-        put(k, '')
-    put('rechamberSound', n.get('rechamber', '')); put('rechamberSoundPlayer', '')
-    # the donor animation fires notetracks (clipout, clipin, chamber ...) that play the donor's stock sounds.
-    # Keep the knife/raise/drop ones, point the reload ones at our clips.
-    if 'notetrackSoundMap' in d:
-        keep = []
-        for l in d['notetrackSoundMap'].split('\n'):
-            if not l.strip(): continue
-            key = l.split()[0]; k = key.lower()
-            if k.startswith('melee') or 'raise' in k or 'drop' in k:
-                keep.append(l); continue
-            if any(w in k for w in ('pump', 'rechamber')) and 'rechamber' in n:
-                keep.append('%s %s' % (key, n['rechamber']))
-            elif any(w in k for w in ('clipin', 'loop', 'insert')): st = 'in'
-            elif any(w in k for w in ('clipout', 'lift', 'start')): st = 'out'
-            else: st = 'close'
-            if not (any(w in k for w in ('pump', 'rechamber')) and 'rechamber' in n) and 'reload_' + st in n:
-                keep.append('%s %s' % (key, n['reload_' + st]))
-        d['notetrackSoundMap'] = '\n'.join(keep)
+    # reload, rechamber and notetrack sounds stay the donor's stock ones (only the fire sounds are custom)
     return True
 
 def patch_weapon_files():

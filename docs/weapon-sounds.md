@@ -1,5 +1,7 @@
 # Zvukovi custom oružja
 
+> **Samo pucanj je custom.** Reload, pumpanje (rechamber) i notetrack zvukovi su stock zvukovi donora (M4, Winchester, Colt...). Dijelovi ispod o reloadu više ne vrijede: wavovi i aliasi za reload su uklonjeni.
+
 16 oružja s Meshy modelom (Scrap Cannon, Wrench Pistol, Nail Gun Pro, Tesla Pistol, Gear Rifle, Pneumatic Carbine, Bolt Thrower,
 Capacitor Rifle, Arc Caster, Thunder Cannon, Voltaic Shotgun, Storm Pistol, Overload Revolver, Ion SMG, Chain Lightning Gun, Drill Launcher)
 imaju vlastite zvukove umjesto zvukova oružja donora (M4, Winchester, Colt...).
@@ -17,7 +19,7 @@ metalni zvonovi i klanci (Wrench, Gear, Scrap Cannon), pneumatski "thwack" (Nail
   - `<id>_rechamber.wav`: pumpanje/zatvarač (Scrap Cannon, Voltaic Shotgun, Bolt Thrower).
 - `sourcecode/soundaliases/zombies.csv`: blok između `# BEGIN btd weapon sounds` i `# END btd weapon sounds` (generira se). Taj csv je u `mod.csv` već kao `sound,zombies,,,`, pa **mod.csv ne treba mijenjati**.
 - `sourcecode/weapons/mp/<id>_mp`: polja `fireSound`, `fireSoundPlayer`, `reloadSound`, `reloadEmptySound`, `rechamberSound` i `notetrackSoundMap` pokazuju na nove aliase. Pickup, raise, dry-fire i melee zvukovi ostaju stock.
-- Ne dodaje weapon ni xmodel assete, pa limit od 128 oružja i xmodel limit ostaju isti. Dodaje 90 sound aliasa.
+- Ne dodaje weapon ni xmodel assete, pa limit od 128 oružja i xmodel limit ostaju isti. Dodaje ~118 sound aliasa.
 
 ## Kako generirati ponovno
 

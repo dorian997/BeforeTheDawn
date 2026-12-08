@@ -417,7 +417,7 @@ player_init()
 		self thread on_spawn();
 		self thread announce_keys();
 		self thread flame_watch();
-		self thread flame_tracers();
+		self thread tracer_watch();
 	}
 }
 
@@ -2738,31 +2738,106 @@ flame_watch()
 	}
 }
 
-// Dying (or leaving) with the flamethrower in hand must not leave the tracers off.
-flame_tracers_reset()
+// Back to the stock tracer look (also when dying or leaving with a special weapon in hand).
+tracer_reset()
 {
 	self endon("disconnect");
 	self waittill("death");
-	self setClientDvar("cg_tracerchance", "0.2");
+	self tracer_apply(0.2, 160, 4, 7500);
 }
 
-// Bullets draw tracers on the client; hide them while the flamethrower is in hand.
-flame_tracers()
+tracer_apply(chance, length, width, speed)
+{
+	self setClientDvar("cg_tracerchance", chance);
+	self setClientDvar("cg_tracerlength", length);
+	self setClientDvar("cg_tracerwidth", width);
+	self setClientDvar("cg_tracerspeed", speed);
+}
+
+// CoD4 has one tracer material, so a weapon can only change how often a tracer shows and its length, width and speed.
+// Each weapon gets the look that suits it: heavy rounds are short and slow, energy bolts long and fast, snipers streak.
+// The client draws tracers, so this is set on the player when the weapon in hand changes. Profiles: chance, length, width, speed.
+tracer_profile(w)
+{
+	p = [];
+	switch(w)
+	{
+		case "flamethrower_mp":			p = tracer_p(0, 160, 4, 7500); break;	// no bullets to see
+		case "scrapcannon_mp":
+		case "voltaicshotgun_mp":
+		case "juggernautdoublebarrel_mp":
+		case "breacherautoshotgun_mp":
+		case "winchester1200_mp":
+		case "winchester1200_grip_mp":
+		case "winchester1200_reflex_mp":
+		case "m1014_mp":
+		case "m1014_grip_mp":
+		case "m1014_reflex_mp":			p = tracer_p(0.06, 70, 3, 6000); break;	// pellets, not a streak per pellet
+		case "nailgunpro_mp":
+		case "rivetgun_mp":			p = tracer_p(0.5, 45, 3, 4000); break;	// short slow nails and rivets
+		case "boltthrower_mp":
+		case "crossbowpistol_mp":		p = tracer_p(1, 130, 5, 3000); break;	// every bolt is seen
+		case "pneumaticcarbine_mp":		p = tracer_p(0.35, 90, 3, 5000); break;	// air-driven slugs
+		case "gearrifle_mp":
+		case "wrenchpistol_mp":			p = tracer_p(0.25, 120, 4, 6500); break;	// heavy mechanical rounds
+		case "teslapistol_mp":
+		case "stormpistol_mp":
+		case "overloadrevolver_mp":
+		case "ionsmg_mp":
+		case "chainlightninggun_mp":
+		case "capacitorrifle_mp":
+		case "arccaster_mp":
+		case "arcwelderrifle_mp":		p = tracer_p(0.6, 320, 3, 12000); break;	// energy bolts, long and fast
+		case "stormbreakerrailgun_mp":		p = tracer_p(1, 700, 4, 20000); break;	// rail slug
+		case "longshotamr_mp":
+		case "hawkeyedmr_mp":
+		case "m40a3_mp":
+		case "m40a3_acog_mp":
+		case "remington700_mp":
+		case "remington700_acog_mp":
+		case "barrett_mp":
+		case "barrett_acog_mp":
+		case "aw50_mp":
+		case "aw50_acog_mp":
+		case "dragunov_mp":
+		case "dragunov_acog_mp":
+		case "m21_mp":
+		case "m21_acog_mp":			p = tracer_p(0.8, 450, 3, 16000); break;	// sniper streak
+		case "gatlingminigun_mp":
+		case "saw_mp":
+		case "saw_grip_mp":
+		case "saw_reflex_mp":
+		case "saw_acog_mp":			p = tracer_p(0.25, 220, 4, 9000); break;	// heavy MG, many bullets
+		default:				p = tracer_p(0.2, 160, 4, 7500); break;	// stock
+	}
+	return p;
+}
+
+tracer_p(chance, length, width, speed)
+{
+	p = [];
+	p[0] = chance;
+	p[1] = length;
+	p[2] = width;
+	p[3] = speed;
+	return p;
+}
+
+tracer_watch()
 {
 	self endon("disconnect");
 	self endon("death");
-	self thread flame_tracers_reset();
-	if(!isDefined(level.btd_fx_flame))
-		return;
+	self thread tracer_reset();
 	last = "";
 	while(1)
 	{
 		w = self getCurrentWeapon();
-		if(w == "flamethrower_mp" && last != w)
-			self setClientDvar("cg_tracerchance", "0");
-		else if(w != "flamethrower_mp" && last == "flamethrower_mp")
-			self setClientDvar("cg_tracerchance", "0.2");
-		last = w;
+		if(w != last)
+		{
+			last = w;
+			p = tracer_profile(w);
+			self tracer_apply(p[0], p[1], p[2], p[3]);
+		}
 		wait 0.2;
 	}
 }
