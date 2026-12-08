@@ -150,6 +150,7 @@ add_def()
 	b.walkparts = [];
 	b.flying = true;
 	b.eyeheight = 0;
+	b.snd = "eye";
 	b.enrage = level.pyramid_enrage / 100.0;
 	return b;
 }
@@ -190,7 +191,7 @@ think()
 		{
 			self.enraged = true;
 			iPrintlnBold("^1" + self.def.name + " ^7is enraged!");
-			self playSound(level.boss_snd_roar);
+			self btd_zombies\_boss::boss_snd("enrage");
 			earthquake(1.0, 2.0, self.origin, 2000);
 		}
 		rage = 1.0;
@@ -241,6 +242,7 @@ think()
 		{
 			self.aboms++;
 			iPrintlnBold("^1" + self.def.name + " ^7drops an ^1ABOMINATION^7!");
+			self btd_zombies\_boss::boss_snd("cyborgs");
 			self thread drop_ground(true);
 		}
 
@@ -290,7 +292,7 @@ fire_at(target)
 	if(!isDefined(target) || target.sessionstate != "playing")
 		return;
 	start = self eye_origin();
-	self playSound(level.boss_snd_rocket);
+	self btd_zombies\_boss::boss_snd("rocket");
 	thread btd_zombies\_boss::fire_rocket(self, start, target.origin + (0,0,30), level.pyramid_rocket_speed, level.pyramid_rocket_radius, level.pyramid_rocket_dmg * self.dmgscale);
 }
 
@@ -306,6 +308,7 @@ fire_ray(target)
 
 	self.rayaim = target getEye();
 	self.rayend = false;
+	self btd_zombies\_boss::boss_snd("ray");
 
 	endtime = gettime() + int(level.pyramid_ray_charge * 1000);
 	nextglow = 0;
@@ -389,7 +392,7 @@ count_ships()
 
 launch_ships()
 {
-	self playSound(level.boss_snd_roar);
+	self btd_zombies\_boss::boss_snd("ships");
 	for(i = 0; i < level.pyramid_ship_count; i++)
 	{
 		if(count_ships() >= level.pyramid_ship_max)
@@ -418,7 +421,7 @@ launch_zombies(numplayers)
 	if(count < 1)
 		return;
 
-	self playSound(level.boss_snd_roar);
+	self btd_zombies\_boss::boss_snd("summon");
 	flyers = int(count / 3);
 	for(i = 0; i < count; i++)
 	{
@@ -464,7 +467,7 @@ drop_cyborgs(numplayers)
 		count = room;
 	for(i = 0; i < count; i++)
 	{
-		self playSound(level.boss_snd_roar);
+		self btd_zombies\_boss::boss_snd("cyborgs");
 		self drop_ground(false);
 		wait 1.2;
 	}
@@ -559,6 +562,7 @@ ground_land(land)
 	playfx(level.boss_fx_explosion, land);
 	earthquake(0.4, 0.6, land, 400);
 	thread playsoundatlocation(level.boss_snd_explosion, land, 2);
+	thread playsoundatlocation("btd_boss_eye_land", land, 3);
 	self thread svr\PeZBOT::Connected();
 }
 

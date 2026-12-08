@@ -214,7 +214,7 @@ fire_ray(target)
 	self thread watch_ray(b);
 
 	self.rayaim = target getEye();
-	self playSound(level.boss_snd_roar);
+	self playSound("btd_boss_brood_eyeray");
 
 	// charge
 	endtime = gettime() + int(level.eye_charge * 1000);
