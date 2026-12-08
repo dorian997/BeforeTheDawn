@@ -83,6 +83,7 @@ map installed on the safe zone servers (see [Hosting](#️-hosting-and-tooling))
 
 - **Trade** weapons at the trader. One persistent currency pays for everything: weapons, upgrades and cosmetics.
 - **Trade with other players** (trader menu, Trade): currency, weapons and cosmetics, both sides confirm, nothing is lost if someone leaves. See `docs/trading.md`.
+- **Train** at the bench (**Training**): permanent stat upgrades for run speed, damage, reserve ammo, health regeneration, damage resistance, critical hits and faster reloads (see `docs/stat-upgrades.md`).
 - **Upgrade** at the bench: **Armor** (+10 max health per level) and **Bounty** (+10% currency per kill per level), five levels each, and from level 70 the **Second Primary Slot** (15,000 currency) to carry two main weapons.
 - **Prestige** at the bench once you reach level 100 (see below).
 - **Dress up** in the **Cosmetics** shop and check **Stats and Top** for the leaderboard.

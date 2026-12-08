@@ -23,6 +23,7 @@
 setup()
 {
 	level.btd_ability_autobind = createdvar("btd_ability_autobind", 1, 0, 1, "int");
+	btd_lobby\_training::setup();	// permanent stat upgrades (menu btd_training)
 	btd_lobby\_prestige_items::setup();	// prestige 2-10 items (menu btd_prestige, key 9)
 	btd_lobby\_hoverboard::setup();	// prestige item, opened from the Abilities menu and key 8
 
@@ -402,6 +403,7 @@ player_init()
 	self.btd_medpacks = 0;	// carried medpacks, up to 2
 	self create_hud();
 	self thread btd_lobby\_prestige_items::player_init();
+	self thread btd_lobby\_training::player_init();
 	self thread menu_loop();
 	self thread hud_loop();
 
@@ -700,6 +702,7 @@ update_speed()
 	scale = 1.0;
 	if(self has("lightfeet"))
 		scale = 1.12;
+	scale = scale * self btd_lobby\_training::speed_mult();	// Training: Fleet Foot
 	if(isDefined(self.btd_sprinting))
 		scale = 1.5;
 	if(isDefined(self.btd_fortress))
@@ -2907,6 +2910,8 @@ bonus_damage(zom, iDamage, mod, partName)
 	if(isDefined(self.btd_minigun_until) && self.btd_minigun_until > now)
 		pct += 100;
 
+	pct += self btd_lobby\_training::hit_bonus_pct();	// Training: Firepower, Critical Strike
+
 	slowed = (isDefined(zom.btd_slow_until) && zom.btd_slow_until > now);
 	if(slowed && self has("conductor"))
 		pct += 15;
@@ -2974,6 +2979,7 @@ incoming_damage(iDamage, attacker)
 		pct = pct * 70 / 100;
 	if(isDefined(self.btd_fortress))
 		pct = pct * 30 / 100;
+	pct = pct * self btd_lobby\_training::resist_mult_pct() / 100;	// Training: Toughness
 	if(pct < 100)
 	{
 		iDamage = int(iDamage * pct / 100);

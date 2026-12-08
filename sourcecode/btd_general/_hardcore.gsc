@@ -66,6 +66,7 @@ give_ammo(weapon)
 {
 	self giveMaxAmmo(weapon);
 	self limit_ammo(weapon);
+	self btd_lobby\_training::extra_ammo(weapon);	// Training: Deep Pockets
 }
 
 // Cuts the reserve ammo of a weapon to btd_hc_ammo_pct. Does nothing outside hardcore.
