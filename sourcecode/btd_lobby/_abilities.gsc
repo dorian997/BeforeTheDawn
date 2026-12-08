@@ -1263,6 +1263,7 @@ place_turret(tier)
 	gun.end_time = getTime() + life * 1000;	// the HUD timer
 	gun thread turret_think(self, dmg, t);
 	gun thread turret_lifetime(life);
+	gun thread struct_register(300, 70, "btd_turret_done", "Your turret was destroyed by zombies");
 	self playLocalSound("mouse_click");
 	self iPrintLn("^2" + t.name + " placed ^7for " + life + " s");
 	return true;
@@ -1370,10 +1371,12 @@ place_ward(tier)
 	self.btd_ward = ward;
 	ward.end_time = getTime() + t.life * 1000;	// the HUD timer
 	ward.radius = t.radius;
+	ward.owner = self;
 	if(!isDefined(level.btd_wards))
 		level.btd_wards = [];
 	level.btd_wards[level.btd_wards.size] = ward;
 	ward thread ward_think(self, t);
+	ward thread struct_register(200, 70, "btd_ward_done", "Your ward was destroyed by zombies");
 	self playLocalSound("mouse_click");
 	self iPrintLn("^2" + t.name + " placed ^7for " + t.life + " s, heals " + t.heal + " health per second within " + int(t.radius / 40) + " m");
 	return true;
@@ -2035,6 +2038,27 @@ spotter_fx()
 	}
 }
 
+//---------------------------------------------------------------------------- Zombies vs placed structures
+
+// Turrets, wards and tesla coils can be chewed down: every zombie within `reach` units takes 30 HP per
+// second off the structure. At 0 it gets the same done-notify as when its timer runs out, so each
+// type's own cleanup deletes it (and clears the owner's slot).
+struct_register(hp, reach, done_notify, msg)
+{
+	self endon(done_notify);
+	self.btd_hp = hp;
+	while(isDefined(self) && self.btd_hp > 0)
+	{
+		wait 0.5;
+		near = zombies_near(self.origin, reach, false);
+		self.btd_hp -= near.size * 15;	// 30 per second per zombie
+	}
+	if(isDefined(self.owner))
+		self.owner iPrintLnBold("^1" + msg);
+	playFx(level.btd_fx_shock, self.origin + (0, 0, 20));
+	self notify(done_notify);
+}
+
 //---------------------------------------------------------------------------- Engineer
 
 barricade_wall()
@@ -2060,28 +2084,73 @@ barricade_wall()
 		wall.parts[wall.parts.size] = part;
 	}
 	wall.center = spot;
+	wall.fwd = anglesToForward((0, yaw, 0));
+	wall.right = right;
 	self.btd_barricade = wall;
 	wall thread barricade_think(self);
 	self iPrintLnBold("^2Barricade Wall! ^7500 HP, holds zombies for 45 s");
 	return true;
 }
 
-// Zombies have no collision, so the wall holds them instead: nearby zombies are slowed to a crawl
-// and lose their target while they chew on it (30 damage per second each).
+// Zombies are moved by script (PeZBOT sets self.origin directly), so brush/model collision never stops them
+// and they simply walked through the wall. The wall is therefore enforced here every server frame: a zombie
+// that would end up inside the wall's slab (or on the far side of it) is put back on the side it came from.
+// Zombies near it are also slowed and lose their target, and chewing on it costs the wall HP.
 barricade_think(owner)
 {
 	hp = 500;
 	end = getTime() + 45000;
+	half_w = 100;	// 3 crates of 60 units, plus a little margin for the zombie's own width
+	half_t = 32;	// slab thickness each side of the wall plane; must exceed one zombie step (btd_zomspeed max 10, bosses faster)
+	tick = 0;
 	while(getTime() < end && hp > 0 && !isDefined(self.btd_done))
 	{
-		list = zombies_near(self.center, 130, false);
+		list = zombies_near(self.center, 220, false);
 		for(i = 0; i < list.size; i++)
 		{
-			list[i] slow_by(0.6, 0.25);
-			list[i].btd_blind_until = getTime() + 600;
-			hp -= 7.5;
+			z = list[i];
+			rel = z.origin - self.center;
+			d = vectorDot(rel, self.fwd);
+			l = vectorDot(rel, self.right);
+			if(abs(l) > half_w || abs(d) > 200)
+			{
+				z.btd_wall_side = undefined;	// not in front of the wall: forget which side it was on
+				continue;
+			}
+			if(abs(d) > half_t)
+			{
+				// clearly on one side: remember it
+				if(d > 0)
+					z.btd_wall_side = 1;
+				else
+					z.btd_wall_side = -1;
+			}
+			else if(isDefined(z.btd_wall_side))
+			{
+				// inside the slab: push back out on the remembered side
+				nd = z.btd_wall_side * half_t;
+				z.origin = self.center + self.right * l + self.fwd * nd + (0, 0, z.origin[2] - self.center[2]);
+			}
+			else
+			{
+				// spawned or teleported into the slab: push out on the nearer side
+				if(d >= 0)
+					z.btd_wall_side = 1;
+				else
+					z.btd_wall_side = -1;
+				nd = z.btd_wall_side * half_t;
+				z.origin = self.center + self.right * l + self.fwd * nd + (0, 0, z.origin[2] - self.center[2]);
+			}
+
+			if(tick % 5 == 0 && distance(z.origin, self.center) < 130)
+			{
+				z slow_by(0.6, 0.25);
+				z.btd_blind_until = getTime() + 600;
+				hp -= 7.5;
+			}
 		}
-		wait 0.25;
+		tick++;
+		wait 0.05;
 	}
 	for(i = 0; i < self.parts.size; i++)
 	{
@@ -2105,9 +2174,11 @@ tesla_coil()
 
 	coil = spawn("script_model", spot + (0, 0, 2));
 	coil.angles = (0, self.angles[1], 0);
+	coil.owner = self;
 	coil setModel(level.btd_crate_model);
 	self.btd_tesla = coil;
 	coil thread tesla_think(self);
+	coil thread struct_register(250, 70, "btd_tesla_done", "Your tesla coil was destroyed by zombies");
 	self iPrintLnBold("^5Tesla Coil placed! ^740 damage per second within 8 m for 40 s");
 	return true;
 }
