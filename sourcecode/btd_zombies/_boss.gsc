@@ -55,6 +55,58 @@ init()
 
 	for(i = 0; i < level.boss_defs.size; i++)
 		precacheModel(level.boss_defs[i].model);
+
+	setDvar("btd_spawnboss", "0");
+	thread admin_spawn_watch();
+}
+
+// Admin command: rcon set btd_spawnboss <1-6 or name>  spawns that boss right now, during any wave.
+// Names: butcher reaper warlord brood behemoth eye (any part of the boss name works). The dvar goes back to 0.
+admin_spawn_watch()
+{
+	while(1)
+	{
+		wait 1;
+		value = getDvar("btd_spawnboss");
+		if(value == "" || value == "0")
+			continue;
+		setDvar("btd_spawnboss", "0");
+
+		if(!isDefined(level.status) || level.status != "play")
+		{
+			iPrintLn("btd_spawnboss: only works while a wave is running");
+			continue;
+		}
+
+		index = -1;
+		num = int(value);
+		if(num >= 1 && num <= level.boss_defs.size)
+			index = num - 1;
+		else
+		{
+			value = toLower(value);
+			for(i = 0; i < level.boss_defs.size; i++)
+			{
+				if(isSubStr(toLower(level.boss_defs[i].name), value))
+				{
+					index = i;
+					break;
+				}
+			}
+		}
+		if(index < 0)
+		{
+			iPrintLn("btd_spawnboss: unknown boss, use 1-" + level.boss_defs.size + " or a name (butcher reaper warlord brood behemoth eye)");
+			continue;
+		}
+
+		wave = level.currentwave;
+		if(!isDefined(wave) || wave < 1)
+			wave = 1;
+		def = level.boss_defs[index];
+		iPrintlnBold("^1" + def.name + " ^7has arrived!");
+		spawn_boss(def, wave, 0);
+	}
 }
 
 //================================================================================================
