@@ -192,7 +192,7 @@ burst(player)
 		player thread [[level.callbackPlayerDamage]](self, self, level.servant_dmg, 0, "MOD_EXPLOSIVE", "", player.origin, vectorNormalize(player.origin - self.origin), "none", 0);
 	player thread infect();
 	playfx(level.fx_gib, self.origin);
-	self playSound("zom_attack");
+	self playSound("btd_boss_brood_servant");
 
 	// same way as a zombie that fell under the map: dies without a reward and leaves level.zombies
 	self notify("damage", self.maxhealth, undefined, (0,1,0), self.origin, "MOD_SUICIDE", "", "", "", 1);
