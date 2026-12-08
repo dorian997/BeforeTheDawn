@@ -78,6 +78,37 @@ setup()
 	precacheString(&"READY");
 
 	define_abilities();
+	setup_icons();
+}
+
+// HUD icons of the actives (tools/ability_icons): shown bottom right, in the row of the
+// nightvision icon, instead of the text lines. Matches only (like the models above): every
+// precached shader takes one of the map's shader slots, and abilities do nothing in the safe zone.
+// btd_ability_icons 0 turns them off (text lines as before).
+setup_icons()
+{
+	level.btd_ability_icons = false;
+	createdvar("btd_ability_icons", 1, 0, 1, "int");
+	// Where the first icon sits (screen right/bottom, 640x480 units from the edges) and its size.
+	// Slot 2 goes to the left of slot 1. Read again twice a second: change them in the console.
+	createdvar("btd_ability_icon_x", -190, -640, 0, "int");
+	createdvar("btd_ability_icon_y", -50, -480, 0, "int");
+	createdvar("btd_ability_icon_size", 32, 8, 96, "int");
+	if(btd_lobby\_common::is_lobby() || getDvarInt("btd_ability_icons") == 0)
+		return;
+
+	level.btd_ability_icons = true;
+	// every class's actives; the shader is "btd_ab_" + ability id
+	classes = getArrayKeys(level.btd_abilities);
+	for(c = 0; c < classes.size; c++)
+	{
+		list = level.btd_abilities[classes[c]];
+		for(i = 0; i < list.size; i++)
+		{
+			if(list[i].type == "active")
+				precacheShader("btd_ab_" + list[i].id);
+		}
+	}
 }
 
 //================================================================================================
@@ -702,6 +733,51 @@ create_hud()
 		self.btd_ability_hud_id[slot] = "";
 	}
 
+	// Icons (matches only, see setup_icons): the picture, the seconds left on it, and the key.
+	self.btd_icon_hud = [];
+	self.btd_icon_time = [];
+	self.btd_icon_key = [];
+	self.btd_icon_id = [];
+	self.btd_icon_size = [];
+	if(level.btd_ability_icons)
+	{
+		for(slot = 1; slot <= 2; slot++)
+		{
+			i = newClientHudElem(self);
+			i.horzAlign = "right";
+			i.vertAlign = "bottom";
+			i.alignX = "center";
+			i.alignY = "middle";
+			i.archived = false;
+			i.alpha = 0;
+			self.btd_icon_hud[slot] = i;
+			self.btd_icon_id[slot] = "";
+			self.btd_icon_size[slot] = 0;
+
+			t = newClientHudElem(self);
+			t.horzAlign = "right";
+			t.vertAlign = "bottom";
+			t.alignX = "center";
+			t.alignY = "middle";
+			t.fontscale = 1.6;
+			t.archived = false;
+			t.alpha = 0;
+			t.color = (1, 0.5, 0.5);
+			self.btd_icon_time[slot] = t;
+
+			k = newClientHudElem(self);
+			k.horzAlign = "right";
+			k.vertAlign = "bottom";
+			k.alignX = "right";
+			k.alignY = "bottom";
+			k.fontscale = 1.0;
+			k.archived = false;
+			k.alpha = 0;
+			k setValue(slot + 4);	// key 5 / key 6
+			self.btd_icon_key[slot] = k;
+		}
+	}
+
 	// Medpacks carried (key 7).
 	h = newClientHudElem(self);
 	h.x = 40;
@@ -766,6 +842,56 @@ timer_left(n)
 	return int((ent.end_time - now + 999) / 1000);
 }
 
+icon_off(slot)
+{
+	self.btd_icon_hud[slot].alpha = 0;
+	self.btd_icon_time[slot].alpha = 0;
+	self.btd_icon_key[slot].alpha = 0;
+}
+
+// The icon of the ability on key slot: bright when ready, dark with the seconds on it while it
+// cools down. Position comes from the btd_ability_icon_* dvars (slot 2 is left of slot 1).
+icon_show(slot, a)
+{
+	size = getDvarInt("btd_ability_icon_size");
+	x = getDvarInt("btd_ability_icon_x") - (slot - 1) * (size + 6);
+	y = getDvarInt("btd_ability_icon_y");
+
+	i = self.btd_icon_hud[slot];
+	if(self.btd_icon_id[slot] != a.id || self.btd_icon_size[slot] != size)
+	{
+		self.btd_icon_id[slot] = a.id;
+		self.btd_icon_size[slot] = size;
+		i setShader("btd_ab_" + a.id, size, size);
+	}
+	i.x = x;
+	i.y = y;
+
+	t = self.btd_icon_time[slot];
+	t.x = x;
+	t.y = y;
+
+	k = self.btd_icon_key[slot];
+	k.x = x + size / 2;
+	k.y = y + size / 2;
+	k.alpha = 0.9;
+
+	left = self cd_left(a.id);
+	if(left > 0)
+	{
+		i.color = (0.35, 0.35, 0.35);
+		i.alpha = 0.75;
+		t setValue(left);
+		t.alpha = 1;
+	}
+	else
+	{
+		i.color = (0.55, 1, 0.55);
+		i.alpha = 1;
+		t.alpha = 0;
+	}
+}
+
 hud_loop()
 {
 	self endon("disconnect");
@@ -779,6 +905,15 @@ hud_loop()
 			if(!isDefined(a) || !self has(a.id) || self.sessionstate != "playing" || !isDefined(level.btd_ability_labels["key" + slot]) || emp_on())
 			{
 				h.alpha = 0;
+				if(level.btd_ability_icons)
+					self icon_off(slot);
+				continue;
+			}
+
+			if(level.btd_ability_icons)
+			{
+				h.alpha = 0;	// the icon replaces the text line
+				self icon_show(slot, a);
 				continue;
 			}
 

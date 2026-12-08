@@ -182,6 +182,7 @@ Custom boss models (rigged in Blender, see [`custom_bosses/`](custom_bosses/READ
 Ten classes, each with passives that are always on and actives you trigger with **5** and **6**
 (bound automatically on first spawn, or through the in-game **Abilities menu**, which can bind any unlocked ability to a key).
 Abilities unlock at levels 1, 5, 15, 20, 40 and 60 (turrets and wards at 10, 30 and 70). Every class can be picked from level 1.
+In a match the two active abilities show as icons at the bottom right, in the row of the nightvision icon (dark with the seconds left while cooling down, green when ready). Icons are built from `tools/ability_icons/sheet.png` by `tools/ability_icons/build_ability_icons.py`. Dvars: `btd_ability_icons` (0 = text lines), `btd_ability_icon_x`, `btd_ability_icon_y`, `btd_ability_icon_size` (change in the console to move them).
 
 | Class | Passives | Actives (unlock level) |
 |---|---|---|
