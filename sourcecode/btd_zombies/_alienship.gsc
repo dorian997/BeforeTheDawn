@@ -306,7 +306,7 @@ fire_ray(target)
 		if(gettime() >= nextglow)
 		{
 			nextglow = gettime() + 250;
-			playfx(level.eye_fx_dot, self eye_origin());
+			btd_lobby\_common::fx_pulse(level.eye_fx_dot, self eye_origin());
 		}
 	}
 

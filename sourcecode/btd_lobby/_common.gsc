@@ -49,6 +49,38 @@ init()
 	btd_lobby\_social::init();	// friends and party (after the zone name and lobbies exist)
 }
 
+// A short-lived effect. The glow, blink and afterburner effects are looping effects: playFx starts
+// them and nothing ever stops them (they pile up until FX_ELEM_LIMIT, glare forever and make
+// the client hitch). spawnFx gives a handle, so the effect is deleted again after `life` seconds.
+// At most 150 live at once; beyond that the effect is skipped.
+fx_pulse(fxid, pos, forward, life)
+{
+	if(!isDefined(fxid))
+		return;
+	if(!isDefined(level.btd_fx_live))
+		level.btd_fx_live = 0;
+	if(level.btd_fx_live >= 150)
+		return;
+	if(!isDefined(forward))
+		forward = (0, 0, 1);
+	if(!isDefined(life))
+		life = 0.6;
+	fx = spawnFx(fxid, pos, forward, anglesToUp(vectorToAngles(forward)));
+	if(!isDefined(fx))
+		return;
+	triggerFx(fx);
+	level.btd_fx_live++;
+	level thread fx_expire(fx, life);
+}
+
+fx_expire(fx, life)
+{
+	wait life;
+	if(isDefined(fx))
+		fx delete();
+	level.btd_fx_live--;
+}
+
 is_lobby()
 {
 	return (isDefined(level.btd_role) && level.btd_role == "lobby");

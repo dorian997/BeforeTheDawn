@@ -66,7 +66,7 @@ fire_trail(dir)
 	while(isDefined(self))
 	{
 		for(i = 0; i < 4; i++)
-			playfx(level.btd_fx_flame, self.origin + back * (i * 40), back);
+			btd_lobby\_common::fx_pulse(level.btd_fx_flame, self.origin + back * (i * 40), back);
 		playfx(level.boss_fx_explosion, self.origin + back * 120 + (randomInt(30) - 15, randomInt(30) - 15, 0));
 		wait 0.1;
 	}

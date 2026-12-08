@@ -281,7 +281,7 @@ eye_glow()
 	while(1)
 	{
 		wait 0.4;
-		playfx(level.eye_fx_dot, self eye_origin());
+		btd_lobby\_common::fx_pulse(level.eye_fx_dot, self eye_origin());
 	}
 }
 
@@ -316,7 +316,7 @@ fire_ray(target)
 		if(gettime() >= nextglow)
 		{
 			nextglow = gettime() + 250;
-			playfx(level.eye_fx_dot, self eye_origin());
+			btd_lobby\_common::fx_pulse(level.eye_fx_dot, self eye_origin());
 		}
 	}
 
@@ -716,7 +716,7 @@ abom_ray(target)
 	self endon("death");
 	for(i = 0; i < 6; i++)
 	{
-		playfx(level.eye_fx_dot, self abom_muzzle("tag_ray", -1));
+		btd_lobby\_common::fx_pulse(level.eye_fx_dot, self abom_muzzle("tag_ray", -1));
 		wait 0.1;
 	}
 	if(!isDefined(target) || target.sessionstate != "playing")
@@ -729,7 +729,7 @@ abom_ray(target)
 	dir = vectorNormalize(trace["position"] - start);
 	n = int(distance(start, trace["position"]) / 48);
 	for(i = 0; i <= n; i++)
-		playfx(level.eye_fx_dot, start + dir * (i * 48));
+		btd_lobby\_common::fx_pulse(level.eye_fx_dot, start + dir * (i * 48));
 	self playSound(level.boss_snd_gun);
 	if(trace["fraction"] > 0.97)
 		target thread [[level.callbackPlayerDamage]](self, self, int(level.pyramid_abom_ray_dmg), 0, "MOD_EXPLOSIVE", "", target.origin, dir, "none", 0);

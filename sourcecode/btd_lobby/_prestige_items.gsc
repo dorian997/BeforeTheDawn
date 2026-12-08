@@ -391,7 +391,7 @@ try_second_wind(iDamage)
 		self.health = 1;
 	self.btd_immortal_until = getTime() + 3000;	// same flag as Adrenaline Rush
 	self iPrintLnBold("^2Second Wind: ^7you got back up");
-	playFx(level.btd_fx_shock, self.origin + (0, 0, 30));
+	btd_lobby\_common::fx_pulse(level.btd_fx_shock, self.origin + (0, 0, 30));
 	return true;
 }
 
@@ -462,7 +462,7 @@ drone(seconds)
 		}
 		if(isDefined(best))
 		{
-			playFx(level.btd_fx_shock, best.origin + (0, 0, 40));	// hit marker
+			btd_lobby\_common::fx_pulse(level.btd_fx_shock, best.origin + (0, 0, 40));	// hit marker
 			btd_lobby\_abilities::damage_zombie(best, 25, self, "MOD_BTD_DRONE");
 			next_shot = getTime() + 400;
 		}
@@ -510,7 +510,7 @@ killaura(seconds)
 		list = btd_lobby\_abilities::zombies_near(self.origin, 120, false);
 		for(i = 0; i < list.size; i++)
 			btd_lobby\_abilities::damage_zombie(list[i], 40, self, "MOD_BTD_AURA");
-		playFx(level.btd_fx_shock, self.origin + (0, 0, 20));
+		btd_lobby\_common::fx_pulse(level.btd_fx_shock, self.origin + (0, 0, 20));
 		wait 0.5;
 	}
 }
@@ -572,12 +572,12 @@ orbital_strike(pos)
 	for(n = 0; n < 6; n++)	// warning: rings of fx on the ground, 3 s
 	{
 		for(a = 0; a < 360; a += 45)
-			playFx(level.btd_fx_shock, pos + (cos(a) * 320, sin(a) * 320, 8));
-		playFx(level.btd_fx_shock, pos + (0, 0, 8));
+			btd_lobby\_common::fx_pulse(level.btd_fx_shock, pos + (cos(a) * 320, sin(a) * 320, 8));
+		btd_lobby\_common::fx_pulse(level.btd_fx_shock, pos + (0, 0, 8));
 		wait 0.5;
 	}
 	radius = 320;	// 8 m
-	playFx(level.btd_fx_shock, pos + (0, 0, 20));
+	btd_lobby\_common::fx_pulse(level.btd_fx_shock, pos + (0, 0, 20));
 	list = btd_lobby\_abilities::zombies_near(pos, radius, false);
 	for(i = 0; i < list.size; i++)
 		btd_lobby\_abilities::damage_zombie(list[i], 2000, self, "MOD_BTD_ORBITAL");

@@ -770,7 +770,7 @@ create_hud()
 			k.vertAlign = "bottom";
 			k.alignX = "right";
 			k.alignY = "bottom";
-			k.fontscale = 1.0;
+			k.fontscale = 1.4;
 			k.archived = false;
 			k.alpha = 0;
 			k setValue(slot + 4);	// key 5 / key 6
@@ -1232,7 +1232,7 @@ use_medpack()
 	self.btd_medpacks--;
 	self.health = self.maxhealth;
 	self playLocalSound("weap_pickup");
-	playFx(level.btd_fx_shock, self.origin + (0, 0, 30));
+	btd_lobby\_common::fx_pulse(level.btd_fx_shock, self.origin + (0, 0, 30));
 	self iPrintLn("^2Medpack used ^7(" + self.btd_medpacks + " left)");
 }
 
@@ -1526,7 +1526,7 @@ ward_think(owner, t)
 	while(1)
 	{
 		wait 1;
-		playFx(level.btd_fx_shock, self.origin + (0, 0, 10));
+		btd_lobby\_common::fx_pulse(level.btd_fx_shock, self.origin + (0, 0, 10));
 		list = players_near(self.origin, t.radius);
 		for(i = 0; i < list.size; i++)
 			list[i] heal(t.heal);
@@ -1650,7 +1650,7 @@ lightning()
 	count = 0;
 	for(i = 0; i < list.size && count < 6; i++)
 	{
-		playFx(level.btd_fx_shock, list[i].origin + (0, 0, 40));
+		btd_lobby\_common::fx_pulse(level.btd_fx_shock, list[i].origin + (0, 0, 40));
 		list[i] slow_zombie(3);
 		damage_zombie(list[i], 250, self, "MOD_BTD_SHOCK");
 		count++;
@@ -1704,7 +1704,7 @@ stun_zombie(seconds)
 	self slow_by(seconds, 0.02);
 	self.btd_stun_until = getTime() + int(seconds * 1000);
 	self.btd_blind_until = self.btd_stun_until;
-	playFx(level.btd_fx_shock, self.origin + (0, 0, 60));
+	btd_lobby\_common::fx_pulse(level.btd_fx_shock, self.origin + (0, 0, 60));
 }
 
 //================================================================================================
@@ -1734,20 +1734,20 @@ fx_ring(center, radius, count)
 	for(i = 0; i < count; i++)
 	{
 		a = i * 360 / count;
-		playFx(level.btd_fx_shock, center + (cos(a) * radius, sin(a) * radius, 8));
+		btd_lobby\_common::fx_pulse(level.btd_fx_shock, center + (cos(a) * radius, sin(a) * radius, 8));
 	}
 }
 
 // A line of glows between two points: the lightning.
 fx_line(pa, pb)
 {
-	n = int(distance(pa, pb) / 40);
+	n = int(distance(pa, pb) / 60);
 	if(n < 1)
 		n = 1;
-	if(n > 30)
-		n = 30;
+	if(n > 12)
+		n = 12;
 	for(i = 0; i <= n; i++)
-		playFx(level.btd_fx_shock, pa + (pb - pa) * (i / n));
+		btd_lobby\_common::fx_pulse(level.btd_fx_shock, pa + (pb - pa) * (i / n));
 }
 
 // Ring around the player that follows them for a number of seconds.
@@ -1824,7 +1824,7 @@ suppressing_fire()
 		if(vectorDot(dir, forward) > 0.5)	// 60 degrees to each side
 		{
 			list[i] slow_by(5, 0.5);
-			playFx(level.btd_fx_shock, list[i].origin + (0, 0, 40));
+			btd_lobby\_common::fx_pulse(level.btd_fx_shock, list[i].origin + (0, 0, 40));
 			hit++;
 		}
 	}
@@ -1866,7 +1866,7 @@ revive_pulse()
 	for(i = 0; i < list.size; i++)
 	{
 		list[i] heal(60);
-		playFx(level.btd_fx_shock, list[i].origin + (0, 0, 40));
+		btd_lobby\_common::fx_pulse(level.btd_fx_shock, list[i].origin + (0, 0, 40));
 		if(list[i] != self)
 			list[i] iPrintLn("^2" + self.name + " ^7pulsed you with +60 health");
 	}
@@ -1920,7 +1920,7 @@ smoke_think(center)
 		if(t % 2 == 0)
 		{
 			fx_ring(center, 240, 14);
-			playFx(level.btd_fx_blink, center + (0, 0, 20));
+			btd_lobby\_common::fx_pulse(level.btd_fx_blink, center + (0, 0, 20));
 		}
 		list = zombies_near(center, 240, false);
 		for(i = 0; i < list.size; i++)
@@ -1945,7 +1945,7 @@ grappling_dash()
 		if(ground["fraction"] >= 1)
 			break;
 		self setOrigin(ground["position"]);
-		playFx(level.btd_fx_shock, pos + (0, 0, 20));
+		btd_lobby\_common::fx_pulse(level.btd_fx_shock, pos + (0, 0, 20));
 		moved++;
 		wait 0.03;
 	}
@@ -1994,11 +1994,11 @@ shadow_strike()
 	ground = bulletTrace(behind + (0, 0, 40), behind - (0, 0, 80), false, self);
 	if(ground["fraction"] < 1)
 		behind = ground["position"];
-	playFx(level.btd_fx_shock, self.origin + (0, 0, 30));
+	btd_lobby\_common::fx_pulse(level.btd_fx_shock, self.origin + (0, 0, 30));
 	self setOrigin(behind);
 	face = vectorToAngles(zom.origin - behind);
 	self setPlayerAngles((0, face[1], 0));
-	playFx(level.btd_fx_shock, behind + (0, 0, 30));
+	btd_lobby\_common::fx_pulse(level.btd_fx_shock, behind + (0, 0, 30));
 
 	self.btd_strike_until = getTime() + 4000;
 	damage_zombie(zom, 100, self, "MOD_MELEE");	// x3 with the strike running
@@ -2027,7 +2027,7 @@ poison_zombie(owner)
 		wait 1;
 		if(!isDefined(owner))
 			break;
-		playFx(level.btd_fx_blink, self.origin + (0, 0, 50));
+		btd_lobby\_common::fx_pulse(level.btd_fx_blink, self.origin + (0, 0, 50));
 		damage_zombie(self, 25, owner, "MOD_BTD_POISON");
 	}
 	self.btd_poisoned = undefined;
@@ -2054,7 +2054,7 @@ deathmark_think()
 	while(getTime() < end)
 	{
 		self.btd_last_origin = self.origin;
-		playFx(level.btd_fx_blink, self.origin + (0, 0, 70));
+		btd_lobby\_common::fx_pulse(level.btd_fx_blink, self.origin + (0, 0, 70));
 		wait 0.5;
 	}
 	self notify("btd_mark_gone");
@@ -2136,7 +2136,7 @@ pierce_shot()
 		hits++;
 		if(hits > 1)
 			damage_zombie(ent, 250, self, "MOD_BTD_PIERCE");
-		playFx(level.btd_fx_shock, ent.origin + (0, 0, 50));
+		btd_lobby\_common::fx_pulse(level.btd_fx_shock, ent.origin + (0, 0, 50));
 		ignore = ent;
 		pos = trace["position"] + fwd * 5;
 	}
@@ -2167,7 +2167,7 @@ spotter_fx()
 		for(i = 0; i < list.size; i++)
 		{
 			if(running(list[i].btd_spot_until))
-				playFx(level.btd_fx_blink, list[i].origin + (0, 0, 80));
+				btd_lobby\_common::fx_pulse(level.btd_fx_blink, list[i].origin + (0, 0, 80));
 		}
 		wait 1;
 	}
@@ -2190,7 +2190,7 @@ struct_register(hp, reach, done_notify, msg)
 	}
 	if(isDefined(self.owner))
 		self.owner iPrintLnBold("^1" + msg);
-	playFx(level.btd_fx_shock, self.origin + (0, 0, 20));
+	btd_lobby\_common::fx_pulse(level.btd_fx_shock, self.origin + (0, 0, 20));
 	self notify(done_notify);
 }
 
@@ -2289,7 +2289,7 @@ barricade_think(owner)
 	}
 	for(i = 0; i < self.parts.size; i++)
 	{
-		playFx(level.btd_fx_shock, self.parts[i].origin + (0, 0, 20));
+		btd_lobby\_common::fx_pulse(level.btd_fx_shock, self.parts[i].origin + (0, 0, 20));
 		self.parts[i] delete();
 	}
 	if(isDefined(owner) && isDefined(owner.btd_barricade) && owner.btd_barricade == self)
@@ -2329,7 +2329,7 @@ tesla_think(owner)
 		wait 1;
 		if(emp_on())
 			continue;
-		playFx(level.btd_fx_blink, top);
+		btd_lobby\_common::fx_pulse(level.btd_fx_blink, top);
 		list = zombies_near(top, 320, true);
 		for(i = 0; i < list.size && i < 8; i++)
 		{
@@ -2406,7 +2406,7 @@ mine_think(owner)
 		wait 0.2;
 		n++;
 		if(n % 5 == 0)
-			playFx(level.btd_fx_blink, self.origin + (0, 0, 20));
+			btd_lobby\_common::fx_pulse(level.btd_fx_blink, self.origin + (0, 0, 20));
 		near = zombies_near(self.origin, 120, false);
 		if(near.size)
 		{
@@ -2738,11 +2738,20 @@ flame_watch()
 	}
 }
 
+// Dying (or leaving) with the flamethrower in hand must not leave the tracers off.
+flame_tracers_reset()
+{
+	self endon("disconnect");
+	self waittill("death");
+	self setClientDvar("cg_tracerchance", "0.2");
+}
+
 // Bullets draw tracers on the client; hide them while the flamethrower is in hand.
 flame_tracers()
 {
 	self endon("disconnect");
 	self endon("death");
+	self thread flame_tracers_reset();
 	if(!isDefined(level.btd_fx_flame))
 		return;
 	last = "";
@@ -2762,7 +2771,7 @@ flame_burst()
 {
 	eye = self getEye();
 	fwd = anglesToForward(self getPlayerAngles());
-	playFx(level.btd_fx_flame, eye + fwd * 45 - (0, 0, 8), fwd);
+	btd_lobby\_common::fx_pulse(level.btd_fx_flame, eye + fwd * 45 - (0, 0, 8), fwd);
 
 	list = zombies_near(eye, 300, false);
 	for(i = 0; i < list.size; i++)
@@ -2789,7 +2798,7 @@ burn_zombie(owner)
 		wait 0.5;
 		if(!isDefined(owner))
 			break;
-		playFx(level.btd_fx_flame, self.origin, (0, 0, 1));
+		btd_lobby\_common::fx_pulse(level.btd_fx_flame, self.origin, (0, 0, 1));
 		damage_zombie(self, 12, owner, "MOD_BTD_FIRE");
 	}
 	self.btd_burning = undefined;

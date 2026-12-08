@@ -226,7 +226,7 @@ fire_ray(target)
 		if(gettime() >= nextglow)
 		{
 			nextglow = gettime() + 250;
-			playfx(level.eye_fx_dot, self eye_origin());
+			btd_lobby\_common::fx_pulse(level.eye_fx_dot, self eye_origin());
 		}
 	}
 
@@ -330,8 +330,8 @@ draw_ray(b, start, end, tick)
 		if(n > 24)
 			n = 24;
 		for(i = 0; i <= n; i++)
-			playfx(level.eye_fx_dot, start + dir * (i * 64));
-		playfx(level.eye_fx_dot, end);
+			btd_lobby\_common::fx_pulse(level.eye_fx_dot, start + dir * (i * 64));
+		btd_lobby\_common::fx_pulse(level.eye_fx_dot, end);
 		return;
 	}
 
