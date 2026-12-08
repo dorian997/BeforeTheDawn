@@ -254,7 +254,7 @@ trail_loop()
 		}
 
 		if(distance(self.origin, last) > 30)
-			playFX(level.btd_cos_fx[item.value], self.origin + (0, 0, 4));
+			btd_lobby\_common::fx_pulse(level.btd_cos_fx[item.value], self.origin + (0, 0, 4));
 		last = self.origin;
 	}
 }

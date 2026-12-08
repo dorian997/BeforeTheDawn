@@ -52,7 +52,7 @@ flash(tint)
 	for(i = 0; i < players.size && i < 4; i++)
 	{
 		o = players[randomInt(players.size)].origin;
-		playfx(level.btd_fx_shock, o + (randomInt(400) - 200, randomInt(400) - 200, 40 + randomInt(60)));
+		btd_lobby\_common::fx_pulse(level.btd_fx_shock, o + (randomInt(400) - 200, randomInt(400) - 200, 40 + randomInt(60)));
 	}
 	earthquake(0.2, 0.4, btd_general\_night::map_center(), 5000);
 	wait 0.1;

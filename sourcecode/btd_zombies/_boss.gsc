@@ -1160,7 +1160,7 @@ rocket_trail(dir)
 	self endon("death");
 	while(isDefined(self))
 	{
-		playfx(level.boss_fx_trail, self.origin, dir * -1);
+		btd_lobby\_common::fx_pulse(level.boss_fx_trail, self.origin, dir * -1);
 		wait 0.1;
 	}
 }
