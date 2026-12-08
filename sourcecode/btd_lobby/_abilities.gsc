@@ -1263,6 +1263,7 @@ place_turret(tier)
 	gun.end_time = getTime() + life * 1000;	// the HUD timer
 	gun thread turret_think(self, dmg, t);
 	gun thread turret_lifetime(life);
+	gun thread struct_register(300, 70, "btd_turret_done", "Your turret was destroyed by zombies");
 	self playLocalSound("mouse_click");
 	self iPrintLn("^2" + t.name + " placed ^7for " + life + " s");
 	return true;
@@ -1370,10 +1371,12 @@ place_ward(tier)
 	self.btd_ward = ward;
 	ward.end_time = getTime() + t.life * 1000;	// the HUD timer
 	ward.radius = t.radius;
+	ward.owner = self;
 	if(!isDefined(level.btd_wards))
 		level.btd_wards = [];
 	level.btd_wards[level.btd_wards.size] = ward;
 	ward thread ward_think(self, t);
+	ward thread struct_register(200, 70, "btd_ward_done", "Your ward was destroyed by zombies");
 	self playLocalSound("mouse_click");
 	self iPrintLn("^2" + t.name + " placed ^7for " + t.life + " s, heals " + t.heal + " health per second within " + int(t.radius / 40) + " m");
 	return true;
@@ -2035,6 +2038,27 @@ spotter_fx()
 	}
 }
 
+//---------------------------------------------------------------------------- Zombies vs placed structures
+
+// Turrets, wards and tesla coils can be chewed down: every zombie within `reach` units takes 30 HP per
+// second off the structure. At 0 it gets the same done-notify as when its timer runs out, so each
+// type's own cleanup deletes it (and clears the owner's slot).
+struct_register(hp, reach, done_notify, msg)
+{
+	self endon(done_notify);
+	self.btd_hp = hp;
+	while(isDefined(self) && self.btd_hp > 0)
+	{
+		wait 0.5;
+		near = zombies_near(self.origin, reach, false);
+		self.btd_hp -= near.size * 15;	// 30 per second per zombie
+	}
+	if(isDefined(self.owner))
+		self.owner iPrintLnBold("^1" + msg);
+	playFx(level.btd_fx_shock, self.origin + (0, 0, 20));
+	self notify(done_notify);
+}
+
 //---------------------------------------------------------------------------- Engineer
 
 barricade_wall()
@@ -2150,9 +2174,11 @@ tesla_coil()
 
 	coil = spawn("script_model", spot + (0, 0, 2));
 	coil.angles = (0, self.angles[1], 0);
+	coil.owner = self;
 	coil setModel(level.btd_crate_model);
 	self.btd_tesla = coil;
 	coil thread tesla_think(self);
+	coil thread struct_register(250, 70, "btd_tesla_done", "Your tesla coil was destroyed by zombies");
 	self iPrintLnBold("^5Tesla Coil placed! ^740 damage per second within 8 m for 40 s");
 	return true;
 }
