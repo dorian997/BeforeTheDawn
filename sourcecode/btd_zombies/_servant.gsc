@@ -76,7 +76,7 @@ release(count)
 	{
 		pos = self.origin + (randomInt(81) - 40, randomInt(81) - 40, 100);
 		spawnservant(pos);
-		wait 0.05;
+		wait 0.15;
 	}
 }
 
@@ -150,7 +150,7 @@ charge()
 
 	while(1)
 	{
-		wait 0.05;
+		wait 0.1;	// was 0.05: up to 24 servants x trace + entity update 20 times a second hitched the server
 
 		target = nearest_player(self.origin);
 		if(!isDefined(target))
@@ -168,7 +168,7 @@ charge()
 			return;
 		}
 
-		step = level.servant_speed;
+		step = level.servant_speed * 2;	// twice per move, so the speed stays the same
 		if(step > dist)
 			step = dist;
 		next = self.origin + dir * step;
