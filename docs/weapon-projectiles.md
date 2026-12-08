@@ -1,7 +1,7 @@
 # Projektili i tracer po oružju
 
 ## Zvukovi
-Custom sintetizirani zvukovi (PR s `btd_sounds.py`) su uklonjeni. Svih 16 Meshy oružja opet koristi **stock zvukove donora** (pucanj, reload, pumpanje), kao prije.
+Custom sintetizirani **zvukovi pucnja** ostaju (`tools/weapons/btd_sounds.py`, vidi `weapon-sounds.md`). **Reload i pumpanje** svih 16 Meshy oružja opet su **stock zvukovi donora**.
 
 ## Projektili (oružja s `weaponType projectile`)
 Svaki bacač ima svoj stock model projektila (`PROJECTILE` u `tools/weapons/class_weapons.py`, piše `projectileModel`):

@@ -16,6 +16,8 @@
 #     lines of mod.csv and custom_weapons/raw/english/localizedstrings/btdweapon.str.
 # It is safe to run again; it only touches what it generated (listed between the BEGIN/END markers).
 import os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import btd_sounds
 
 ROOT = os.getcwd()
 TIER = 1
@@ -150,6 +152,7 @@ def main():
             d['gunModel'] = d['worldModel'] = model
             models.append(model)
             w['model'] = model
+        btd_sounds.apply_to_weapon(w['id'], d, order)   # custom fire sounds only, see btd_sounds.py
         write_weapon(wdir + w['id'] + '_mp', d, order)
         w['donor'] = donor
 
