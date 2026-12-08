@@ -295,7 +295,7 @@ Build steps and the model converter are in [`custom_weapons/README.md`](custom_w
 
 ## 🌫️ Atmosphere
 
-- **Night and fog**: configurable day and night fog, with the night swapping in thick, short-range fog.
+- **Night and fog**: configurable day and night fog, with the night swapping in thick, short-range fog. The fog has an ambient blue-grey tint (`btd_fog_ambient*` in `btd_settings.cfg`).
 - **Music and sound**: custom soundtrack and zombie sound aliases.
 - **Ammo drops and the trader** appear in matches with on-screen location markers.
 - **Pickups**, **kill spree and multikill messages**, laser sights, sniper zoom and a configurable field of view.
