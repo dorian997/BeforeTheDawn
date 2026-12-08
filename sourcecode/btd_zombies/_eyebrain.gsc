@@ -160,7 +160,7 @@ think()
 
 	while(1)
 	{
-		wait 0.05;
+		wait 0.1;	// was 0.05, halves traces and entity updates with up to 6 eyes
 
 		target = nearest_player(self.origin);
 		if(!isDefined(target))
@@ -190,11 +190,11 @@ think()
 		else
 			continue;
 
-		next = self.origin + move * level.eye_speed;
+		next = self.origin + move * level.eye_speed * 2;
 		trace = bulletTrace(self.origin, next + move * 40, false, self);
 		if(trace["fraction"] < 1)
 		{
-			next = self.origin + (move[0] * level.eye_speed * 0.3, move[1] * level.eye_speed * 0.3, level.eye_speed);
+			next = self.origin + (move[0] * level.eye_speed * 0.6, move[1] * level.eye_speed * 0.6, level.eye_speed * 2);
 			up = bulletTrace(self.origin, next + (0,0,30), false, self);
 			if(up["fraction"] < 1)
 				next = self.origin;
@@ -244,7 +244,8 @@ fire_ray(target)
 		dir = vectorNormalize(self.rayaim - start);
 		trace = bulletTrace(start, start + dir * level.eye_range, false, self);
 		end = trace["position"];
-		draw_ray(b, start, end, tick);
+		if(tick % 2 == 0 || b.segs.size == 0)	// the 24 bars are entity updates, every 0.1 s is enough
+			draw_ray(b, start, end, tick);
 
 		if(level.eye_dmg > 0 && gettime() >= nextdmg)
 		{
@@ -336,8 +337,8 @@ draw_ray(b, start, end, tick)
 	}
 
 	n = int(len / 96) + 1;
-	if(n > 24)
-		n = 24;
+	if(n > 16)
+		n = 16;
 
 	while(b.segs.size < n)
 	{
