@@ -105,7 +105,7 @@ Dok model nije u `mod.ff` koristi se placeholder `zombie` (konstanta `level.pyra
 ### Demonic cyborg (neprijatelj koji pada iz piramide, nije boss)
 
 Piramida svakih `btd_pyramid_cyborg_interval` (25) s ispušta `btd_pyramid_cyborg_count` demonskih cyborga. Padaju na tlo (udarni efekt),
-pa trče na igrače pješice (PeZBOT) i napadaju **samo izbliza**: brzina 2,5 puta zombija (`btd_pyramid_cyborg_speed_mult`), šteta 2 puta
+pa trče na igrače pješice (PeZBOT) i napadaju **samo izbliza**: brzina 1,8 puta zombija (`btd_pyramid_cyborg_speed_mult`), šteta 2 puta
 zombija (`btd_pyramid_cyborg_dmg_mult`), 600 % zdravlja zombija.
 
 Meshy model (`Meshy_AI_Demonic_cyborg_soldier_...`) je bez kostura (A-pose, 8.147 trokuta), pa je ovdje isti postupak kao za Butchera:

@@ -72,7 +72,9 @@ MonitorPlayerMovement()
 
 			player.lastOrigin = player.origin;
 
-			if(isDefined(player.bIsBot) && player.bIsBot)
+			// BTD: Eye of the Void cyborgs have bIsBot set while they fall, but PeZBOT::Connected
+			// (sets buggyBotCounter) only runs when they land. Skip them until then.
+			if(isDefined(player.bIsBot) && player.bIsBot && isDefined(player.buggyBotCounter) && isDefined(player.fVelSquared))
 			{
 				// BTD boss: standing still while attacking is not being stuck
 				if(isDefined(player.isboss) && (player.bossbusy || (isDefined(player.bestTarget) && Distance(player.bestTarget.origin, player.origin) < player.meleerange * 1.5)))
