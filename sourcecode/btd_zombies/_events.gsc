@@ -165,7 +165,5 @@ set_fog(spec, time)
 // back to the map's normal fog (btd_fog, set by _night.gsc)
 restore_fog(time)
 {
-	old = strTok(getDvar("btd_fog"), " ");
-	if(old.size >= 2)
-		setExpFog(int(old[0]), int(old[1]), 0, 0, 0, time);
+	btd_general\_night::apply_fog(time);
 }

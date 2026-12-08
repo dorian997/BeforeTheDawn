@@ -86,23 +86,69 @@ fog()
 	}
 	
 	level.startfog = getDvar("btd_fog");	
-	fog = getDvar("btd_fog");
-	fog = StrTok(fog, " ");
-	setExpFog(int(fog[0]),int(fog[1]),0,0,0,0);		
-    oldfog = fog;	
+	oldfog = getDvar("btd_fog");
+	oldcolor = fog_color_string();
+	apply_fog(0);
 	
 	while(1)
 	{			
-		fog = getDvar("btd_fog");
-		fog = StrTok(fog, " ");
+		newfog = getDvar("btd_fog");
+		newcolor = fog_color_string();
 				
-		if(fog != oldfog)
+		// re-apply when the distance dvar, the night / day colour or the ambient dvars change
+		if(newfog != oldfog || newcolor != oldcolor)
 		{
-			setExpFog(int(fog[0]),int(fog[1]),0,0,0,0);	
+			apply_fog(1);
+			oldfog = newfog;
+			oldcolor = newcolor;
 		}
 
 		wait 0.5;
 	}
+}
+
+//================================================================================================
+// Ambient fog colour. btd_fog only holds "start end"; the tint comes from btd_fog_ambient_night /
+// btd_fog_ambient_day (r g b, 0-1). 0 = old pure black fog. The safe zone always keeps black fog.
+//================================================================================================
+fog_color_string()
+{
+	if(getDvar("btd_fog_ambient") == "")
+		setDvar("btd_fog_ambient", "1");
+	if(getDvar("btd_fog_ambient_night") == "")
+		setDvar("btd_fog_ambient_night", "0.07 0.09 0.12");
+	if(getDvar("btd_fog_ambient_day") == "")
+		setDvar("btd_fog_ambient_day", "0.45 0.48 0.52");
+
+	if(getDvarInt("btd_fog_ambient") != 1 || btd_lobby\_common::is_lobby())
+		return "0 0 0";
+	if(isDefined(level.isnight) && !level.isnight)
+		return getDvar("btd_fog_ambient_day");
+	return getDvar("btd_fog_ambient_night");
+}
+
+fog_color()
+{
+	c = strTok(fog_color_string(), " ");
+	if(c.size < 3)
+		return (0,0,0);
+	return (clamp01(float(c[0])), clamp01(float(c[1])), clamp01(float(c[2])));
+}
+
+clamp01(v)
+{
+	if(v < 0) return 0;
+	if(v > 1) return 1;
+	return v;
+}
+
+apply_fog(time)
+{
+	fog = strTok(getDvar("btd_fog"), " ");
+	if(fog.size < 2)
+		return;
+	col = fog_color();
+	setExpFog(int(fog[0]), int(fog[1]), col[0], col[1], col[2], time);
 }
 
 //================================================================================================
