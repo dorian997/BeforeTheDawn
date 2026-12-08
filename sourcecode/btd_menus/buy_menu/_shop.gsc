@@ -96,6 +96,8 @@ onMenuResponse()
 			self btd_lobby\_trade::on_response(response);	// opened from the trader, btd_lobby\_trade.gsc
 		else if(menu == game["menu_btd_shop_items"] && isDefined(self.btd_shop_cat) && self.btd_shop_cat == "cosmetic")
 			self btd_lobby\_cosmetics::on_response(response);	// opened from the upgrade bench
+		else if(menu == game["menu_btd_shop_items"] && isDefined(self.btd_shop_cat) && self.btd_shop_cat == "training")
+			self btd_lobby\_training::on_response(response);	// opened from the upgrade bench
 		else if(menu == game["menu_btd_shop_items"] && isDefined(self.btd_shop_cat) && self.btd_shop_cat == "craft")
 			self btd_lobby\_crafting::on_response(response);	// opened from the upgrade bench
 		else if(menu == game["menu_btd_shop_items"])

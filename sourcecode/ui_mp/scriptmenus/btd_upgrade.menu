@@ -81,16 +81,17 @@
 		CHOICE_BUTTON( 2, "^1[^7Upgrade Bounty^1]", scriptMenuResponse "cash"; )
 		CHOICE_BUTTON( 3, "^1[^7Second Primary Slot^1]", scriptMenuResponse "slot2"; )
 		CHOICE_BUTTON_VIS( 4, "^3[^7Hoverboard^3]", scriptMenuResponse "hoverboard";, when( dvarString( "ui_btd_upg3" ) != "" ); )
-		CHOICE_BUTTON( 5, "^1[^7My Weapons^1]", scriptMenuResponse "weapons"; )
-		CHOICE_BUTTON( 6, "^5[^7Class^5]", scriptMenuResponse "class"; )
+		CHOICE_BUTTON( 5, "^1[^7Training (stats)^1]", scriptMenuResponse "training"; )
+		CHOICE_BUTTON( 6, "^1[^7My Weapons^1]", scriptMenuResponse "weapons"; )
+		CHOICE_BUTTON( 7, "^5[^7Class^5]", scriptMenuResponse "class"; )
 
-		CHOICE_BUTTON( 7, "^3[^7Prestige^3]", scriptMenuResponse "prestige"; )
-		CHOICE_BUTTON( 8, "^5[^7Cosmetics^5]", scriptMenuResponse "cosmetics"; )
-		CHOICE_BUTTON( 9, "^5[^7Stats and Top^5]", scriptMenuResponse "stats"; )
+		CHOICE_BUTTON( 8, "^3[^7Prestige^3]", scriptMenuResponse "prestige"; )
+		CHOICE_BUTTON( 9, "^5[^7Cosmetics^5]", scriptMenuResponse "cosmetics"; )
+		CHOICE_BUTTON( 10, "^5[^7Stats and Top^5]", scriptMenuResponse "stats"; )
 
-		CHOICE_BUTTON( 10, "^3[^7Prestige Items^3]", scriptMenuResponse "pitems"; )
-		CHOICE_BUTTON( 11, "^3[^7Crafting^3]", scriptMenuResponse "craft"; )
-		CHOICE_BUTTON( 12, "^3[^7Challenges^3]", scriptMenuResponse "challenges"; )
-		CHOICE_BUTTON( 13, "^1[^7Exit Menu^1]", close self; )
+		CHOICE_BUTTON( 11, "^3[^7Prestige Items^3]", scriptMenuResponse "pitems"; )
+		CHOICE_BUTTON( 12, "^3[^7Crafting^3]", scriptMenuResponse "craft"; )
+		CHOICE_BUTTON( 13, "^3[^7Challenges^3]", scriptMenuResponse "challenges"; )
+		CHOICE_BUTTON( 14, "^1[^7Exit Menu^1]", close self; )
 	}
 }

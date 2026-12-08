@@ -335,6 +335,8 @@ onMenuResponse()
 			self btd_lobby\_cosmetics::open_menu();	// name colors, titles, trails, skins
 		else if(menu == game["menu_btd_upgrade"] && response == "class")
 			self btd_lobby\_classes::open_menu();	// pick a class
+		else if(menu == game["menu_btd_upgrade"] && response == "training")
+			self btd_lobby\_training::open_menu();	// permanent stat upgrades (btd_shop_items)
 		else if(menu == game["menu_btd_upgrade"] && response == "pitems")
 			self btd_lobby\_prestige_items::open_menu();	// prestige 2-10 items
 		else if(menu == game["menu_btd_upgrade"] && response == "craft")
