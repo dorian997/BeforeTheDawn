@@ -62,6 +62,7 @@ call_threads()
 		thread btd_general\_ammo_drops::main();
 	}
 	thread btd_general\_trader::main();
+	thread btd_general\_perflog::main(); // rcon set btd_perflog 10 = print server frame times
 	//thread btd_general\_spotlight::main();
 	thread btd_messages\_msg::main();
 	thread btd_zombies\_showcase::main(); // rcon set btd_showcase 1 = model viewer
