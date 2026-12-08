@@ -1087,9 +1087,12 @@ shockwave(origin, radius, damage)
 	for(r=1;r<=rings;r++)
 	{
 		ringr = radius * r / rings;
-		for(a=0;a<8;a++)
-			playfx(level.boss_fx_explosion, origin + anglesToForward((0, a * 45 + r * 15, 0)) * ringr);
-		thread playsoundatlocation(level.boss_snd_explosion, origin + anglesToForward((0, r * 60, 0)) * ringr, 2);
+		// artilleryExp_dirt_brown is a heavy effect: 48 at once (6 rings x 8) froze the server and the clients for a moment
+		// with nothing in the console. 2 per ring, spread out in time, is 12 and looks about the same.
+		for(a=0;a<2;a++)
+			playfx(level.boss_fx_explosion, origin + anglesToForward((0, a * 180 + r * 40, 0)) * ringr);
+		if(r % 2 == 0)
+			thread playsoundatlocation(level.boss_snd_explosion, origin + anglesToForward((0, r * 60, 0)) * ringr, 2);
 		players = playing_players();
 		for(i=0;i<players.size;i++)
 		{
@@ -1364,7 +1367,7 @@ ability_summon()
 		zom.bIsBot = true;
 		zom thread svr\PeZBOT::Connected();
 		playfx(level.fx_gib, pos + (0,0,10));
-		wait 0.1;
+		wait 0.25;	// spawnzombie + PeZBOT connect is expensive, do not do many in the same few frames
 	}
 
 	wait 0.3;
