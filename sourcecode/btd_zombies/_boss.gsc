@@ -40,6 +40,8 @@ init()
 	level.boss_fx_explosion = loadfx("explosions/artilleryExp_dirt_brown");
 	level.boss_fx_slam = loadfx("explosions/clusterbomb");
 	level.boss_fx_trail = loadfx("smoke/smoke_geotrail_rpg");	// stock rpg smoke, no looping sound (jet_afterburner has one: "too many FX sounds 32")
+	level.boss_fx_launch = loadfx("muzzleflashes/saw_flash_wv");	// stock one-shot muzzle flash, no loop
+	level.boss_rockets_live = 0;
 	level.boss_rocket_model = "projectile_cbu97_clusterbomb";
 	precacheModel(level.boss_rocket_model);
 
@@ -171,6 +173,12 @@ define_bosses()
 		b.eyeheight = 230;
 	}
 	add_ability(b, "gun", 4);
+	add_ability(b, "shoulderrocket", 5);	// one rocket every 5 s at the nearest player, from alternating shoulder launchers
+	b.rocket_range = 3000;
+	b.rocket_radius = 200;
+	b.rocket_dmg = 60;
+	b.rocket_speed = 1100;
+	b.rocket_maxlive = 3;	// rockets in the air at once
 	b.gun_minrange = 250;
 	b.gun_maxrange = 1800;
 	b.gun_shots = 10;
@@ -197,11 +205,11 @@ define_bosses()
 	if(level.boss_custom)
 	{
 		b.meleerange = 130;	// 3 times the size of a player
-		b.speed = 6;
+		b.speed = 6.1;		// was 6
 		b.width = 300;		// room it takes in the model viewer
 		b.eyeheight = 190;
 	}
-	add_ability(b, "rockets", 15);
+	add_ability(b, "rockets", 10);	// a volley every 10 s (was 15)
 	b.rocket_range = 3500;
 	b.rocket_radius = 200;
 	b.rocket_dmg = 70;
@@ -872,6 +880,7 @@ boss_think()
 				case "slam":	used = self ability_slam(); break;
 				case "gun":		used = self ability_gun(); break;
 				case "rockets":	used = self ability_rockets(); break;
+				case "shoulderrocket":	used = self ability_shoulderrocket(); break;
 				case "summon":	used = self ability_summon(); break;
 				case "plasma":	used = self ability_plasma(); break;
 				case "charge":	used = self ability_charge(); break;
@@ -1200,6 +1209,50 @@ ability_rockets()
 	wait 0.5;
 	self set_busy(false);
 	return true;
+}
+
+// Reaper: one rocket at the nearest player it can see, from the left and right shoulder launcher in turn
+ability_shoulderrocket()
+{
+	if(level.boss_rockets_live >= self.def.rocket_maxlive)
+		return false;
+
+	target = undefined;
+	best = 999999999;
+	players = playing_players();
+	for(i=0;i<players.size;i++)
+	{
+		d = distance(players[i].origin, self.origin);
+		if(d > self.def.rocket_range || d >= best)
+			continue;
+		if(!self can_see_player(players[i]))
+			continue;
+		best = d;
+		target = players[i];
+	}
+	if(!isDefined(target))
+		return false;
+
+	if(!isDefined(self.shoulder))
+		self.shoulder = 1;
+	self.shoulder = self.shoulder * -1;
+
+	start = self.origin + (0,0,200) + anglesToRight(self.angles) * (90 * self.shoulder) + anglesToForward(self.angles) * 30;
+	dir = VectorNormalize(target.origin + (0,0,30) - start);
+
+	// launch effect: one-shot flash plus a puff of smoke behind the launcher, no looping fx
+	playfx(level.boss_fx_launch, start, dir);
+	playfx(level.boss_fx_trail, start, dir * -1);
+
+	level.boss_rockets_live++;
+	thread fire_rocket_counted(self, start, target.origin + (0,0,30), self.def.rocket_speed, self.def.rocket_radius, self.def.rocket_dmg * self.dmgscale);
+	return true;
+}
+
+fire_rocket_counted(boss, start, target, speed, radius, damage)
+{
+	fire_rocket(boss, start, target, speed, radius, damage);
+	level.boss_rockets_live--;
 }
 
 fire_rocket(boss, start, target, speed, radius, damage)
