@@ -78,7 +78,7 @@ startsurvival()
 			{	
 				for(i=0;i<num;i++)
 				{
-					wait time; 
+					wait time * level.zomspawn_scale;	// Zombie Surge event makes this 0.5
 					ent = k3\_zombie::spawnzombie();
 					if(!isDefined(ent))
 						continue;

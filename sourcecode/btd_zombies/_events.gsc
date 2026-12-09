@@ -19,6 +19,8 @@
 	level.event_chance[4] = createdvar("btd_event_chance_insane", 75, 0, 100, "int");
 	level.event_active = false;
 	level.emp_active = false;
+	level.zomspawn_scale = 1;	// multiplies the wait between two zombie spawns (Zombie Surge)
+	level.toxic_zones = [];	// Toxic Fog zones, see _ev_toxic.gsc
 	level.events = [];
 	precacheShader("white");
 
@@ -28,6 +30,9 @@
 	register("horde", "Zombie Horde Siren", 10, btd_zombies\_ev_horde::run);
 	register("meteors", "Meteor Shower", 10, btd_zombies\_ev_meteors::run);
 	register("emp", "EMP Storm", 10, btd_zombies\_ev_emp::run);
+	register("blackout", "Blackout", 10, btd_zombies\_ev_blackout::run);
+	register("toxicfog", "Toxic Fog", 10, btd_zombies\_ev_toxic::run);
+	register("surge", "Zombie Surge", 10, btd_zombies\_ev_surge::run);
 
 	btd_zombies\_alienship::init();
 	btd_zombies\_ev_bloodmoon::init();
@@ -35,6 +40,9 @@
 	btd_zombies\_ev_horde::init();
 	btd_zombies\_ev_meteors::init();
 	btd_zombies\_ev_emp::init();
+	btd_zombies\_ev_blackout::init();
+	btd_zombies\_ev_toxic::init();
+	btd_zombies\_ev_surge::init();
 }
 
 register(id, name, weight, func)
@@ -85,6 +93,18 @@ run_event(e, wave)
 {
 	[[e.func]](wave);
 	level.event_active = false;
+}
+
+// "a b c d e" dvar string -> the value for this match difficulty (0 Easy to 4 Insane)
+tier_value(str)
+{
+	f = strTok(str, " ");
+	if(!f.size)
+		return 0;
+	t = tier();
+	if(t >= f.size)
+		t = f.size - 1;
+	return float(f[t]);
 }
 
 // helpers for events

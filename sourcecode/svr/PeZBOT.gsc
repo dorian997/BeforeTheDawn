@@ -1258,6 +1258,9 @@ TargetBestEnemy()
 					weight = player btd_lobby\_abilities::target_weight();
 					if(weight <= 0)
 						continue;
+					// Toxic Fog event: players standing in the poison attract the zombies
+					if(isDefined(level.toxic_on) && level.toxic_on)
+						weight = weight * btd_zombies\_ev_toxic::target_mult(player);
 					tempDist = DistanceSquared(self.origin, player.origin) * weight;
 					if(tempDist < nearestDistance)
 					{

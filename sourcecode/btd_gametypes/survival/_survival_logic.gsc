@@ -191,7 +191,7 @@ startsurvival()
 				// spawn however many zoms are in the wave
 				for(i=0;i<num;i++)
 				{		
-					wait time; 
+					wait time * level.zomspawn_scale;	// Zombie Surge event makes this 0.5
 					isflyer = btd_zombies\_flyer::want_flyer(w + 1);
 					if(isflyer)
 						ent = btd_zombies\_flyer::spawnflyer();
