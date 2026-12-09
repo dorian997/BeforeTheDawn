@@ -218,9 +218,17 @@ level, cooldown and stats.
 
 | Tier | Level | Engineer turret | Medic ward |
 |---|---:|---|---|
-| I | 10 | Sentry Turret: 20 damage, 30 s | Healing Ward: 4 hp/s, 6 m, 2 min |
-| II | 30 | Sentry Turret Mk II: 35 damage, 40 s | Healing Ward Mk II: 8 hp/s, 9 m, 1.5 min |
-| III | 70 | Heavy Sentry (miniguns): 55 damage, 50 s | Healing Beacon: 15 hp/s, 11 m, 1 min |
+| I | 10 | Sentry Turret: 10 damage, 30 s | Healing Ward: 4 hp/s, 6 m, 2 min |
+| II | 30 | Sentry Turret Mk II: 18 damage, 40 s | Healing Ward Mk II: 8 hp/s, 9 m, 1.5 min |
+| III | 70 | Heavy Sentry (miniguns): 28 damage, 50 s | Healing Beacon: 15 hp/s, 11 m, 1 min |
+
+An engineer can have one turret of each type placed at the same time (up to three); placing a type that is already out replaces it.
+The numbers above are the base values (Normal). Turret damage and ward healing scale with the match difficulty:
+
+| Difficulty | Easy | Normal | Hard | Nightmare | Insane |
+|---|---:|---:|---:|---:|---:|
+| Turret damage | 75% | 100% | 150% | 200% | 300% |
+| Ward healing | 75% | 100% | 125% | 175% | 250% |
 
 Turrets and wards are Meshy models; turrets are split into a fixed tripod and a rotating gun. During an **EMP Storm** turrets and tesla coils go offline.
 
@@ -233,15 +241,15 @@ running. The chance depends on the match difficulty, and the event is then picke
 
 | Difficulty | Chance per wave |
 |---|---:|
-| Easy | 5% |
-| Normal | 10% |
-| Hard | 20% |
-| Nightmare | 35% |
-| Insane | 35% |
+| Easy | 15% |
+| Normal | 30% |
+| Hard | 45% |
+| Nightmare | 55% |
+| Insane | 75% |
 
 | Event | What happens |
 |---|---|
-| 🛸 **Alien Mothership** | A mothership arrives high above after 20 s and launches 2 to 3 small ships. They hover around players and fire red rays like the Eye Brain. Shoot them down for the reward; any left after 75 s fly away. |
+| 🛸 **Alien Mothership** | A mothership arrives high above after 20 s and launches **2 small ships per player**. They hover around players and fire red rays like the Eye Brain. Shoot them down for the reward; any left after 75 s fly away. |
 | 🌑 **Blood Moon** | Red fog and a dark red tint for the whole wave. Zombies are faster and tougher (150% health) but every kill pays **double** XP and currency. |
 | 📦 **Supply Drop** | A crate floats down on a parachute at a marked spot. The first player to reach it gets max ammo, a medpack with full health, or a random weapon. It stays 60 s. |
 | 🚨 **Zombie Horde Siren** | A siren sounds, and 30 s later an extra horde (30% of the wave, 5 to 60 zombies) charges from one spawn point. The 250 zombie limit still applies. |

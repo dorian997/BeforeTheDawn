@@ -433,3 +433,23 @@ parse_position(str)
 		pos.angles = (0, int(parts[3]), 0);
 	return pos;
 }
+
+// Match difficulty 0 Easy, 1 Normal, 2 Hard, 3 Nightmare, 4 Insane. The leader only picks the tier
+// (_match_settings.gsc), which sets btd_zombiehealth to 150 / 300 / 500 / 900 / 1500 on the game
+// server, so the tier is read back from that dvar (nearest preset; a server without a preset
+// counts as Normal).
+difficulty_tier()
+{
+	h = getDvarInt("btd_zombiehealth");
+	if(h <= 0 || h == 300)
+		return 1;
+	if(h <= 225)
+		return 0;
+	if(h <= 400)
+		return 1;
+	if(h <= 700)
+		return 2;
+	if(h <= 1200)
+		return 3;
+	return 4;
+}

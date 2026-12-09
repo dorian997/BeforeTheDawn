@@ -38,12 +38,28 @@ setup()
 	// tools/weapons/meshy_sentry_to_xmodel.py (BASE_HEIGHT and "muzzle from the gun origin").
 	// They live in mod.ff like the custom weapons, so a server with btd_custom_weapons 0 (old
 	// mod.ff) uses a SAW on an ammo crate for every tier.
+	// Turret damage and ward healing grow with the match difficulty (Easy, Normal, Hard, Nightmare,
+	// Insane), in percent of the base values below. Turrets follow the boss health preset
+	// (75 / 100 / 150 / 200 / 300) and wards the boss damage preset (75 / 100 / 125 / 175 / 250)
+	// from _match_settings.gsc, so they keep up with the tougher zombies and the harder hits.
+	level.btd_turret_diff_pct = [];
+	level.btd_turret_diff_pct[0] = 75;
+	level.btd_turret_diff_pct[1] = 100;
+	level.btd_turret_diff_pct[2] = 150;
+	level.btd_turret_diff_pct[3] = 200;
+	level.btd_turret_diff_pct[4] = 300;
+	level.btd_ward_diff_pct = [];
+	level.btd_ward_diff_pct[0] = 75;
+	level.btd_ward_diff_pct[1] = 100;
+	level.btd_ward_diff_pct[2] = 125;
+	level.btd_ward_diff_pct[3] = 175;
+	level.btd_ward_diff_pct[4] = 250;
 	level.btd_turret_tiers = [];
 	custom = (getDvar("btd_custom_weapons") != "0");
 	//         unlock  models                   height  muzzle (fwd, up)  damage  life  shot gap  range  name
-	add_turret(10, "btd_sentry",  custom, 16.4, 25.5, 14.3, 20, 30, 0.15, 1200, "Sentry Turret");
-	add_turret(30, "btd_sentry2", custom, 23.0, 15.8, 11.2, 35, 40, 0.12, 1400, "Sentry Turret Mk II");
-	add_turret(70, "btd_sentry3", custom, 22.8, 25.0, 15.2, 55, 50, 0.09, 1600, "Heavy Sentry");
+	add_turret(10, "btd_sentry",  custom, 16.4, 25.5, 14.3, 10, 30, 0.15, 1200, "Sentry Turret");
+	add_turret(30, "btd_sentry2", custom, 23.0, 15.8, 11.2, 18, 40, 0.12, 1400, "Sentry Turret Mk II");
+	add_turret(70, "btd_sentry3", custom, 22.8, 25.0, 15.2, 28, 50, 0.09, 1600, "Heavy Sentry");
 	level.btd_crate_model = "com_bomb_objective";	// placeholder for the barricade, mine and tesla coil
 	level.btd_ammo_model = level.btd_crate_model;	// Engineer ammo drop, Medic medkit: Meshy models in mod.ff
 	level.btd_med_model = level.btd_crate_model;
@@ -133,7 +149,7 @@ define_abilities()
 	// Each ward and turret tier is a spell of its own: own unlock level, own cooldown, own stats
 	// (add_ward / add_turret below, in the same order). Key 6 / key 5 default to the strongest one
 	// the player has unlocked; the Abilities menu can bind any other to a key.
-	add("medic", "ward1", "Healing Ward", "active", 2, 10, 240, "Ward that heals everyone near it: 4 health per second, 6 m, stays 2 min");
+	add("medic", "ward1", "Healing Ward", "active", 2, 10, 240, "Ward that heals everyone near it: 4 health per second, 6 m, stays 2 min (more on harder difficulties)");
 	add("medic", "ward2", "Healing Ward Mk II", "active", 2, 30, 300, "Bigger ward: 8 health per second, 9 m, stays 1.5 min");
 	add("medic", "ward3", "Healing Beacon", "active", 2, 70, 480, "Largest ward: 15 health per second, 11 m, stays 1 min");
 	add("medic", "fieldcare", "Field Care", "passive", 0, 15, 0, "Allies near you heal 2 health per second");
@@ -163,9 +179,9 @@ define_abilities()
 	add("sniper", "spotter", "Spotter Drone", "active", 2, 60, 180, "Marks zombies within 40 m: +20% damage, 12 s");
 
 	add("engineer", "thrifty", "Thrifty", "passive", 0, 1, 0, "Upgrades at the bench cost 20% less");
-	add("engineer", "turret1", "Sentry Turret", "active", 1, 10, 240, "Turret that shoots zombies: 20 damage, 30 s");
-	add("engineer", "turret2", "Sentry Turret Mk II", "active", 1, 30, 300, "Stronger turret: 35 damage, faster, 40 s");
-	add("engineer", "turret3", "Heavy Sentry", "active", 1, 70, 480, "Heavy turret with miniguns: 55 damage, fastest, 50 s");
+	add("engineer", "turret1", "Sentry Turret", "active", 1, 10, 240, "Turret that shoots zombies: 10 damage, 30 s (more on harder difficulties)");
+	add("engineer", "turret2", "Sentry Turret Mk II", "active", 1, 30, 300, "Stronger turret: 18 damage, faster, 40 s");
+	add("engineer", "turret3", "Heavy Sentry", "active", 1, 70, 480, "Heavy turret with miniguns: 28 damage, fastest, 50 s");
 	add("engineer", "ammodrop", "Ammo Drop", "active", 2, 5, 45, "Drops an ammo crate that refills everyone");
 	add("engineer", "overclock", "Overclock", "passive", 0, 15, 0, "Turret deals 50% more damage and lasts 15 s longer");
 	add("engineer", "barricade", "Barricade Wall", "active", 2, 20, 120, "Wall with 500 HP that holds zombies, 45 s");
@@ -826,7 +842,18 @@ timer_left(n)
 	now = getTime();
 	ent = undefined;
 	if(n == 0)
-		ent = self.btd_turret;
+	{
+		// up to three turrets (one per type): show the one that goes first
+		if(isDefined(self.btd_turrets))
+		{
+			for(i = 0; i < 3; i++)
+			{
+				t = self.btd_turrets[i];
+				if(isDefined(t) && isDefined(t.end_time) && t.end_time > now && (!isDefined(ent) || t.end_time < ent.end_time))
+					ent = t;
+			}
+		}
+	}
 	else
 	{
 		ent = self.btd_ward;
@@ -1372,8 +1399,11 @@ place_turret(tier)
 		return false;
 	}
 
-	if(isDefined(self.btd_turret))
-		self.btd_turret notify("btd_turret_done");	// one turret per engineer
+	// one turret of each type at a time (up to 3); placing the same type again replaces it
+	if(!isDefined(self.btd_turrets))
+		self.btd_turrets = [];
+	if(isDefined(self.btd_turrets[tier]))
+		self.btd_turrets[tier] notify("btd_turret_done");
 
 	// The tripod stays where it is put; only the gun on top turns (turret_think).
 	ground = trace["position"];
@@ -1388,10 +1418,13 @@ place_turret(tier)
 	gun setModel(t.gun_model);
 	gun.base = base;
 	gun.owner = self;
-	self.btd_turret = gun;
+	gun.tier = tier;
+	self.btd_turrets[tier] = gun;
 
 	life = t.life;
-	dmg = t.dmg;
+	dmg = int(t.dmg * level.btd_turret_diff_pct[btd_lobby\_common::difficulty_tier()] / 100.0);
+	if(dmg < 1)
+		dmg = 1;
 	if(self has("overclock"))
 	{
 		life += 15;
@@ -1474,9 +1507,9 @@ turret_think(owner, dmg, t)
 turret_cleanup(owner)
 {
 	self waittill("btd_turret_done");
-	if(isDefined(owner) && isDefined(owner.btd_turret) && owner.btd_turret == self)
+	if(isDefined(owner) && isDefined(owner.btd_turrets) && isDefined(owner.btd_turrets[self.tier]) && owner.btd_turrets[self.tier] == self)
 	{
-		owner.btd_turret = undefined;
+		owner.btd_turrets[self.tier] = undefined;
 		owner iPrintLn("Your turret is gone");
 	}
 	if(isDefined(self.base))
@@ -1513,10 +1546,14 @@ place_ward(tier)
 	if(!isDefined(level.btd_wards))
 		level.btd_wards = [];
 	level.btd_wards[level.btd_wards.size] = ward;
+	heal = int(t.heal * level.btd_ward_diff_pct[btd_lobby\_common::difficulty_tier()] / 100.0);
+	if(heal < 1)
+		heal = 1;
+	ward.heal = heal;
 	ward thread ward_think(self, t);
 	ward thread struct_register(200, 70, "btd_ward_done", "Your ward was destroyed by zombies");
 	self playLocalSound("mouse_click");
-	self iPrintLn("^2" + t.name + " placed ^7for " + t.life + " s, heals " + t.heal + " health per second within " + int(t.radius / 40) + " m");
+	self iPrintLn("^2" + t.name + " placed ^7for " + t.life + " s, heals " + heal + " health per second within " + int(t.radius / 40) + " m");
 	return true;
 }
 
@@ -1532,7 +1569,7 @@ ward_think(owner, t)
 		btd_lobby\_common::fx_pulse(level.btd_fx_shock, self.origin + (0, 0, 10));
 		list = players_near(self.origin, t.radius);
 		for(i = 0; i < list.size; i++)
-			list[i] heal(t.heal);
+			list[i] heal(self.heal);
 	}
 }
 
