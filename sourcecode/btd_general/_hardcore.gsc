@@ -64,9 +64,41 @@ friendly_fire()
 // Gives a player a full ammo supply for a weapon, cut down to btd_hc_ammo_pct in hardcore.
 give_ammo(weapon)
 {
-	self giveMaxAmmo(weapon);
+	self fill_reserve(weapon);
 	self limit_ammo(weapon);
 	self btd_lobby\_training::extra_ammo(weapon);	// Training: Deep Pockets
+	// Custom weapons: giveMaxAmmo straight after giveWeapon can leave the reserve at 0 (the HUD
+	// shows a red 0 although the weapon has a full magazine). Check once more a frame later.
+	self thread verify_reserve(weapon);
+}
+
+// giveMaxAmmo, and if the engine left the reserve below the weapon file's maxAmmo, set it ourselves.
+fill_reserve(weapon)
+{
+	self giveMaxAmmo(weapon);
+	max = weaponMaxAmmo(weapon);
+	if(max > 0 && self getWeaponAmmoStock(weapon) < max)
+		self setWeaponAmmoStock(weapon, max);
+}
+
+// A frame after give_ammo: a reserve of 0 on a weapon that has a magazine is a failed refill, so
+// redo it (with the hardcore and Deep Pockets scaling). Does nothing if the weapon is gone or the
+// player has really shot everything in the meantime (clip below full).
+verify_reserve(weapon)
+{
+	self endon("disconnect");
+	self endon("death");
+	wait 0.1;
+	if(!self hasWeapon(weapon) || weaponMaxAmmo(weapon) <= 0)
+		return;
+	if(self getWeaponAmmoStock(weapon) > 0)
+		return;
+	if(self getWeaponAmmoClip(weapon) < weaponClipSize(weapon))
+		return;
+	printLn("btd ammo: reserve of " + weapon + " was 0 after refill for " + self.name + ", fixed");
+	self fill_reserve(weapon);
+	self limit_ammo(weapon);
+	self btd_lobby\_training::extra_ammo(weapon);
 }
 
 // Cuts the reserve ammo of a weapon to btd_hc_ammo_pct. Does nothing outside hardcore.
