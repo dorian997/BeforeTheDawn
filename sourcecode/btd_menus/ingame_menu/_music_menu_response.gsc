@@ -68,6 +68,7 @@ onMenuResponse()
 					self.changetrack = true;
 				break;	
 			}
+			self notify("btd_music_event");
 		}
 	}
 }
