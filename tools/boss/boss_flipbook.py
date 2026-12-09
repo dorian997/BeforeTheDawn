@@ -4,7 +4,7 @@
 # bone: tag_walk_1 .. (both legs in one pose), tag_axe_1 .., tag_saw_1 .., and the script shows one after
 # another with showPart / hidePart (see _boss.gsc). The converter allows 32 surfaces (bones with geometry)
 # per model, so the body + walk + gun + sword poses together must stay below that (checked at the end).
-#   python3 boss_flipbook.py <warlord|behemoth|brood|servant|eyebrain|alien_mothership|alien_scout|pyramid|cyborg|abomination> <Meshy folder with the .png files> <folder with boss_poses.npz> <output folder>
+#   python3 boss_flipbook.py <warlord|behemoth|tesla|brood|servant|eyebrain|alien_mothership|alien_scout|pyramid|cyborg|abomination> <Meshy folder with the .png files> <folder with boss_poses.npz> <output folder>
 # Writes xmodel_export (game units, x forward, y left, z up, feet on z=0), the TGA textures, {NAME}_anim.json
 # (the poses for the web preview).
 import sys, os, glob, json, base64
@@ -48,6 +48,11 @@ BOSSES = {
     'abomination': dict(scale=36.7, lift=0.0, poses='abomination_poses.npz', flash=None,
                         tags={'tag_rocket': (1.43, -0.70, 2.33), 'tag_ray': (-1.51, -0.73, 2.36)},
                         groups=[('tag_walk_', ['legA_{n}', 'legB_{n}'], ['legA', 'legB']), ('tag_rocket_', ['rocket_{n}'], ['gunR']), ('tag_ray_', ['ray_{n}'], ['gunL'])]),
+    # Tesla Colossus (tesla_rig.py): 5.0 model units tall -> 300 CoD units (about 4 players), feet on the floor, faces -y.
+    # tag_walk_1..12 = both legs, tag_melee_1..8 = both fists (double slam), tag_cast_1..6 = both arms rising (field / lightning).
+    # eye = the chest core, tag_flash is put there
+    'tesla': dict(scale=60.0, lift=0.0, poses='tesla_poses.npz', flash=None, eye=(0.0, -1.1, 3.0),
+                  groups=[('tag_walk_', ['legA_{n}', 'legB_{n}'], ['legA', 'legB']), ('tag_melee_', ['meleeL_{n}', 'meleeR_{n}'], ['armL', 'armR']), ('tag_cast_', ['castL_{n}', 'castR_{n}'], ['armL', 'armR'])]),
     'brood': dict(scale=150.0, lift=100.0, poses='brood_poses.npz', flash=None,
                   groups=[('tag_walk_', ['tent_{n}'], ['tent']), ('tag_summon_', ['summon_{n}'], ['tent'])]),
 }

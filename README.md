@@ -58,7 +58,7 @@ match to match.
 |---|---|---|
 | 🧟 | **Endless-feeling hordes** | Wave sizes scale with the number of players. No artificial cap by default: only the engine safety limit of **250 zombies alive at once** applies. |
 | 🦇 | **Flying zombies** | From wave 4, some zombies take to the air, hover to the nearest player, bite up close and spit slow explosive bolts. |
-| 👹 | **Six bosses** | A boss wave every few waves, each with its own attacks and a health bar across the top of the screen. The Brood Mother sheds Eye Brains and Brain Servants as she is hurt. The sixth and final boss, the flying pyramid ship **Eye of the Void**, fires red rays and a rocket every 2 seconds at a random player and launches ships and zombies. |
+| 👹 | **Seven bosses** | A boss wave every few waves, each with its own attacks and a health bar across the top of the screen. The Brood Mother sheds Eye Brains and Brain Servants as she is hurt. The seventh and final boss, the flying pyramid ship **Eye of the Void**, fires red rays and a rocket every 2 seconds at a random player and launches ships and zombies. |
 | 🌠 | **Random events** | Six things that can happen at the start of a wave: Alien Mothership, Blood Moon, Supply Drop, Zombie Horde Siren, Meteor Shower and EMP Storm. The odds grow with the difficulty. |
 | 🎭 | **10 classes, 66 abilities** | Passive and active abilities that unlock level by level, on keys **5** and **6**, plus medpacks on **7**. |
 | 🔫 | **Class weapons** | 42 weapons that belong to one class each. 16 of them already have their own Meshy models (Engineer and Shock), the rest wear a placeholder until their model arrives. |
@@ -165,8 +165,9 @@ Bosses come in order, then start over **one step stronger**, and scale with the 
 | 2 | **Reaper** | Machine gun on one arm, blade on the other. Shoots from range, slashes up close. |
 | 3 | **Warlord** | Shoulder-mounted launcher that fires a rocket at every player at once. |
 | 4 | **Brood Mother** | Floats, keeps her distance and calls in new zombies around her. Every 10% of health she loses releases an **Eye Brain**, and every 15 damage she takes releases a **Brain Servant**. |
-| 5 | **Behemoth** | The big boss. Huge and slow, punches the ground with a shockwave you can jump over, fires plasma bolts, summons zombies and goes into a rage under 30% health. |
-| 6 | **Eye of the Void** | The final boss: a flying pyramid ship with a giant corrupted eye. Circles high above the players, fires red rays from its eye, a rocket at one random player every 2 seconds, and launches alien ships and zombies. Everything is tunable with `btd_pyramid_*` in `btd_settings.cfg`. |
+| 5 | **Tesla Colossus** | Slow mechanical giant. Charges an electric field around itself (a ring shows the edge): leave the circle or get behind a wall. Every few seconds it also calls down a lightning bolt on the player farthest away, marked on the ground first, so keep moving. |
+| 6 | **Behemoth** | The big boss. Huge and slow, punches the ground with a shockwave you can jump over, fires plasma bolts, summons zombies and goes into a rage under 30% health. |
+| 7 | **Eye of the Void** | The final boss: a flying pyramid ship with a giant corrupted eye. Circles high above the players, fires red rays from its eye, a rocket at one random player every 2 seconds, and launches alien ships and zombies. Everything is tunable with `btd_pyramid_*` in `btd_settings.cfg`. |
 
 **Eye Brain.** A floating eye with a fraction of her health (up to 6 alive). It keeps its distance, charges up with a red glow
 and fires a red ray you can see coming and step out of. The ray tracks slower than a running player.
