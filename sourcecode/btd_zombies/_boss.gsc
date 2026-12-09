@@ -39,7 +39,7 @@ init()
 	// Effects and models that the stock game already loads for airstrikes and artillery.
 	level.boss_fx_explosion = loadfx("explosions/artilleryExp_dirt_brown");
 	level.boss_fx_slam = loadfx("explosions/clusterbomb");
-	level.boss_fx_trail = loadfx("fire/jet_afterburner");
+	level.boss_fx_trail = loadfx("smoke/smoke_geotrail_rpg");	// stock rpg smoke, no looping sound (jet_afterburner has one: "too many FX sounds 32")
 	level.boss_rocket_model = "projectile_cbu97_clusterbomb";
 	precacheModel(level.boss_rocket_model);
 
@@ -1254,10 +1254,15 @@ rocket_trail(dir)
 {
 	self endon("exploded");
 	self endon("death");
+	// one-shot playfx: no fx entity per pulse, and a global cap so several rockets at once cannot flood the client
 	while(isDefined(self))
 	{
-		btd_lobby\_common::fx_pulse(level.boss_fx_trail, self.origin, dir * -1);
-		wait 0.1;
+		if(!isDefined(level.boss_trail_stamp) || gettime() - level.boss_trail_stamp >= 100)
+		{
+			level.boss_trail_stamp = gettime();
+			playfx(level.boss_fx_trail, self.origin, dir * -1);
+		}
+		wait 0.2;
 	}
 }
 
