@@ -60,7 +60,7 @@ match to match.
 | 🦇 | **Flying zombies** | From wave 4, some zombies take to the air, hover to the nearest player, bite up close and spit slow explosive bolts. |
 | 🐗 | **Chargers and Spitters** | One in every 15 zombies is a **Charger**: it winds up and charges in a straight line, and is stunned and vulnerable if it misses. One in every 20 is a **Spitter**: fragile, keeps its distance and spits green poison blobs. Tunable with `btd_charger_*` and `btd_spitter_*`. |
 | 👹 | **Seven bosses** | A boss wave every few waves, each with its own attacks and a health bar across the top of the screen. The Brood Mother sheds Eye Brains and Brain Servants as she is hurt. The seventh and final boss, the flying pyramid ship **Eye of the Void**, fires red rays and a rocket every 2 seconds at a random player and launches ships and zombies. |
-| 🌠 | **Random events** | Six things that can happen at the start of a wave: Alien Mothership, Blood Moon, Supply Drop, Zombie Horde Siren, Meteor Shower and EMP Storm. The odds grow with the difficulty. |
+| 🌠 | **Random events** | Nine things that can happen at the start of a wave: Alien Mothership, Blood Moon, Supply Drop, Zombie Horde Siren, Meteor Shower, EMP Storm, Blackout, Toxic Fog and Zombie Surge. The odds grow with the difficulty. |
 | 🎭 | **10 classes, 66 abilities** | Passive and active abilities that unlock level by level, on keys **5** and **6**, plus medpacks on **7**. |
 | 🔫 | **Class weapons** | 42 weapons that belong to one class each. 16 of them already have their own Meshy models (Engineer and Shock), the rest wear a placeholder until their model arrives. |
 | 🏚️ | **Safe zone hub** | A zombie-free lobby with a trader, an upgrade bench, class selection and lobby gates. |
@@ -238,7 +238,7 @@ Turrets and wards are Meshy models; turrets are split into a fixed tripod and a 
 ## 🌠 Random events
 
 At the start of a wave (from wave 2) the game rolls once for an event, at most one per wave and never while another is still
-running. The chance depends on the match difficulty, and the event is then picked by weight (all six default to equal weight).
+running. The chance depends on the match difficulty, and the event is then picked by weight (all nine default to equal weight).
 
 | Difficulty | Chance per wave |
 |---|---:|
@@ -256,6 +256,9 @@ running. The chance depends on the match difficulty, and the event is then picke
 | 🚨 **Zombie Horde Siren** | A siren sounds, and 30 s later an extra horde (30% of the wave, 5 to 60 zombies) charges from one spawn point. The 250 zombie limit still applies. |
 | ☄️ **Meteor Shower** | For 30 s meteors with fire trails fall at players. The landing spot is ringed with lights, so run. They hurt players and zombies alike. |
 | ⚡ **EMP Storm** | The sky turns blue for 30 s. Class abilities, sentry turrets and tesla coils stop working. Weapons and passives are not affected. |
+| 🌑 **Blackout** | The lights go out for the whole wave: the screen is nearly black and only **night vision** shows the way. Zombies are **10% faster**. The black fog gets closer on harder difficulties (1400 / 1200 / 1000 / 850 / 700 units). |
+| ☣️ **Toxic Fog** | Green poison patches (2 / 2 / 3 / 3 / 4 by difficulty) spread near the players for 35 to 60 s. Standing in one tints your screen green and drains 2 / 3 / 4 / 5 / 6 HP per second. Zombies are drawn to players who stand in the poison. |
+| 🧟 **Zombie Surge** | For 25 / 30 / 35 / 40 / 45 s the zombies spawn **twice as fast**, but every zombie that spawns in that time has **half health**. |
 
 `btd_events 0` turns events off. Chances (`btd_event_chance_*`), the first possible wave (`btd_event_minwave`) and each event's
 weight (`btd_event_<name>_weight`, 0 = never) are in `btd_settings.cfg`.
