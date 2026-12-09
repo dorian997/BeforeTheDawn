@@ -144,6 +144,43 @@ assert call("/api/admin/state", cookie=adm)[1]["audit"][-1]["action"]
 assert call("/api/admin/log?name=t", cookie=adm)[1]["text"].splitlines()[-1] == "line 499"
 assert call("/api/admin/log?name=../etc/passwd", cookie=adm)[0] == 404
 
+# live log stream (SSE): backlog, then appended lines, then rotation; unknown names refused
+import http.client
+def sse(name, cookie, want):
+    c = http.client.HTTPConnection("127.0.0.1", con.httpd.server_address[1], timeout=5)
+    c.request("GET", "/api/admin/logstream?name=" + name, headers={"Cookie": cookie})
+    r = c.getresponse()
+    if r.status != 200: return r.status, []
+    out = []
+    while len(out) < want:
+        line = r.fp.readline().decode()
+        if line.startswith("data: "): out.append(json.loads(line[6:]))
+    c.close(); return 200, out
+assert sse("nope", adm, 1)[0] == 404 and sse("..%2Fetc%2Fpasswd", adm, 1)[0] == 404
+assert sse("t", "", 1)[0] == 401
+code, lines = sse("t", adm, 200); assert code == 200 and lines[-1] == "line 499", lines[-1:]
+def append():
+    time.sleep(0.8); open(os.path.join(d, "t.log"), "a").write("fresh one\nfresh two\n")
+threading.Thread(target=append, daemon=True).start()
+code, lines = sse("t", adm, 202); assert lines[-2:] == ["fresh one", "fresh two"], lines[-2:]
+import logging; logging.getLogger("x").error("boom")
+assert sse("supervisor", mod, 1)[1][-1].endswith("boom")
+assert call("/api/admin/state", cookie=adm)[1]["log_files"][0] == "supervisor"
+
+# pause / resume spawning: admin only, remembered on disk, new servers wait, running ones stay
+assert act(mod, action="spawn_pause", kind="game")[0] == 403
+assert act(adm, action="spawn_pause", kind="bogus")[0] == 400
+assert act(adm, action="spawn_pause", kind="all")[0] == 200
+assert sup.spawn_paused == {"game": True, "zone": True} and call("/api/admin/state", cookie=adm)[1]["spawn_paused"]["game"]
+assert json.load(open(os.path.join(d, "spawn_pause.json"))) == {"game": True, "zone": True}
+assert S.Supervisor({"data_dir": d}, popen=lambda cmd, **kw: FakeProc()).spawn_paused == {"game": True, "zone": True}
+os.makedirs(os.path.join(d, "requests"), exist_ok=True)
+S.write_kv(sup.request_path("r1"), {"map": "mp_crash", "slots": "4"})
+sup.tick(); assign = S.read_kv(sup.assign_path("r1")); assert assign["state"] == "waiting" and "paused" in assign["reason"], assign
+assert not sup.servers
+assert act(adm, action="spawn_resume", kind="all")[0] == 200 and not any(sup.spawn_paused.values())
+S.remove_file(sup.request_path("r1")); sup.tick()
+
 # lockout after repeated failures
 for _ in range(3): call("/api/admin/login", {"user": "mod", "password": "bad"})
 assert call("/api/admin/login", {"user": "mod", "password": "m-pass"})[0] == 429

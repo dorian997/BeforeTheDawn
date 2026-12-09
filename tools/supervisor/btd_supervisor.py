@@ -222,6 +222,7 @@ class Supervisor:
         self.clock = clock
         self.servers = {}   # server_id -> GameServer
         self.admin_stop = set()     # server ids the console (another thread) asks us to stop
+        self.spawn_paused = {"game": False, "zone": False}   # set from the console, kept in data_dir/spawn_pause.json
         self.last_running = None
         self.retry_after = {}   # request name -> clock time before which we don't retry
         self.first_seen = {}    # request name -> clock time it was first seen (queue order)
@@ -241,6 +242,7 @@ class Supervisor:
                   os.path.join(self.cfg["data_dir"], "trades")):	# player trade journal and audit log
             os.makedirs(d, exist_ok=True)
 
+        self.load_spawn_pause()
         self.zonescale = btd_zonescale.ZoneScaler(self, self.cfg["safezone"], popen=popen, clock=clock)
 
         self.leaderboard = btd_leaderboard.Leaderboard(self.cfg["data_dir"], self.cfg["leaderboard"], clock=clock)
@@ -515,6 +517,31 @@ class Supervisor:
 
     # ---------------------------------------------------------------- main loop
 
+    def spawn_pause_path(self):
+        return os.path.join(self.cfg["data_dir"], "spawn_pause.json")
+
+    def load_spawn_pause(self):
+        try:
+            with open(self.spawn_pause_path(), encoding="utf-8") as f:
+                data = json.load(f)
+            for kind in self.spawn_paused:
+                self.spawn_paused[kind] = bool(data.get(kind))
+        except (OSError, ValueError, AttributeError):
+            pass
+        if any(self.spawn_paused.values()):
+            self.log.warning("spawning is paused: %s", ", ".join(k for k, v in self.spawn_paused.items() if v))
+
+    def set_spawn_paused(self, kind, paused):
+        """Pauses or resumes starting new game servers ("game") or safe zones ("zone"). Running ones stay.
+        Safe to call from the console thread; the state survives a supervisor restart."""
+        if kind not in self.spawn_paused:
+            raise ValueError(kind)
+        self.spawn_paused[kind] = bool(paused)
+        tmp = self.spawn_pause_path() + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(self.spawn_paused, f)
+        os.replace(tmp, self.spawn_pause_path())
+
     def tick(self):
         now = self.clock()
         requests = self.list_requests()
@@ -538,6 +565,10 @@ class Supervisor:
             if now < self.retry_after.get(name, 0):
                 continue
             request = read_kv(self.request_path(name))
+            if self.spawn_paused["game"]:
+                queue += 1
+                self.write_assign(name, None, "waiting", "spawning of new servers is paused by an admin", queue)
+                continue
             if queue == 0:
                 ok, why = self.resources.check(self.request_slots(request), self.running_sizes(),
                                                self.request_zombies(request))

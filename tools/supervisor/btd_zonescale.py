@@ -302,6 +302,9 @@ class ZoneScaler:
         c = self.cfg
         if p["projected"] >= c["min_free"]:
             return
+        if getattr(self.sup, "spawn_paused", {}).get("zone"):
+            self.note("spawning paused by an admin")
+            return
         if self.last_start is not None and now - self.last_start < c["start_interval"]:
             return
         # Draining zones come back first: the cheapest way to get capacity.

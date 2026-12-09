@@ -126,6 +126,19 @@ radnje (`actions`) i, ako je `summary_minutes` > 0, povremeni broj igrača. Praz
 **Logovi:** `log_files` je popis imena i putanja (npr. `games_mp.log`) koje admin smije pročitati na stranici
 (zadnjih 200 linija). Nema čitanja proizvoljnih datoteka.
 
+**Kartice:** Pregled, Serveri, Igrači, Logovi i Admin. Igrači i Logovi se pojave nakon admin prijave.
+
+**Live logovi (SSE):** kartica Logovi streama novi sadržaj logova uživo (zadnjih 200 linija pa novo). Izvori su `supervisor`
+i imena iz `log_files` (npr. `games_mp`, `qconsole` po serveru: dodaj ih u `log_files`); klijent nikad ne šalje putanju.
+U pregledniku: filter (tekst ili `/regex/`), samo greške/upozorenja, pauza (linije se i dalje skupljaju), prati kraj,
+spremanje u datoteku. Rotacija i skraćivanje loga se prate. Traži admin ili moderator prijavu, najviše 6 istovremenih
+tokova, svako otvaranje ide u audit log. Iza nginxa treba `proxy_buffering off` za `/api/admin/logstream`.
+
+**Pauza stvaranja servera (samo admin):** kartica Serveri ima prekidače za pauzu/nastavak zasebno za game servere i za
+lobby/safe zone (autoscale), ili za sve. Pauza ne gasi ništa što radi: lobiji koji traže game server dobiju stanje
+`waiting` ("paused by an admin"), a autoscale ne pokreće nove safe zone. Stanje je vidljivo u zaglavlju stranice i
+pamti se u `btd_data/spawn_pause.json`, pa vrijedi i nakon restarta supervisora.
+
 Nije uključeno: mute (CoD4 nema hook za chat bez promjene u GSC/CoD4X pluginu) i restart samog supervisora.
 
 Testovi: `python3 tools/supervisor/test_modtools.py`

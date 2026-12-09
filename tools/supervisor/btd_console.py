@@ -753,6 +753,7 @@ class Console:
         point = {"t": int(now), "cpu": host["cpu"],
                  "mem": (host["mem_used"] / host["mem_total"] * 100) if host["mem_total"] else None,
                  "net_in": host["net_in"], "net_out": host["net_out"], "players": players_total}
+        snap["spawn_paused"] = dict(self.sup.spawn_paused)
         snap["admin"] = {"enabled": self.admin is not None}
         if self.admin is not None:
             self.admin.on_snapshot(snap)
@@ -885,6 +886,10 @@ class Console:
                     sess = self.admin_session()
                     if sess:
                         self.reply_json(200, console.admin.state(sess))
+                elif path == "/api/admin/logstream":
+                    sess = self.admin_session()
+                    if sess:
+                        self.log_stream(sess, query)
                 elif path == "/api/admin/log":
                     sess = self.admin_session()
                     if sess:
@@ -896,6 +901,50 @@ class Console:
                             self.reply_json(e.code, {"error": str(e)})
                 else:
                     self.send(404, b"not found", "text/plain")
+
+            def log_stream(self, sess, query):
+                """Server-sent events: one JSON line per log line. Ends when the client leaves or the login expires."""
+                from urllib.parse import parse_qs
+                name = (parse_qs(query).get("name") or [""])[0]
+                admin = console.admin
+                try:
+                    admin.open_stream()
+                except btd_modtools.AdminError as e:
+                    return self.reply_json(e.code, {"error": str(e)})
+                try:
+                    gen = admin.stream_log(name, stop=lambda: admin.session(self.token()) is None)
+                    first = next(gen, None)             # raises AdminError for an unknown log, before any headers
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/event-stream")
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("X-Accel-Buffering", "no")
+                    self.send_header("X-Content-Type-Options", "nosniff")
+                    self.send_header("Connection", "close")
+                    self.end_headers()
+                    self.close_connection = True
+                    admin.audit.add(sess["user"], "log_stream", name, True, self.client_address[0])
+                    item, beat = first, time.time()
+                    while True:
+                        if item is None:
+                            if time.time() - beat < 5:
+                                item = next(gen, False)
+                                if item is False:
+                                    break
+                                continue
+                            beat = time.time()
+                            self.wfile.write(b": keep-alive\n\n")
+                        else:
+                            self.wfile.write(b"data: " + json.dumps(item).encode("utf-8") + b"\n\n")
+                        self.wfile.flush()
+                        item = next(gen, False)
+                        if item is False:
+                            break
+                except btd_modtools.AdminError as e:
+                    self.reply_json(e.code, {"error": str(e)})
+                except OSError:                         # the browser closed the stream
+                    pass
+                finally:
+                    admin.close_stream()
 
             def do_POST(self):
                 if not console.check_auth(self.headers.get("Authorization")):
@@ -1045,11 +1094,32 @@ button:disabled{opacity:.4;cursor:default}
 .alert{padding:6px 10px;border-left:3px solid var(--critical);background:var(--surface-2);margin-bottom:6px;border-radius:4px}
 .alert.ok{border-color:var(--good)}
 .adm-msg{min-height:1.4em}
+header{position:sticky;top:0;z-index:5;background:var(--surface-0);flex-wrap:wrap}
+nav{display:flex;gap:4px}
+nav button{border-color:transparent;background:transparent;color:var(--text-secondary)}
+nav button.on{background:var(--surface-2);color:var(--text-primary);border-color:var(--line)}
+.tab{display:none;gap:16px}.tab.on{display:grid}
+.pill{padding:2px 10px;border-radius:999px;font-size:12px;border:1px solid var(--line)}
+.pill.warn{border-color:var(--warning);color:var(--warning)}.pill.ok{color:var(--good);border-color:var(--good)}
+.need-admin{color:var(--text-secondary)}
+.logbox{height:60vh;max-height:none}
+.logbox .l{display:block}.logbox .e{color:var(--critical)}.logbox .w{color:var(--warning)}
+.logbox mark{background:#fbb31555;color:inherit}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px}
+.bar{height:6px;background:var(--surface-2);border-radius:3px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--series-1)}
 </style>
 </head>
 <body>
-<header><h1>Before The Dawn: konzola servera</h1><span class="meta" id="meta">učitavam...</span><span style="flex:1"></span><button id="adm-toggle" style="display:none">Admin</button></header>
+<header><h1>Before The Dawn: konzola servera</h1>
+  <nav id="nav"><button data-tab="t-over" class="on">Pregled</button><button data-tab="t-serv">Serveri</button>
+    <button data-tab="t-play" class="adm-only" style="display:none">Igrači</button>
+    <button data-tab="t-logs" class="adm-only" style="display:none">Logovi</button>
+    <button data-tab="t-admin" id="adm-toggle" style="display:none">Admin</button></nav>
+  <span class="pill" id="spawn-pill" style="display:none"></span>
+  <span class="meta" id="meta">učitavam...</span></header>
 <main>
+<div class="tab on" id="t-over">
   <section class="tiles" id="tiles"></section>
   <section class="charts">
     <div class="card"><h2>CPU računala <span class="now" id="now-cpu"></span></h2><svg class="spark" id="ch-cpu"></svg></div>
@@ -1060,7 +1130,41 @@ button:disabled{opacity:.4;cursor:default}
     <div class="card"><h2>Igrači ukupno <span class="now" id="now-players"></span></h2><svg class="spark" id="ch-players"></svg></div>
   </section>
   <section class="card" id="alerts-card" style="display:none"><h2>Upozorenja</h2><div id="alerts"></div></section>
-  <section class="card" id="admin" style="display:none">
+  <section class="card"><h2>Trošak po zombiju i igraču (procjena)</h2><div id="cost"></div></section>
+  <section class="card"><h2>Supervisor</h2><div id="sup"></div></section>
+  <section class="card"><h2>Log supervisora</h2><pre class="log" id="log"></pre></section>
+</div>
+<div class="tab" id="t-serv">
+  <section class="card"><h2>Stvaranje novih servera <span class="now" id="spawn-state"></span></h2>
+    <div class="players">Pauza ne gasi postojeće servere: samo sprječava supervisor da pokrene nove game servere (lobiji čekaju) odnosno nove safe zone (autoscale). Stanje se pamti nakon restarta supervisora.</div>
+    <div class="row" id="spawn-ctl" style="margin-top:8px"><span class="need-admin">Za upravljanje se prijavi kao admin (kartica Admin).</span></div></section>
+  <section class="card"><h2>Safe zone (lobby serveri)</h2><div id="zones"></div></section>
+  <section class="card"><h2>Game serveri</h2><div id="games"></div></section>
+  <section class="card"><h2>Lobiji (čekaju server ili početak meča)</h2><div id="lobbies"></div></section>
+  <section class="card adm-only" style="display:none"><h2>Upravljanje serverima</h2><div id="adm-servers"></div></section>
+</div>
+<div class="tab" id="t-play">
+  <section class="card"><h2>Igrači</h2>
+    <div class="row">
+      <input id="adm-reason" placeholder="razlog (kick / ban)" size="30" maxlength="80">
+      <label class="muted">ban minuta <input id="adm-minutes" type="number" min="0" value="60" style="width:80px"></label>
+      <input id="pl-filter" placeholder="traži ime / GUID / IP" size="24">
+      <span class="muted" id="adm-hint"></span></div>
+    <div id="adm-players"></div></section>
+  <section class="card"><h2>Banovi</h2><div id="adm-bans"></div></section>
+</div>
+<div class="tab" id="t-logs">
+  <section class="card"><h2>Live log <span class="now" id="lg-state"></span></h2>
+    <div class="row"><select id="lg-src"></select>
+      <input id="lg-filter" placeholder="filter (tekst ili /regex/)" size="30">
+      <button id="lg-pause">Pauza</button><button id="lg-clear">Očisti</button>
+      <label class="muted"><input type="checkbox" id="lg-follow" checked> prati kraj</label>
+      <label class="muted"><input type="checkbox" id="lg-errs"> samo greške/upozorenja</label>
+      <button id="lg-dl">Spremi</button></div>
+    <pre class="log logbox" id="lg-box"></pre></section>
+</div>
+<div class="tab" id="t-admin">
+  <section class="card" id="admin">
     <h2>Admin i moderacija</h2>
     <form id="adm-login" class="row" autocomplete="off">
       <input id="adm-user" placeholder="korisnik" autocomplete="username">
@@ -1070,26 +1174,10 @@ button:disabled{opacity:.4;cursor:default}
     <div class="adm-msg" id="adm-msg"></div>
     <div id="adm-panel" style="display:none">
       <div class="row"><span id="adm-who" class="muted"></span><button id="adm-logout">Odjava</button></div>
-      <div class="row">
-        <input id="adm-reason" placeholder="razlog (kick / ban)" size="30" maxlength="80">
-        <label class="muted">ban minuta <input id="adm-minutes" type="number" min="0" value="60" style="width:80px"></label>
-        <span class="muted" id="adm-hint"></span>
-      </div>
-      <h2>Serveri</h2><div id="adm-servers"></div>
-      <h2 style="margin-top:12px">Igrači</h2><div id="adm-players"></div>
-      <h2 style="margin-top:12px">Banovi</h2><div id="adm-bans"></div>
       <h2 style="margin-top:12px">Audit log</h2><div id="adm-audit"></div>
-      <h2 style="margin-top:12px">Logovi</h2>
-      <div class="row"><select id="adm-logsel"></select><button id="adm-logload">Učitaj</button></div>
-      <pre class="log" id="adm-logtext"></pre>
     </div>
   </section>
-  <section class="card"><h2>Safe zone</h2><div id="zones"></div></section>
-  <section class="card"><h2>Game serveri</h2><div id="games"></div></section>
-  <section class="card"><h2>Trošak po zombiju i igraču (procjena)</h2><div id="cost"></div></section>
-  <section class="card"><h2>Lobiji (čekaju server ili početak meča)</h2><div id="lobbies"></div></section>
-  <section class="card"><h2>Supervisor</h2><div id="sup"></div></section>
-  <section class="card"><h2>Log supervisora</h2><pre class="log" id="log"></pre></section>
+</div>
 </main>
 <div class="tip" id="tip"></div>
 <script>
@@ -1205,6 +1293,7 @@ function render(d){
     [["PID"],["Uptime",1],["CPU",1],["RAM",1],["Portovi"],["Javni IP"],["Gasi prazan server nakon",1],["btd_data"]],
     [[sp.pid, or(dur(sp.uptime)), sc, sr, esc(sp.ports), esc(sp.public_ip), sp.idle_timeout+" s", '<span class="muted">'+esc(sp.data_dir)+'</span>']], "");
 
+  spawnRender(d.spawn_paused||{});
   const logEl=$("log"), atBottom = logEl.scrollTop+logEl.clientHeight >= logEl.scrollHeight-4;
   logEl.textContent = (d.log||[]).join("\n");
   if(atBottom) logEl.scrollTop = logEl.scrollHeight;
@@ -1222,6 +1311,66 @@ async function tick(){
 
 // ---- admin and moderation (only when the supervisor has console.admin enabled)
 let adminOn = false, adminOpen = false, me = null;
+function admOnly(on){ document.querySelectorAll(".adm-only").forEach(e=>e.style.display = on ? "" : "none"); if(!on){ lgStop(); const a=document.querySelector("#nav .on"); if(a&&a.classList.contains("adm-only")) showTab("t-admin"); } }
+function showTab(id){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on", t.id===id));
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on", b.dataset.tab===id));
+  adminOpen = ["t-play","t-logs","t-admin","t-serv"].includes(id) && adminOn;
+  if(adminOpen) admRefresh();
+  if(id==="t-logs") lgStart(); else lgStop();
+  history.replaceState(null,"","#"+id);
+}
+// ---- spawn pause
+function spawnRender(sp){
+  const any = sp.game||sp.zone, pill=$("spawn-pill");
+  pill.style.display=""; pill.className="pill "+(any?"warn":"ok");
+  pill.textContent = any ? "stvaranje servera: PAUZIRANO ("+[sp.game?"game":"",sp.zone?"lobby/zone":""].filter(Boolean).join(", ")+")" : "stvaranje servera: aktivno";
+  $("spawn-state").innerHTML = '<span class="status '+(any?"warning":"good")+'">'+(any?"pauzirano":"aktivno")+'</span>';
+}
+function spawnCtl(st){
+  if(st.role!=="admin"){ $("spawn-ctl").innerHTML='<span class="need-admin">Samo admin može pauzirati stvaranje servera.</span>'; return; }
+  const sp=st.spawn_paused||{};
+  $("spawn-ctl").innerHTML = [["game","Game serveri"],["zone","Lobby / safe zone"]].map(([k,n])=>
+    btn((sp[k]?"Nastavi: ":"Pauziraj: ")+n,{action:sp[k]?"spawn_resume":"spawn_pause",kind:k},sp[k]?"":"danger")).join("") +
+    btn(sp.game&&sp.zone?"Nastavi sve":"Pauziraj sve",{action:sp.game&&sp.zone?"spawn_resume":"spawn_pause",kind:"all"},"");
+}
+// ---- live log (server-sent events)
+const lg = {es:null, src:"", lines:[], paused:false, pending:0};
+const LG_MAX = 5000;
+function lgState(t){ $("lg-state").textContent = t ?? (lg.es ? (lg.paused ? "pauzirano ("+lg.pending+" novih)" : "uživo · "+lg.lines.length+" linija") : "isključeno"); }
+function lgMatcher(){
+  const f=$("lg-filter").value, errs=$("lg-errs").checked; let re=null;
+  if(f.length>2 && f[0]==="/" && f.endsWith("/")){ try{ re=new RegExp(f.slice(1,-1),"i"); }catch(e){} }
+  const low=f.toLowerCase();
+  return l => (!errs || /\b(ERROR|WARN(ING)?|CRITICAL|Exception|Traceback)\b/i.test(l)) && (!f || (re ? re.test(l) : l.toLowerCase().includes(low)));
+}
+function lgLine(l, m){
+  const cls = /\b(ERROR|CRITICAL|Exception|Traceback)\b/.test(l) ? "e" : /\bWARN(ING)?\b/.test(l) ? "w" : "";
+  return '<span class="l '+cls+'">'+esc(l)+'</span>';
+}
+function lgRedraw(){
+  const box=$("lg-box"), m=lgMatcher();
+  box.innerHTML = lg.lines.filter(m).slice(-1500).map(lgLine).join("");
+  lg.pending=0; if($("lg-follow").checked) box.scrollTop=box.scrollHeight; lgState();
+}
+function lgStop(){ if(lg.es){ lg.es.close(); lg.es=null; } lgState(); }
+function lgStart(){
+  lgStop(); const src=$("lg-src").value; if(!src || !adminOn) return;
+  if(src!==lg.src){ lg.lines=[]; $("lg-box").innerHTML=""; } lg.src=src;
+  const es = lg.es = new EventSource("api/admin/logstream?name="+encodeURIComponent(src));
+  es.onmessage = ev => {
+    const line = JSON.parse(ev.data); lg.lines.push(line);
+    if(lg.lines.length>LG_MAX) lg.lines.splice(0, lg.lines.length-LG_MAX);
+    if(lg.paused){ lg.pending++; lgState(); return; }
+    if(lgMatcher()(line)){
+      const box=$("lg-box"); box.insertAdjacentHTML("beforeend", lgLine(line));
+      while(box.childElementCount>1500) box.removeChild(box.firstChild);
+      if($("lg-follow").checked) box.scrollTop=box.scrollHeight;
+    }
+    lgState();
+  };
+  es.onerror = () => { lgState("veza prekinuta, ponovno spajanje..."); };
+}
 async function api(path, body){
   const opt = body===undefined ? {cache:"no-store"} :
     {method:"POST", headers:{"Content-Type":"application/json","X-BTD-Admin":"1"}, body:JSON.stringify(body)};
@@ -1235,6 +1384,8 @@ const btn = (label, data, cls) => '<button class="'+(cls||"")+'" data-a="'+esc(J
 function admRender(st){
   me = st;
   $("adm-login").style.display = "none"; $("adm-panel").style.display = "";
+  admOnly(true);
+  spawnCtl(st);
   $("adm-who").textContent = "Prijavljen: "+st.user+" ("+(st.role==="admin"?"admin":"moderator")+")";
   $("adm-hint").textContent = st.role==="admin" ? "ban minuta 0 = trajno" : "moderator: ban do "+st.mod_max_ban_minutes+" min";
   const adm = st.role==="admin";
@@ -1243,7 +1394,8 @@ function admRender(st){
     s.players.length,
     btn("Poruka svima",{action:"say",server:s.id}) + (adm ? btn("Restart meča",{action:"restart_match",server:s.id},"danger") +
       (s.kind==="game" ? btn("Ugasi server",{action:"stop_server",server:s.id},"danger") : "") : "")]), "Nema servera.");
-  const rows=[]; st.servers.forEach(s=>s.players.forEach(p=>rows.push([esc(s.name), p.slot, esc(p.name), esc(p.guid), esc(p.ip), p.ping,
+  const q=($("pl-filter").value||"").toLowerCase(), rows=[];
+  st.servers.forEach(s=>s.players.filter(p=>!q||[p.name,p.guid,p.ip].some(v=>String(v).toLowerCase().includes(q))).forEach(p=>rows.push([esc(s.name), p.slot, esc(p.name), esc(p.guid), esc(p.ip), p.ping,
     btn("Poruka",{action:"tell",server:s.id,slot:p.slot,guid:p.guid}) + btn("Kick",{action:"kick",server:s.id,slot:p.slot,guid:p.guid},"danger") +
     btn("Ban",{action:"ban",server:s.id,slot:p.slot,guid:p.guid},"danger")])));
   $("adm-players").innerHTML = table([["Server"],["Slot",1],["Ime"],["GUID"],["IP"],["Ping",1],["Radnje"]], rows, "Nema igrača.");
@@ -1253,13 +1405,13 @@ function admRender(st){
     adm ? btn("Skini ban",{action:"unban",guid:b.guid}) : ""]), "Nema aktivnih banova.");
   $("adm-audit").innerHTML = table([["Vrijeme"],["Tko"],["Radnja"],["Detalji"]], st.audit.slice().reverse().map(a=>[
     when(a.t), esc(a.user), (a.ok?"":'<span class="err">neuspjelo </span>')+esc(a.action), esc(a.detail)]), "Prazno.");
-  const sel=$("adm-logsel"); if(sel.options.length!==st.log_files.length)
-    sel.innerHTML = st.log_files.map(n=>'<option>'+esc(n)+'</option>').join("");
+  const sel=$("lg-src"); if(sel.options.length!==st.log_files.length)
+    { sel.innerHTML = st.log_files.map(n=>'<option>'+esc(n)+'</option>').join(""); if($("t-logs").classList.contains("on")) lgStart(); }
 }
 async function admRefresh(){
   if(!adminOn || !adminOpen) return;
   try{ admRender(await api("api/admin/state")); }
-  catch(e){ if(e.code===401){ me=null; $("adm-login").style.display=""; $("adm-panel").style.display="none"; } else admMsg(e.message,true); }
+  catch(e){ if(e.code===401){ me=null; $("adm-login").style.display=""; $("adm-panel").style.display="none"; admOnly(false); } else admMsg(e.message,true); }
 }
 async function admAction(data){
   const d = Object.assign({}, data);
@@ -1270,7 +1422,7 @@ async function admAction(data){
   if(d.action==="say"||d.action==="tell"){ d.message = prompt(d.action==="say"?"Poruka svim igračima na serveru:":"Poruka igraču:"); if(!d.message) return; }
   if(d.action==="restart_match" && !confirm("Restartati meč na "+d.server+"? Igrači gube trenutni val.")) return;
   if(d.action==="stop_server" && !confirm("Ugasiti game server "+d.server+"? Igrači će biti izbačeni.")) return;
-  try{ const r = await api("api/admin/action", d); admMsg("Gotovo: "+r.detail); admRefresh(); }
+  try{ const r = await api("api/admin/action", d); admMsg("Gotovo: "+r.detail); admRefresh(); tick(); }
   catch(e){ admMsg(e.message, true); }
 }
 function admInit(d){
@@ -1284,13 +1436,17 @@ function admInit(d){
     '<div class="players">'+al.history.slice().reverse().slice(0,8).map(e=>new Date(e.t*1000).toLocaleTimeString()+" "+esc(e.text)).join("<br>")+'</div>';
 }
 document.addEventListener("DOMContentLoaded", ()=>{
-  $("adm-toggle").onclick = ()=>{ adminOpen=!adminOpen; $("admin").style.display = adminOpen?"":"none"; if(adminOpen) admRefresh(); };
   $("adm-login").onsubmit = async e=>{ e.preventDefault();
     try{ await api("api/admin/login", {user:$("adm-user").value, password:$("adm-pass").value}); $("adm-pass").value=""; admMsg(""); admRefresh(); }
     catch(err){ admMsg(err.message,true); } };
-  $("adm-logout").onclick = async ()=>{ try{ await api("api/admin/logout",{}); }catch(e){} me=null; $("adm-login").style.display=""; $("adm-panel").style.display="none"; };
-  $("admin").addEventListener("click", e=>{ const b=e.target.closest("button[data-a]"); if(b) admAction(JSON.parse(b.dataset.a)); });
-  $("adm-logload").onclick = async ()=>{ try{ const r=await api("api/admin/log?name="+encodeURIComponent($("adm-logsel").value)); const el=$("adm-logtext"); el.textContent=r.text; el.scrollTop=el.scrollHeight; }catch(e){ admMsg(e.message,true); } };
+  $("adm-logout").onclick = async ()=>{ try{ await api("api/admin/logout",{}); }catch(e){} me=null; $("adm-login").style.display=""; $("adm-panel").style.display="none"; admOnly(false); };
+  document.addEventListener("click", e=>{ const b=e.target.closest("button[data-a]"); if(b) admAction(JSON.parse(b.dataset.a)); });
+  document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+  $("lg-src").onchange = lgStart; $("lg-filter").oninput = lgRedraw; $("lg-errs").onchange = lgRedraw;
+  $("lg-pause").onclick = ()=>{ lg.paused=!lg.paused; $("lg-pause").textContent = lg.paused?"Nastavi":"Pauza"; if(!lg.paused) lgRedraw(); lgState(); };
+  $("lg-clear").onclick = ()=>{ lg.lines=[]; lgRedraw(); };
+  $("lg-dl").onclick = ()=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([lg.lines.join("\n")],{type:"text/plain"})); a.download=(lg.src||"log")+".txt"; a.click(); };
+  $("pl-filter").oninput = admRefresh;
   setInterval(admRefresh, 3000);
 });
 tick(); setInterval(tick, 2000);
