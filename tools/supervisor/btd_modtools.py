@@ -65,6 +65,8 @@ ADMIN_DEFAULTS = {
     "mod_max_ban_minutes": 1440,
     "allow_remote": False,
     "log_files": {},
+    # raw rcon commands the console may send (first word only; arguments lose ; and quotes)
+    "rcon_allowed": ["status", "map_restart", "fast_restart", "map_rotate", "map", "say", "serverinfo"],
     "zones": {},
     "ban_match_ip": False,
     "max_login_failures": 5,        # per address, then locked out for lockout_seconds
@@ -537,7 +539,8 @@ class AdminService:
         action = str(req.get("action", ""))
         user, role = sess["user"], ROLES[sess["role"]]
         need = {"kick": 1, "ban": 1, "say": 1, "tell": 1, "unban": 2, "restart_match": 2, "stop_server": 2,
-                "spawn_pause": 2, "spawn_resume": 2}
+                "spawn_pause": 2, "spawn_resume": 2, "set_cvar": 2, "spawn_boss": 2, "rcon": 2,
+                "zone_start": 2, "zone_stop": 2}
         if action not in need:
             raise AdminError("nepoznata radnja")
         if role < need[action]:
@@ -568,6 +571,69 @@ class AdminService:
             for k in kinds:
                 self.console.sup.set_spawn_paused(k, action == "spawn_pause")
             return "%s stvaranja novih servera (%s)" % ("pauzirano" if action == "spawn_pause" else "nastavljeno", kind)
+        if action in ("zone_start", "zone_stop"):
+            sup = self.console.sup
+            if not sup.zonescale.enabled:
+                raise AdminError("autoscale safe zona nije uključen (safezone.enabled)")
+            if action == "zone_stop":
+                if tid not in sup.zonescale.zones:
+                    raise AdminError("samo zone koje je pokrenuo autoscale se mogu gasiti", 404)
+                sup.admin_zone.append(("stop", tid))
+                return "gasim safe zonu %s" % tid
+            sup.admin_zone.append(("start", None))
+            return "pokrećem novu safe zonu"
+        if action == "set_cvar":
+            name = str(req.get("name", ""))
+            limits = self.console.sup.cfg["allowed_settings"].get(name)
+            if limits is None:
+                raise AdminError("cvar nije u allowed_settings")
+            try:
+                value = int(str(req.get("value", "")).strip())
+            except ValueError:
+                raise AdminError("vrijednost mora biti cijeli broj")
+            if not limits[0] <= value <= limits[1]:
+                raise AdminError("%s mora biti od %s do %s" % (name, limits[0], limits[1]))
+            games = [(t, g) for t, g in self.targets().items() if g["kind"] == "game"]
+            if tid != "all":
+                games = [(t, g) for t, g in games if t == tid]
+            if not games:
+                raise AdminError("nema takvog game servera", 404)
+            done = []
+            for t, g in games:
+                try:
+                    rcon(g["host"], g["port"], g["password"], "set %s %d" % (name, value))
+                    done.append(t)
+                except (RconError, OSError) as e:
+                    raise AdminError("rcon %s: %s" % (t, e), 502)
+            return "%s = %d na %s (vrijedi do kraja tog meča)" % (name, value, ", ".join(done))
+        if action == "spawn_boss":
+            boss = str(req.get("boss", "")).strip().lower()
+            if not re.fullmatch(r"[1-6]|[a-z]{3,12}", boss):
+                raise AdminError("boss: 1-6 ili ime (butcher reaper warlord brood behemoth eye)")
+            target = self.targets().get(tid)
+            if target is None or target["kind"] != "game":
+                raise AdminError("treba game server", 404)
+            try:
+                rcon(target["host"], target["port"], target["password"], "set btd_spawnboss %s" % boss)
+            except (RconError, OSError) as e:
+                raise AdminError("rcon: %s" % e, 502)
+            return "boss %s na %s (radi samo dok traje val)" % (boss, target["name"])
+        if action == "rcon":
+            parts = str(req.get("command", "")).strip().split(None, 1)
+            cmd = parts[0].lower() if parts else ""
+            if cmd not in self.cfg["rcon_allowed"]:
+                raise AdminError("naredba nije u rcon_allowed")
+            arg = clean_text(parts[1], 100) if len(parts) > 1 else ""
+            if cmd == "map" and not re.fullmatch(r"[A-Za-z0-9_]+", arg):
+                raise AdminError("neispravno ime mape")
+            target = self.targets().get(tid)
+            if target is None:
+                raise AdminError("server ne postoji", 404)
+            try:
+                out = rcon(target["host"], target["port"], target["password"], (cmd + " " + arg).strip())
+            except (RconError, OSError) as e:
+                raise AdminError("rcon: %s" % e, 502)
+            return "rcon %s na %s: %s" % ((cmd + " " + arg).strip(), target["name"], re.sub(r"\s+", " ", out or "").strip()[:200])
         if action == "stop_server":
             server = self.console.sup.servers.get(tid)
             if server is None:
@@ -627,6 +693,8 @@ class AdminService:
         return {"user": sess["user"], "role": sess["role"], "servers": servers,
                 "bans": self.bans.active(), "audit": self.audit.tail(60),
                 "log_files": self.log_sources(), "spawn_paused": dict(self.console.sup.spawn_paused),
+                "allowed_settings": self.console.sup.cfg["allowed_settings"], "rcon_allowed": self.cfg["rcon_allowed"],
+                "auto_zones": sorted(self.console.sup.zonescale.zones) if self.console.sup.zonescale.enabled else None,
                 "discord": self.discord.enabled, "mod_max_ban_minutes": int(self.cfg["mod_max_ban_minutes"])}
 
     def read_log(self, name, lines=200):

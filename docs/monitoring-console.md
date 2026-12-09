@@ -139,6 +139,13 @@ lobby/safe zone (autoscale), ili za sve. Pauza ne gasi ništa što radi: lobiji 
 `waiting` ("paused by an admin"), a autoscale ne pokreće nove safe zone. Stanje je vidljivo u zaglavlju stranice i
 pamti se u `btd_data/spawn_pause.json`, pa vrijedi i nakon restarta supervisora.
 
+**Upravljanje (kartica Serveri, samo admin):**
+- *Cvarovi*: samo dvarovi iz `allowed_settings` (isti popis i raspon kao za safe zonu), cijeli brojevi, na jedan game server ili sve. Ide kroz rcon `set`, pa vrijedi do kraja tog meča.
+- *Boss*: spawn bossa (`btd_spawnboss`, 1-6 ili ime) na odabranom game serveru, radi samo dok traje val.
+- *rcon*: samo prva riječ iz `admin.rcon_allowed` (default `status map_restart fast_restart map_rotate map say serverinfo`); argumenti gube `;` i navodnike, `map` prima samo ime mape. Odgovor servera ide u audit log.
+- *Safe zone*: "Pokreni novu zonu" i "Ugasi" za zone koje je pokrenuo autoscale (`safezone.enabled`); ručno pokrenute zone konzola ne gasi. Radi i kad je spawnanje zona pauzirano.
+- Dodjela valute nije moguća bez promjene u GSC-u (nema rcon hooka), pa nije uključena.
+
 Nije uključeno: mute (CoD4 nema hook za chat bez promjene u GSC/CoD4X pluginu) i restart samog supervisora.
 
 Testovi: `python3 tools/supervisor/test_modtools.py`

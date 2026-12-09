@@ -222,6 +222,7 @@ class Supervisor:
         self.clock = clock
         self.servers = {}   # server_id -> GameServer
         self.admin_stop = set()     # server ids the console (another thread) asks us to stop
+        self.admin_zone = []        # ("start", None) / ("stop", zone id) from the console
         self.spawn_paused = {"game": False, "zone": False}   # set from the console, kept in data_dir/spawn_pause.json
         self.last_running = None
         self.retry_after = {}   # request name -> clock time before which we don't retry
@@ -550,6 +551,11 @@ class Supervisor:
             server = self.servers.get(self.admin_stop.pop())
             if server is not None:
                 self.stop_server(server, "stopped by an admin from the console")
+
+        while self.admin_zone:
+            op, zid = self.admin_zone.pop(0)
+            if self.zonescale.enabled:
+                self.zonescale.admin_op(op, zid)
 
         self.sample_resources()
 

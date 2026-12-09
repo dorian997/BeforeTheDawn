@@ -1150,6 +1150,15 @@ nav button.on{background:var(--surface-2);color:var(--text-primary);border-color
   <section class="card"><h2>Game serveri</h2><div id="games"></div></section>
   <section class="card"><h2>Lobiji (čekaju server ili početak meča)</h2><div id="lobbies"></div></section>
   <section class="card adm-only" style="display:none"><h2>Upravljanje serverima</h2><div id="adm-servers"></div></section>
+  <section class="card adm-only" style="display:none" id="adm-ctl"><h2>Postavke, boss i naredbe</h2>
+    <div class="row"><b>Safe zone:</b><span id="zone-ctl"></span></div>
+    <div class="row"><b>Server:</b><select id="ctl-srv"></select></div>
+    <div class="row"><b>Cvar:</b><select id="ctl-cvar"></select><input id="ctl-val" type="number" style="width:100px"><span class="muted" id="ctl-range"></span>
+      <button id="ctl-set">Postavi</button><span class="muted">vrijedi do kraja tog meča</span></div>
+    <div class="row"><b>Boss:</b><select id="ctl-boss"><option>butcher</option><option>reaper</option><option>warlord</option><option>brood</option><option>behemoth</option><option>eye</option></select>
+      <button id="ctl-spawn" class="danger">Spawnaj boss</button><span class="muted">samo dok traje val</span></div>
+    <div class="row"><b>rcon:</b><select id="ctl-cmd"></select><input id="ctl-arg" placeholder="argument" size="24" maxlength="100"><button id="ctl-send">Pošalji</button></div>
+  </section>
 </div>
 <div class="tab" id="t-play">
   <section class="card"><h2>Igrači</h2>
@@ -1400,8 +1409,20 @@ async function api(path, body){
 function admMsg(text, bad){ $("adm-msg").innerHTML = text ? '<span class="'+(bad?"err":"")+'">'+esc(text)+'</span>' : ""; }
 const btn = (label, data, cls) => '<button class="'+(cls||"")+'" data-a="'+esc(JSON.stringify(data))+'">'+label+'</button> ';
 
+function ctlRender(st){
+  const keep=$("ctl-srv").value;
+  $("ctl-srv").innerHTML = '<option value="all">svi game serveri (samo cvar)</option>'+st.servers.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+" ("+esc(x.id)+")</option>").join("");
+  if(keep) $("ctl-srv").value=keep;
+  if(!$("ctl-cvar").options.length){
+    $("ctl-cvar").innerHTML = Object.keys(st.allowed_settings||{}).map(k=>'<option>'+esc(k)+'</option>').join("");
+    $("ctl-cmd").innerHTML = (st.rcon_allowed||[]).map(k=>'<option>'+esc(k)+'</option>').join("");
+  }
+  const lim=(st.allowed_settings||{})[$("ctl-cvar").value]; $("ctl-range").textContent = lim ? lim[0]+" do "+lim[1] : "";
+  $("zone-ctl").innerHTML = st.auto_zones==null ? ' <span class="muted">autoscale nije uključen</span>' :
+    ' '+btn("Pokreni novu zonu",{action:"zone_start"}) + st.auto_zones.map(z=>btn("Ugasi "+esc(z),{action:"zone_stop",server:z},"danger")).join("");
+}
 function admRender(st){
-  me = st;
+  me = st; ctlRender(st);
   $("adm-login").style.display = "none"; $("adm-panel").style.display = "";
   admOnly(true);
   spawnCtl(st);
@@ -1439,6 +1460,7 @@ async function admAction(data){
   if(d.action==="ban"){ d.minutes = parseInt($("adm-minutes").value||"0",10);
     if(!confirm("Banirati igrača "+(d.minutes?d.minutes+" min":"TRAJNO")+"?")) return; }
   if(d.action==="say"||d.action==="tell"){ d.message = prompt(d.action==="say"?"Poruka svim igračima na serveru:":"Poruka igraču:"); if(!d.message) return; }
+  if(d.action==="zone_stop" && !confirm("Ugasiti safe zonu "+d.server+"? Igrači će biti izbačeni.")) return;
   if(d.action==="restart_match" && !confirm("Restartati meč na "+d.server+"? Igrači gube trenutni val.")) return;
   if(d.action==="stop_server" && !confirm("Ugasiti game server "+d.server+"? Igrači će biti izbačeni.")) return;
   try{ const r = await api("api/admin/action", d); admMsg("Gotovo: "+r.detail); admRefresh(); tick(); }
@@ -1466,6 +1488,11 @@ document.addEventListener("DOMContentLoaded", ()=>{
   $("lg-clear").onclick = ()=>{ lg.lines=[]; lgRedraw(); };
   $("lg-dl").onclick = ()=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([lg.lines.join("\n")],{type:"text/plain"})); a.download=(lg.src||"log")+".txt"; a.click(); };
   $("pl-filter").oninput = admRefresh;
+  $("ctl-cvar").onchange = admRefresh;
+  const sv=()=>$("ctl-srv").value;
+  $("ctl-set").onclick = ()=>admAction({action:"set_cvar",server:sv(),name:$("ctl-cvar").value,value:$("ctl-val").value});
+  $("ctl-spawn").onclick = ()=>{ if(sv()==="all"){ admMsg("Za boss odaberi jedan game server.",true); return; } if(confirm("Spawnati boss na "+sv()+"?")) admAction({action:"spawn_boss",server:sv(),boss:$("ctl-boss").value}); };
+  $("ctl-send").onclick = ()=>{ if(sv()==="all"){ admMsg("Za rcon odaberi jedan server.",true); return; } admAction({action:"rcon",server:sv(),command:$("ctl-cmd").value+" "+$("ctl-arg").value}); };
   setInterval(admRefresh, 3000);
 });
 tick(); setInterval(tick, 2000);
