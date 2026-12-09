@@ -1461,10 +1461,10 @@ function admRender(st){
   const sus = st.suspects||[], online = {};
   st.servers.forEach(s=>s.players.forEach(p=>online[p.guid]={s:s,p:p}));
   $("sus-n").textContent = sus.length ? sus.length+" igrača" : "";
-  $("sus-list").innerHTML = table([["Igrač"],["GUID"],["Bodovi",1],["Po vrsti"],["Zadnji događaji"],["Radnje"]], sus.map(x=>{
+  $("sus-list").innerHTML = table([["Igrač"],["GUID"],["Bodovi",1],["Sigurnost",1],["Po vrsti"],["Zadnji događaji"],["Radnje"]], sus.map(x=>{
     const o = online[x.guid], tag = x.points>=30?"critical":x.points>=15?"warning":"";
     return [esc(x.name)+(o?' <span class="muted">('+esc(o.s.name)+')</span>':' <span class="muted">offline</span>'),
-      esc(x.guid), '<b class="'+tag+'">'+x.points+'</b>',
+      esc(x.guid), '<b class="'+tag+'">'+x.points+'</b>', x.confidence+" % ("+x.signals+")",
       Object.keys(x.kinds).map(k=>esc(k)+" "+x.kinds[k]).join(", "),
       x.recent.slice().reverse().slice(0,4).map(e=>new Date(e.t*1000).toLocaleTimeString()+" "+esc(e.kind)+": "+esc(e.detail)).join("<br>"),
       (o ? btn("Kick",{action:"kick",server:o.s.id,slot:o.p.slot,guid:x.guid},"danger") + btn("Ban",{action:"ban",server:o.s.id,slot:o.p.slot,guid:x.guid},"danger") : "") +

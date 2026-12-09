@@ -301,6 +301,29 @@ assert cm.strike("77", "A", T + 300005)[:2] == ("mute", 96.0)
 assert AC.ChatMutes(mp, dict(AC.CHAT_DEFAULTS)).active("77", T + 300006)                 # survives a restart
 assert cm.unmute("77") and not cm.active("77", T + 300006) and not cm.unmute("77")
 
+# --- automatic ban: needs a confidence of 90 % from at least two different signals
+cf = AC.confidence
+assert cf({"snap": 4}) == (15, 0) and cf({"chat": 99, "flood": 99}) == (0, 0)
+assert cf({"head": 300}) == (80, 1)                                  # one kind alone is capped below 90
+assert cf({"snap": 25, "head": 9})[0] >= 90 and cf({"snap": 25, "head": 9})[1] == 2
+assert cf({"snap": 25, "wall": 3})[0] < 90
+con.admin.cfg["anticheat"]["autoban"]["discord_invite"] = "discord.gg/test"
+time.sleep(1.1); tt = int(time.time())
+with open(os.path.join(d, "anticheat.log"), "a") as f:
+    f.write("%d|99999|g1|head|30|30|BadGuy|one signal only\n" % tt)
+time.sleep(1.2)
+_r = call("/api/admin/state", cookie=mod); assert _r[1].get("bans") == [], _r
+got.clear()
+with open(os.path.join(d, "anticheat.log"), "a") as f:
+    f.write("%d|99999|g1|snap|40|70|BadGuy|turn 120 deg\n" % tt)
+time.sleep(1.5)
+bans = call("/api/admin/state", cookie=mod)[1]["bans"]
+assert len(bans) == 1 and bans[0]["guid"] == "99999" and bans[0]["by"] == "anticheat" and "discord.gg/test" in bans[0]["reason"], bans
+assert bans[0]["until"] == 0 and any(c.startswith("clientkick 1") and "Discord" in c for c in got), got
+assert any(a["action"] == "autoban" for a in [json.loads(l) for l in open(os.path.join(d, "audit.log"))])
+assert call("/api/admin/state", cookie=mod)[1]["suspects"] == []   # points cleared with the ban
+assert con.admin.bans.remove("99999")
+
 # --- through the console: 3 profanity hits mute the player with the rcon command, the audit log records it
 con.admin.cfg["anticheat"]["chat"]["files"] = [os.path.join(d, "g.log")]
 open(os.path.join(d, "g.log"), "w").write("")

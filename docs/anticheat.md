@@ -33,6 +33,25 @@ Konzola čita `btd_data/anticheat.log` svakih nekoliko sekundi; svi serveri piš
 
 Format retka: `vrijeme|guid|server|vrsta|bodovi|ukupno|ime|detalj`.
 
+## Automatski ban
+
+Kad je **sigurnost** da igrač vara barem `autoban.confidence` (90 %), konzola ga sama banuje (zadano trajno) i izbaci.
+Poruka bana glasi: "Cheat (NN% sigurnost). Ako mislis da ban nije valjan, javi se na Discord: <`discord_invite`>".
+Ban ide u audit log (korisnik `anticheat`), na Discord (kanal radnji), vidi se u popisu banova i skida se kao svaki drugi
+ban (nakon skidanja bodovi kreću od nule). Postavke u `console.admin.anticheat.autoban`:
+`enabled` (true), `confidence` (90), `min_signals` (2), `minutes` (0 = trajno), `discord_invite`, `whitelist` (GUID-ovi koji se nikad ne banaju sami).
+**Upiši `discord_invite`**, inače poruka samo kaže da se obrate adminima na Discordu. `"enabled": false` gasi auto-ban.
+
+**Kako se računa sigurnost** (`btd_anticheat.confidence`): bodovi po vrsti signala u zadnjih `window_hours` pretvore se u
+broj od 0 do 1: `c = min(0.8, 1 - e^(-bodovi / skala))`, sa skalama snap 25, head 6, rate 9, cur 10, xp 10, wall 60.
+Vrste se tretiraju kao neovisni dokazi i spajaju: `sigurnost = 1 - (1-c1)(1-c2)...`. Jedna vrsta sama ne može preko 80 %
+(strop), pa auto-ban traži barem `min_signals` (2) različite vrste sa c >= 0.2. `chat` i `flood` ne računaju se kao varanje.
+Primjeri: snap 25 + head 9 bodova daje 92 % i ban. Samo head 300 bodova daje 80 % i nema bana. snap 25 + wall 3 daje oko 68 %.
+
+**Pragovi su neprobani.** Prije nego se osloniš na auto-ban, nekoliko dana gledaj kolonu "Sigurnost" u kartici Sumnjivi na
+pravim igračima (ili privremeno stavi `"enabled": false`) i po potrebi podigni `confidence` ili skale. Legitiman igrač s
+puno headshotova i brzim okretom ne smije doći blizu 90 %.
+
 ## Psovke u chatu
 
 Supervisor čita `games_mp.log` (svi unosi iz `console.admin.log_files`) i traži riječi s popisa

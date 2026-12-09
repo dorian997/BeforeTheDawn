@@ -31,7 +31,41 @@ CHAT_DEFAULTS = {
     "words_file": "",       # default btd_data/profanity.txt (created from profanity_default.txt)
     "files": [],            # game logs to read for chat; default: every console.admin.log_files entry except supervisor
 }
-DEFAULTS = {"window_hours": 24, "alert_points": 15, "tail_kb": 2048, "file": "", "chat": dict(CHAT_DEFAULTS)}
+AUTOBAN_DEFAULTS = {
+    "enabled": True,
+    "confidence": 90,       # ban at this confidence (percent), see confidence() below
+    "min_signals": 2,       # at least this many different kinds of cheat signal
+    "minutes": 0,           # 0 = permanent
+    "discord_invite": "",   # shown in the ban message: where to appeal
+    "whitelist": [],        # GUIDs that are never banned automatically
+}
+DEFAULTS = {"window_hours": 24, "alert_points": 15, "tail_kb": 2048, "file": "", "chat": dict(CHAT_DEFAULTS),
+            "autoban": dict(AUTOBAN_DEFAULTS)}
+
+# Confidence (see confidence()): every kind of signal turns its points into a number 0..1 with
+# 1 - exp(-points / scale). A small scale means that few points are already convincing.
+SCALES = {"snap": 25.0, "head": 6.0, "rate": 9.0, "cur": 10.0, "xp": 10.0, "wall": 60.0}
+SIGNAL_CAP = 0.8        # one kind of signal alone never counts for more than this
+
+
+def confidence(kinds):
+    """kinds: {kind: points in the window}. -> (confidence 0..100, number of distinct signals).
+
+    Each cheat signal (snap, head, wall, rate, cur, xp) gives c = min(0.8, 1 - exp(-points / scale)).
+    The kinds are treated as independent evidence and combined as 1 - (1-c1)(1-c2)... so that several different
+    signals add up and one kind alone can never reach 90 %. Chat and flood events are not cheating and
+    do not count. A signal counts as one only when its c is at least 0.2."""
+    import math
+    rest, signals = 1.0, 0
+    for kind, points in kinds.items():
+        scale = SCALES.get(kind)
+        if not scale or points <= 0:
+            continue
+        c = min(SIGNAL_CAP, 1.0 - math.exp(-points / scale))
+        if c >= 0.2:
+            signals += 1
+        rest *= 1.0 - c
+    return int(round((1.0 - rest) * 100)), signals
 KINDS = ("snap", "head", "wall", "rate", "cur", "xp", "flood", "chat")
 
 
@@ -135,7 +169,9 @@ class AntiCheat:
                 for e in evs:
                     kinds[e["kind"]] += e["points"]
                 last = evs[-1]
+                conf, signals = confidence(kinds)
                 out.append({"guid": guid, "name": last["name"], "points": points, "kinds": dict(kinds),
+                            "confidence": conf, "signals": signals,
                             "events": len(evs), "last": last["t"], "server": last["server"],
                             "recent": [{"t": e["t"], "kind": e["kind"], "points": e["points"], "detail": e["detail"]}
                                        for e in evs[-8:]]})

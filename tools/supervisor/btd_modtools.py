@@ -75,7 +75,7 @@ ADMIN_DEFAULTS = {
     "lockout_seconds": 300,
     "alerts": {"cpu": 90, "mem": 90, "disk_free_gb": 5, "hold": 20, "cooldown": 300},
     "discord": {"webhook": "", "alerts": True, "actions": True, "summary_minutes": 0, "mention": ""},
-    "anticheat": dict(btd_anticheat.DEFAULTS),   # reads btd_data/anticheat.log, see btd_anticheat.py
+    "anticheat": json.loads(json.dumps(btd_anticheat.DEFAULTS)),   # reads btd_data/anticheat.log, see btd_anticheat.py
 }
 
 
@@ -420,6 +420,9 @@ class AdminService:
         chat_cfg = dict(btd_anticheat.CHAT_DEFAULTS)
         chat_cfg.update(c["anticheat"].get("chat") or {})
         c["anticheat"]["chat"] = chat_cfg
+        ab_cfg = dict(btd_anticheat.AUTOBAN_DEFAULTS)
+        ab_cfg.update(c["anticheat"].get("autoban") or {})
+        c["anticheat"]["autoban"] = ab_cfg
         self.anticheat = btd_anticheat.AntiCheat(c["anticheat"].get("file") or os.path.join(data_dir, "anticheat.log"),
                                                  c["anticheat"], self.discord)
         self.chatwatch = btd_anticheat.ChatWatch(self._chat_files, data_dir, self.anticheat.path, chat_cfg)
@@ -495,6 +498,10 @@ class AdminService:
         except Exception:
             log.exception("admin: reading anticheat.log failed")
         try:
+            self._autoban_step()
+        except Exception:
+            log.exception("admin: automatic ban failed")
+        try:
             self._chat_step()
         except Exception:
             log.exception("admin: chat filter failed")
@@ -518,6 +525,41 @@ class AdminService:
         with self.lock:
             self.players = result
         return result
+
+    def _autoban_step(self):
+        """Bans a player whose cheat confidence (btd_anticheat.confidence) is at least `confidence` percent
+        and who showed at least `min_signals` different kinds of signal. The ban message says where to appeal."""
+        ab = self.cfg["anticheat"]["autoban"]
+        if not ab.get("enabled"):
+            return
+        need = int(ab["confidence"])
+        banned = {b["guid"] for b in self.bans.active()}
+        with self.lock:
+            online = {p["guid"]: (tid, p) for tid, e in self.players.items() for p in e["players"]}
+        for s in self.anticheat.suspects(min_points=1):
+            if s["confidence"] < need or s["signals"] < int(ab["min_signals"]):
+                continue
+            guid = s["guid"]
+            if guid in banned or guid in ("0", "") or guid in [str(g) for g in ab.get("whitelist") or []]:
+                continue
+            invite = clean_text(ab.get("discord_invite"), 40)
+            appeal = (" Ako mislis da ban nije valjan, javi se na Discord: " + invite) if invite else " Ako mislis da ban nije valjan, javi se adminima na Discordu."
+            reason = clean_text("Cheat (%d%% sigurnost).%s" % (s["confidence"], appeal), 140)
+            found = online.get(guid)
+            ip = found[1]["ip"] if found else ""
+            self.bans.add(guid, ip, s["name"], reason, "anticheat", int(ab.get("minutes") or 0))
+            self.anticheat.clear(guid)       # an unban later starts from zero
+            kinds = ", ".join("%s %d" % (k, v) for k, v in sorted(s["kinds"].items(), key=lambda kv: -kv[1]))
+            detail = "automatski ban %s (%s): sigurnost %d%%, %d signala (%s)" % (s["name"], guid, s["confidence"], s["signals"], kinds)
+            self.audit.add("anticheat", "autoban", detail)
+            self.discord.send("⛔ " + detail, "actions")
+            if found:
+                target = self.targets().get(found[0])
+                if target is not None:
+                    try:
+                        self._kick_slot(target, found[1]["slot"], "Ban: " + reason)
+                    except (RconError, OSError) as e:
+                        log.warning("admin: autoban kick failed: %s", e)
 
     def _chat_files(self):
         files = self.cfg["anticheat"]["chat"].get("files") or [p for n, p in self.cfg["log_files"].items() if n != "supervisor"]
@@ -601,7 +643,7 @@ class AdminService:
     # --------------------------------------------------------------- actions
 
     def _kick_slot(self, target, slot, reason):
-        reason = clean_text(reason, 80) or "Kick"
+        reason = clean_text(reason, 140) or "Kick"
         return rcon(target["host"], target["port"], target["password"], 'clientkick %d "%s"' % (int(slot), reason))
 
     def _find_player(self, tid, slot, guid):
