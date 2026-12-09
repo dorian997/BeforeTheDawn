@@ -2,7 +2,7 @@
 // File Name  : _events.gsc
 // File Info  : Random events. At the start of every wave (called from the survival wave loop right
 //              before "wave_start") the game rolls once for a random event. The chance depends on the
-//              match difficulty tier (easy 5, medium 10, hard 20, hardcore 35 percent). When the roll
+//              match difficulty (Easy 15, Normal 30, Hard 45, Nightmare 55, Insane 75 percent). When the roll
 //              passes, one event is picked from the registry by weight (btd_event_<id>_weight, 0 = off).
 //              A wave gets at most one event, and never while another event is still running.
 //
@@ -10,12 +10,13 @@
 {
 	level.events_on = createdvar("btd_events", 1, 0, 1, "int");
 	level.event_minwave = createdvar("btd_event_minwave", 2, 1, 50, "int");
-	level.event_tier_force = createdvar("btd_event_tier", -1, -1, 3, "int");
+	level.event_tier_force = createdvar("btd_event_tier", -1, -1, 4, "int");
 	level.event_chance = [];
-	level.event_chance[0] = createdvar("btd_event_chance_easy", 5, 0, 100, "int");
-	level.event_chance[1] = createdvar("btd_event_chance_medium", 10, 0, 100, "int");
-	level.event_chance[2] = createdvar("btd_event_chance_hard", 20, 0, 100, "int");
-	level.event_chance[3] = createdvar("btd_event_chance_hardcore", 35, 0, 100, "int");
+	level.event_chance[0] = createdvar("btd_event_chance_easy", 15, 0, 100, "int");
+	level.event_chance[1] = createdvar("btd_event_chance_normal", 30, 0, 100, "int");
+	level.event_chance[2] = createdvar("btd_event_chance_hard", 45, 0, 100, "int");
+	level.event_chance[3] = createdvar("btd_event_chance_nightmare", 55, 0, 100, "int");
+	level.event_chance[4] = createdvar("btd_event_chance_insane", 75, 0, 100, "int");
 	level.event_active = false;
 	level.emp_active = false;
 	level.events = [];
@@ -50,14 +51,7 @@ tier()
 {
 	if(level.event_tier_force >= 0)
 		return level.event_tier_force;
-	r = getDvarInt("btd_reward_pct");
-	if(r <= 0 || r == 100)
-		return 1;
-	if(r < 100)
-		return 0;
-	if(r <= 150)
-		return 2;
-	return 3;
+	return btd_lobby\_common::difficulty_tier();
 }
 
 // called at the start of a wave; starts at most one event

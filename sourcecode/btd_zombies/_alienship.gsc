@@ -1,8 +1,8 @@
 //================================================================================================
 // File Name  : _alienship.gsc
 // File Info  : Random event "Alien Mothership" (registered in _events.gsc). A mothership arrives
-//              high above the players, circles over them and launches 2 to 3 small ships one after
-//              the other. The small ships hover around the nearest player and fire visible red rays
+//              high above the players, circles over them and launches 2 small ships per player
+//              one after the other. The small ships hover around the nearest player and fire visible red rays
 //              like the Eye Brain (charge, then a ray that stays on, aim slower than a running
 //              player). Rays use the Eye Brain's bars and the same global ray limit
 //              (btd_eye_maxbeams, level.eye_beams), so the entity budget is not exceeded.
@@ -18,7 +18,8 @@
 // Dvars (btd_settings.cfg):
 //   btd_alien_delay          seconds after wave start before the mothership arrives         default 20
 //   btd_alien_stay           seconds until remaining ships leave                            default 75
-//   btd_alien_min / _max     small ships launched                                           default 2 / 3
+//   btd_alien_per_player     small ships launched per player in the match                  default 2
+//   btd_alien_max            most small ships in one event (ray and zombie limits)         default 12
 //   btd_alien_mother_health  mothership health, percent of a normal zombie                  default 3000
 //   btd_alien_scout_health   small ship health, percent of a normal zombie                  default 400
 //   btd_alien_speed          small ship speed, units per 0.05 s                             default 6
@@ -43,8 +44,8 @@ init()
 {
 	level.alien_delay = createdvar("btd_alien_delay", 20, 0, 300, "int");
 	level.alien_stay = createdvar("btd_alien_stay", 75, 20, 600, "int");
-	level.alien_min = createdvar("btd_alien_min", 2, 1, 6, "int");
-	level.alien_max = createdvar("btd_alien_max", 3, 1, 6, "int");
+	level.alien_per_player = createdvar("btd_alien_per_player", 2, 1, 6, "int");
+	level.alien_max = createdvar("btd_alien_max", 12, 1, 24, "int");
 	level.alien_mother_pct = createdvar("btd_alien_mother_health", 3000, 100, 100000, "int");
 	level.alien_scout_pct = createdvar("btd_alien_scout_health", 400, 10, 100000, "int");
 	level.alien_speed = createdvar("btd_alien_speed", 6, 1, 30, "int");
@@ -91,9 +92,12 @@ run(wave)
 		return;
 	iPrintlnBold("^5ALIEN MOTHERSHIP ^7has arrived! Shoot down its ships!");
 
-	n = level.alien_min;
-	if(level.alien_max > level.alien_min)
-		n += randomInt(level.alien_max - level.alien_min + 1);
+	// 2 small ships per player (counted when the mothership has arrived), at least 2, capped by btd_alien_max
+	n = level.alien_per_player * btd_zombies\_events::playing_players().size;
+	if(n < level.alien_per_player)
+		n = level.alien_per_player;
+	if(n > level.alien_max)
+		n = level.alien_max;
 
 	scouts = [];
 	for(i = 0; i < n; i++)
