@@ -10,6 +10,9 @@ setup_music()
 	level.music_artist = createdvar("btd_music_artist",0,0,2,"int");
 	level.music_random = createdvar("btd_music_random",1,0,1,"int");
 	level.music_tracks = createdvar("btd_music_tracks",5,0,9,"int");
+	level.wave_music_on = false;
+	if(!btd_lobby\_common::is_lobby())
+		thread wave_watch();
 	
 	if(level.music_artist == 1)
 	{	
@@ -75,101 +78,130 @@ music()
 	self.songplaying = "blank";
 	self.playtracknew = 0;
 	self.changetrack = false;
+	self.stopmusic = false;
+	self.musicgen = 0;
 
 	if(level.music_artist == 1)
-	{	
-		self.zomtrack = "zom_track_mt_";		
-	}
+		self.zomtrack = "zom_track_mt_";
 	else if(level.music_artist == 2)
-	{		
 		self.zomtrack = "zom_track_cust_";
-	}
-	
+
+	// Music is off, or this is the safe zone / lobby: nothing to do, no threads left running.
+	if(level.music_artist == 0 || btd_lobby\_common::is_lobby())
+		return;
+
 	ambientStop(2);
-	
+
 	if(level.music_random == 1)
-	{
 		self.playtrack = randomInt(level.music_tracks);
-	}
 	else
-	{
 		self.playtrack = self.track;
-	}	
-	
+
+	// Event driven (no polling): music starts on "wave_start" and stops on "wave_end".
+	// A player who connects in the middle of a wave joins the music straight away.
 	while(1)
 	{
-		//level waittill("wave_start");
-		//ambientStop(2);
-				
-		// no music
-		if(level.music_artist == 0)
-		{
-			wait 2;
-			continue;
-		}	
-		
-		wait 2;
-		
-		if(self.playtracknew != self.playtrack && self.changetrack == true)
-		{
-			self.playtrack = self.playtracknew;
-			self.changetrack = false;
-			self iPrintln("Track changing");	
-			wait 2;			
-		}
-		
-		self.songtoplay = self.zomtrack + self.playtrack;
-		
-		//self iPrintln("song to play = " + self.songtoplay);	
-		
-		if(self.songtoplay != self.songplaying )
-		{			
-			//track_sound = self.songplaying;
-			self StopLocalSound(self.songplaying);
-		}
-		
-		if( SoundExists(self.songtoplay) && (self.songtoplay != self.songplaying))
-		{		
-			//track_sound = self.songtoplay;	
-			self PlayLocalSound(self.songtoplay);
-			self iPrintln("Now Playing: " + level.trackname[self.playtrack] + " by " + level.artistname[self.playtrack]);
-			self.songplaying = self.songtoplay;	
-			
-			self thread track_wait();			
-		}
-		
-		wait 2;
-		
-		//self iPrintln("song playing = " + self.songplaying);
-			
-		//level waittill("wave_end");
-		//ambientStop(5);
-		//wait 3;
-		//ambientPlay("ambient_pipeline",3);
+		if(!isDefined(level.wave_music_on) || !level.wave_music_on)
+			level waittill("wave_start");
+
+		self thread wave_music();
+		level waittill("wave_end");
+
+		self notify("btd_music_stop");
+		self stop_song();
 	}
 }
 
-track_wait()
+// Tracks whether a wave (normal or boss) is running, for players who join mid-wave.
+wave_watch()
 {
-	wait level.tracklength[self.playtrack];
-	
-	if(self.changetrack == false)
-	{				
-		if(level.music_random == 1)
+	level.wave_music_on = false;
+	while(1)
+	{
+		level waittill("wave_start");
+		level.wave_music_on = true;
+		level waittill("wave_end");
+		level.wave_music_on = false;
+	}
+}
+
+// Plays tracks back to back for the duration of one wave. Ended by "btd_music_stop" (wave end).
+wave_music()
+{
+	self endon("disconnect");
+	self endon("btd_music_stop");
+
+	while(1)
+	{
+		if(self.changetrack == true)
 		{
-			self.track = randomInt(level.music_tracks);
+			self.changetrack = false;
+			if(self.stopmusic == true)
+				self.playtrack = -1;
+			else
+				self.playtrack = self.playtracknew;
+		}
+
+		if(self.stopmusic == true || self.playtrack < 0)
+		{
+			self stop_song();
+			self waittill("btd_music_event"); // the player picked a track in the music menu
+			continue;
+		}
+
+		song = self.zomtrack + self.playtrack;
+
+		if(SoundExists(song))
+		{
+			self stop_song();
+			self PlayLocalSound(song);
+			self.songplaying = song;
+			self iPrintln("Now Playing: " + level.trackname[self.playtrack] + " by " + level.artistname[self.playtrack]);
+
+			self.musicgen++;
+			self thread song_timer(self.musicgen, level.tracklength[self.playtrack]);
 		}
 		else
 		{
-			self.track++;
-			if(self.track > ( level.music_tracks - 1))
-			{
-				self.track = 0;
-			}
+			self.musicgen++;
+			self thread song_timer(self.musicgen, 30); // missing alias: don't spin
 		}
+
+		self waittill("btd_music_event"); // song finished or player changed the track
+
+		if(self.changetrack == false)
+			self.playtrack = next_track(self.playtrack);
 	}
 }
 
+song_timer(gen, len)
+{
+	self endon("disconnect");
+	self endon("btd_music_stop");
 
+	if(len < 5)
+		len = 5;
+	wait len;
+	if(gen == self.musicgen)
+		self notify("btd_music_event");
+}
 
+stop_song()
+{
+	self.musicgen++; // invalidates any pending song_timer
+	if(self.songplaying != "blank")
+		self StopLocalSound(self.songplaying);
+	self.songplaying = "blank";
+}
 
+next_track(cur)
+{
+	if(level.music_random == 1 && level.music_tracks > 1)
+	{
+		t = randomInt(level.music_tracks);
+		if(t == cur)
+			t = (t + 1) % level.music_tracks;
+		return t;
+	}
+	return (cur + 1) % level.music_tracks;
+}
