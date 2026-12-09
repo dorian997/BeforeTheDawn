@@ -25,7 +25,8 @@
 //   btd_spitter_poison_dmg  poison damage per second, times btd_zomdmg                   default 1
 //   btd_spitter_poison_time seconds the poison lasts (a new hit only restarts it)        default 5
 //
-// Placeholder: uses the normal "zombie" model until the Meshy model is in the mod.
+// Model: with btd_custom_bosses 1 the Meshy model btd_spitter (flipbook animation, _zomanim.gsc, built by
+// tools/boss/zombie_rig.py), with 0 the normal "zombie" model.
 // Effects: one-shot playfx only (no looping fx, no extra sounds), see "too many FX sounds 32".
 //================================================================================================
 
@@ -44,7 +45,14 @@ init()
 	level.spitter_pdmg = createdvar("btd_spitter_poison_dmg", 1, 0, 500, "int");
 	level.spitter_ptime = createdvar("btd_spitter_poison_time", 5, 1, 60, "int");
 	level.spitter_slots = 0;
+	// btd_custom_bosses 1 = the Meshy model btd_spitter (must be built into mod.ff), 0 = the normal zombie model
+	level.spitter_custom = getDvarInt("btd_custom_bosses");
 	level.spitter_model = "zombie";
+	if(level.spitter_custom)
+	{
+		level.spitter_model = "btd_spitter";
+		precacheModel(level.spitter_model);
+	}
 	level.spitter_fx = loadfx("misc/light_c4_blink");	// one-shot light, no loop
 	level.spitter_fx_blob = loadfx("misc/ui_pickup_available");	// green one-shot glow: pulsed along the flight so the blob is visible, and where it lands
 }
@@ -67,7 +75,14 @@ spawn_spitter()
 	health = int(level.zommaxhealth * level.spitter_health_pct / 100.0);
 	if(health < 1)
 		health = 1;
-	zom = k3\_zombie::spawnzombie(health);
+	if(level.spitter_custom)
+	{
+		zom = k3\_zombie::spawnzombie(health, level.spitter_model);	// own model: no limb parts, animated by _zomanim.gsc
+		if(isDefined(zom))
+			zom thread btd_zombies\_zomanim::init_parts("tag_up_", 8);
+	}
+	else
+		zom = k3\_zombie::spawnzombie(health);
 	if(!isDefined(zom))
 		return undefined;
 
@@ -131,11 +146,17 @@ think()
 		{
 			// lost the player for a second: walk again
 			self.holdstill = false;
+			if(level.spitter_custom)
+				self.animhold = false;
 			btd_zombies\_boss::set_busy(false);
 			continue;
 		}
 		if(!valid)
 			continue;
+
+		// custom model: the legs only move while it backs away
+		if(level.spitter_custom)
+			self.animhold = (d >= level.spitter_rmin);
 
 		self face(target.origin);
 
@@ -172,6 +193,15 @@ backaway(target)
 spit(aim)
 {
 	self endon("death");
+
+	// custom model: head back and snap forward, the blob leaves on the snap
+	if(level.spitter_custom)
+	{
+		self thread btd_zombies\_zomanim::play("tag_up_", 2, 8, 0.07);
+		wait 0.28;
+		if(isDefined(self.bestTarget) && isDefined(self.bestTarget.sessionstate) && self.bestTarget.sessionstate == "playing")
+			aim = self.bestTarget.origin + (0,0,30);
+	}
 
 	start = self.origin + (0,0,60);
 	dir = vectorNormalize(aim - start);

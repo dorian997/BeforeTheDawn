@@ -12,6 +12,8 @@
 | Supply crate / padobran (Supply Drop event) | `btd_supplycrate`, `btd_parachute` | statični, kutija 90 x 63 x 63, padobran 250 širok i 332 visok, ishodište na dnu | pada s neba, `_ev_supply.gsc` |
 | Meteor (Meteor Shower event) | `btd_meteor` | statični, oko 75 dugačak, plameni rep iza (leti u +x) | pada koso s neba s vatrenim tragom, `_ev_meteors.gsc` |
 | Tesla Colossus (spori mehanički div, elektromagnetsko polje + munje) | `btd_tesla` | hod 12 (obje noge), melee 8 (dvostruki udarac šakama), cast 6 (ruke se dižu) | melee izbliza, cast se igra pri nabijanju polja i munje (`_boss.gsc`) |
+| Charger (zombi koji juriša, 1 na 15 zombija) | `btd_charger` | hod 12 (noge), ruke 11: 1 mirovanje, 2-8 dvostruki udarac, 9 juriš, 10 ošamućen, 11 rika | udarac izbliza, rika prije juriša, ruke unatrag u jurišu (`_charger.gsc`, `_zomanim.gsc`) |
+| Spitter (krhki zombi koji pljuje, 1 na 20 zombija) | `btd_spitter` | hod 12 (noge), glava + ruke 8: 1 mirovanje, 2-8 pljuvanje (glava natrag pa naprijed) | pljuvanje otrovne grude (`_spitter.gsc`) |
 | Behemoth (završni boss, šestoruki demon) | `btd_behemoth` | hod 10, udarac 8, plazma 6, prizivanje 6 | udarac šakom o tlo s udarnim valom, plazma rafal, prizivanje zombija, enrage ispod 30 % |
 | Reaper (mehanički pauk) | `btd_reaper` | hod 12 (sve 4 noge zajedno), strojnica 4, mač 10 | rafal iz daljine, zamah mačem izbliza |
 
@@ -62,6 +64,10 @@ Za ovo je potrebno uključiti i `btd_alien_custom_models "1"` u `btd_settings.cf
 Supply crate, padobran i meteor: Meshy FBX je y-up (padobran sigurno, kutiju i meteor sam pretpostavio isto), izvoz isto kao alien brodovi:
 `servant_rig.py <Meshy folder> <radni folder> <supplycrate|parachute|meteor>` pa `boss_flipbook.py <isto> <Meshy folder> <radni folder> custom_bosses`.
 Meteor se okreće tako da mu je rep (najdalja točka od sredine) iza (-x). Uključuju se s `btd_supply_custom_models "1"` i `btd_meteor_custom_models "1"`.
+
+Charger i Spitter: Meshy humanoidi (T-poza, 2,5 visoki), kostur i poze iz `python3 tools/boss/zombie_rig.py <charger|spitter> <Meshy folder> <radni folder>`
+pa `python3 tools/boss/boss_flipbook.py <charger|spitter> <Meshy folder> <radni folder> custom_bosses`. Charger 4.500 trokuta, visok 110, 24 površine;
+Spitter 4.000 trokuta, visok 80, 21 površina. Uključuju se s `btd_custom_bosses "1"` (modeli moraju biti u `mod.ff`), inače se koristi obični zombi model.
 
 ## Kako se generira
 
