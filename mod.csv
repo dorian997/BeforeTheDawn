@@ -107,6 +107,11 @@ material,btd_ab_lightning
 material,btd_ab_chain
 material,btd_ab_stungren
 material,btd_ab_storm
+material,btd_ab_ua_dash
+material,btd_ab_ua_adren
+material,btd_ab_ua_wind
+material,btd_ab_ua_pulse
+material,btd_ab_ua_fortify
 xmodel,com_bomb_objective
 xmodel,zombie
 xmodel,night_sphere

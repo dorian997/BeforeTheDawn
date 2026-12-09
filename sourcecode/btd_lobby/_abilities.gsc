@@ -26,6 +26,7 @@ setup()
 	btd_lobby\_training::setup();	// permanent stat upgrades (menu btd_training)
 	btd_lobby\_prestige_items::setup();	// prestige 2-10 items (menu btd_prestige, key 9)
 	btd_lobby\_hoverboard::setup();	// prestige item, opened from the Abilities menu and key 8
+	btd_lobby\_universal::setup();	// universal abilities (all classes), bought at the bench, keys H J K L
 
 	game["menu_btd_ability"] = "btd_ability";
 	precacheMenu(game["menu_btd_ability"]);
@@ -115,6 +116,12 @@ setup_icons()
 		return;
 
 	level.btd_ability_icons = true;
+	// universal abilities (_universal.gsc): shader btd_ab_ua_<id>
+	if(level.btd_ua)
+	{
+		for(i = 0; i < level.btd_ua_items.size; i++)
+			precacheShader("btd_ab_ua_" + level.btd_ua_items[i].id);
+	}
 	// every class's actives; the shader is "btd_ab_" + ability id
 	classes = getArrayKeys(level.btd_abilities);
 	for(c = 0; c < classes.size; c++)
@@ -420,6 +427,7 @@ player_init()
 	self create_hud();
 	self thread btd_lobby\_prestige_items::player_init();
 	self thread btd_lobby\_training::player_init();
+	self thread btd_lobby\_universal::player_init();
 	self thread menu_loop();
 	self thread hud_loop();
 
@@ -504,6 +512,8 @@ menu_loop()
 			self btd_lobby\_hoverboard::toggle();
 		else if(response == "active5")
 			self btd_lobby\_prestige_items::open_key();
+		else if(response.size > 3 && getSubStr(response, 0, 3) == "ua_")
+			self btd_lobby\_universal::key(getSubStr(response, 3));	// universal abilities, keys H J K L
 	}
 }
 
@@ -723,6 +733,7 @@ update_speed()
 		scale = 1.5;
 	if(isDefined(self.btd_fortress))
 		scale = 0;
+	scale = scale * self btd_lobby\_universal::speed_mult();	// Adrenaline, Fortify
 	if(isDefined(self.btd_infected))
 		scale = scale * level.infect_slow / 100.0;	// Brain Servant infection (btd_zombies\_servant.gsc)
 	self setMoveSpeedScale(scale);
@@ -3006,6 +3017,8 @@ incoming_damage(iDamage, attacker)
 		return 0;	// Prestige 2: Second Wind
 	if(zombie && isDefined(attacker.btd_stun_until) && attacker.btd_stun_until > now)
 		return 0;	// stunned zombies can't hit
+	if(zombie && self btd_lobby\_universal::dash_safe())
+		return 0;	// Dash: no zombie contact damage
 
 	pct = 100;
 	if(self has("plating"))
@@ -3017,12 +3030,15 @@ incoming_damage(iDamage, attacker)
 	if(isDefined(self.btd_fortress))
 		pct = pct * 30 / 100;
 	pct = pct * self btd_lobby\_training::resist_mult_pct() / 100;	// Training: Toughness
+	pct = pct * self btd_lobby\_universal::fortify_pct() / 100;	// Fortify
 	if(pct < 100)
 	{
 		iDamage = int(iDamage * pct / 100);
 		if(iDamage < 1)
 			iDamage = 1;
 	}
+
+	self btd_lobby\_universal::wind_check(iDamage);	// Second Wind: shield and health, once per wave
 
 	if(zombie && isDefined(self.btd_reflect_until) && self.btd_reflect_until > now)
 		damage_zombie(attacker, iDamage * 0.4, self, "MOD_BTD_REFLECT");	// Reflect Shield
