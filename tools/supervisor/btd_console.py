@@ -1177,6 +1177,7 @@ nav button.on{background:var(--surface-2);color:var(--text-primary);border-color
       <button id="lg-pause">Pauza</button><button id="lg-clear">Očisti</button>
       <label class="muted"><input type="checkbox" id="lg-follow" checked> prati kraj</label>
       <label class="muted"><input type="checkbox" id="lg-errs"> samo greške/upozorenja</label>
+      <label class="muted"><input type="checkbox" id="lg-chat"> samo chat</label>
       <button id="lg-dl">Spremi</button></div>
     <pre class="log logbox" id="lg-box"></pre></section>
 </div>
@@ -1366,13 +1367,21 @@ function spawnCtl(st){
 const lg = {es:null, src:"", lines:[], paused:false, pending:0};
 const LG_MAX = 5000;
 function lgState(t){ $("lg-state").textContent = t ?? (lg.es ? (lg.paused ? "pauzirano ("+lg.pending+" novih)" : "uživo · "+lg.lines.length+" linija") : "isključeno"); }
+// CoD4 writes chat to games_mp.log as "<time> say;<guid>;<slot>;<name>;<text>" (sayteam for team chat).
+const CHAT_RE = /^\s*(\d+:\d+\s+)?(say|sayteam);([^;]*);(\d+);([^;]*);(.*)$/;
+function chatLine(l){ const m=CHAT_RE.exec(l); return m ? (m[1]||"")+(m[2]==="sayteam"?"[tim] ":"")+m[5].replace(/\^[0-9:;]/g,"")+": "+m[6].replace(/[\x00-\x1f]/g,"") : null; }
 function lgMatcher(){
   const f=$("lg-filter").value, errs=$("lg-errs").checked; let re=null;
+  if($("lg-chat").checked){ const base=lgMatcher2(f,errs); return l=>{ const c=chatLine(l); return c!==null && base(c); }; }
+  return lgMatcher2(f,errs);
+}
+function lgMatcher2(f, errs){ let re=null;
   if(f.length>2 && f[0]==="/" && f.endsWith("/")){ try{ re=new RegExp(f.slice(1,-1),"i"); }catch(e){} }
   const low=f.toLowerCase();
   return l => (!errs || /\b(ERROR|WARN(ING)?|CRITICAL|Exception|Traceback)\b/i.test(l)) && (!f || (re ? re.test(l) : l.toLowerCase().includes(low)));
 }
 function lgLine(l, m){
+  if($("lg-chat").checked){ const c=chatLine(l); if(c!==null) return '<span class="l">'+esc(c)+'</span>'; }
   const cls = /\b(ERROR|CRITICAL|Exception|Traceback)\b/.test(l) ? "e" : /\bWARN(ING)?\b/.test(l) ? "w" : "";
   return '<span class="l '+cls+'">'+esc(l)+'</span>';
 }
@@ -1483,7 +1492,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
   $("adm-logout").onclick = async ()=>{ try{ await api("api/admin/logout",{}); }catch(e){} me=null; $("adm-login").style.display=""; $("adm-panel").style.display="none"; admOnly(false); };
   document.addEventListener("click", e=>{ const b=e.target.closest("button[data-a]"); if(b) admAction(JSON.parse(b.dataset.a)); });
   document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
-  $("lg-src").onchange = lgStart; $("lg-filter").oninput = lgRedraw; $("lg-errs").onchange = lgRedraw;
+  $("lg-src").onchange = lgStart; $("lg-filter").oninput = lgRedraw; $("lg-errs").onchange = lgRedraw; $("lg-chat").onchange = lgRedraw;
   $("lg-pause").onclick = ()=>{ lg.paused=!lg.paused; $("lg-pause").textContent = lg.paused?"Nastavi":"Pauza"; if(!lg.paused) lgRedraw(); lgState(); };
   $("lg-clear").onclick = ()=>{ lg.lines=[]; lgRedraw(); };
   $("lg-dl").onclick = ()=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([lg.lines.join("\n")],{type:"text/plain"})); a.download=(lg.src||"log")+".txt"; a.click(); };

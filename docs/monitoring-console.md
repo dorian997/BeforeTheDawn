@@ -134,6 +134,8 @@ U pregledniku: filter (tekst ili `/regex/`), samo greške/upozorenja, pauza (lin
 spremanje u datoteku. Rotacija i skraćivanje loga se prate. Traži admin ili moderator prijavu, najviše 6 istovremenih
 tokova, svako otvaranje ide u audit log. Iza nginxa treba `proxy_buffering off` za `/api/admin/logstream`.
 
+**Chat:** u kartici Logovi odaberi `games_mp` i uključi "samo chat": prikazuje `say` i `sayteam` linije kao "ime: poruka" (treba `logfile 1` i `g_log` u server.cfg, što je već postavljeno).
+
 **Pauza stvaranja servera (samo admin):** kartica Serveri ima prekidače za pauzu/nastavak zasebno za game servere i za
 lobby/safe zone (autoscale), ili za sve. Pauza ne gasi ništa što radi: lobiji koji traže game server dobiju stanje
 `waiting` ("paused by an admin"), a autoscale ne pokreće nove safe zone. Stanje je vidljivo u zaglavlju stranice i
