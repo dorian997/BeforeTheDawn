@@ -417,8 +417,14 @@ class AdminService:
         self.bans = BanList(c.get("bans_file") or os.path.join(data_dir, "bans.json"))
         self.discord = Discord(c["discord"])
         self.alerts = Alerts(c["alerts"], self.discord)
+        chat_cfg = dict(btd_anticheat.CHAT_DEFAULTS)
+        chat_cfg.update(c["anticheat"].get("chat") or {})
+        c["anticheat"]["chat"] = chat_cfg
         self.anticheat = btd_anticheat.AntiCheat(c["anticheat"].get("file") or os.path.join(data_dir, "anticheat.log"),
                                                  c["anticheat"], self.discord)
+        self.chatwatch = btd_anticheat.ChatWatch(self._chat_files, data_dir, self.anticheat.path, chat_cfg)
+        self.mutes = btd_anticheat.ChatMutes(os.path.join(data_dir, "chatmutes.json"), chat_cfg)
+        self.mute_applied = {}          # guid -> (server, slot) the mute command was sent for
         self.sessions = {}              # token -> {"user", "role", "expires", "addr"}
         self.failures = {}              # address -> (count, locked until)
         self.players = {}               # target id -> {"name", "kind", "players": [...], "error", "time"}
@@ -488,6 +494,10 @@ class AdminService:
             self.anticheat.update()
         except Exception:
             log.exception("admin: reading anticheat.log failed")
+        try:
+            self._chat_step()
+        except Exception:
+            log.exception("admin: chat filter failed")
         targets = self.targets()
         result = {}
         for tid, t in targets.items():
@@ -508,6 +518,71 @@ class AdminService:
         with self.lock:
             self.players = result
         return result
+
+    def _chat_files(self):
+        files = self.cfg["anticheat"]["chat"].get("files") or [p for n, p in self.cfg["log_files"].items() if n != "supervisor"]
+        return [p for p in files if p]
+
+    def _chat_step(self):
+        """Profanity found in the game logs: points in anticheat.log, a warning to the player and, after
+        `strikes` hits, a chat mute (24 h, then doubled each time) that is kept per GUID."""
+        chat = self.cfg["anticheat"]["chat"]
+        hits = self.chatwatch.poll()
+        if hits:
+            self.anticheat.update()
+        with self.lock:
+            online = {p["guid"]: (tid, p) for tid, e in self.players.items() for p in e["players"]}
+        action = chat.get("action", "log")
+        now = time.time()
+        if action in ("warn", "mute"):
+            for h in hits:
+                found = online.get(h["guid"])
+                if self.mutes.active(h["guid"], now):
+                    continue                    # already muted: the mute is re-applied below
+                if action == "mute":
+                    res = self.mutes.strike(h["guid"], h["name"], now)
+                else:
+                    res = ("warn", 0, 0)
+                if res[0] == "mute":
+                    self.audit.add("sustav", "chat_mute", "%s (%s): %g h zbog psovki" % (h["name"], h["guid"], res[1]))
+                    self.discord.send("🔇 **%s** (GUID %s) isključen iz chata na %g h zbog psovki." % (h["name"][:40], h["guid"], res[1]), "actions")
+                    self.mute_applied.pop(h["guid"], None)
+                    if found:
+                        self._say_to(found, "Isključen si iz chata na %g h zbog psovki." % res[1])
+                elif found:
+                    left = "" if res[0] == "warn" and not res[1] else " Upozorenje %d/%d." % (res[1], res[1] + res[2])
+                    self._say_to(found, "Ne psuj, molimo!" + left)
+        # keep mutes in force: apply to players who are online, lift them when they expire
+        if action == "mute":
+            for guid, (tid, p) in online.items():
+                key = (tid, p["slot"])
+                if self.mutes.active(guid, now):
+                    if self.mute_applied.get(guid) != key:
+                        self._chat_cmd(tid, chat.get("mute_command"), p)
+                        self.mute_applied[guid] = key
+                elif guid in self.mute_applied:
+                    self._chat_cmd(tid, chat.get("unmute_command"), p)
+                    del self.mute_applied[guid]
+
+    def _say_to(self, found, text):
+        tid, p = found
+        target = self.targets().get(tid)
+        if target is None:
+            return
+        try:
+            rcon(target["host"], target["port"], target["password"], 'tell %d "%s"' % (p["slot"], clean_text(text, 100)))
+        except (RconError, OSError) as e:
+            log.warning("admin: chat warning failed: %s", e)
+
+    def _chat_cmd(self, tid, template, p):
+        target = self.targets().get(tid)
+        if target is None or not template:
+            return
+        cmd = str(template).replace("{slot}", str(int(p["slot"]))).replace("{guid}", re.sub(r"\W", "", p["guid"]))
+        try:
+            rcon(target["host"], target["port"], target["password"], cmd)
+        except (RconError, OSError) as e:
+            log.warning("admin: chat command '%s' failed: %s", cmd, e)
 
     def poll_loop(self):
         while True:
@@ -549,7 +624,7 @@ class AdminService:
         user, role = sess["user"], ROLES[sess["role"]]
         need = {"kick": 1, "ban": 1, "say": 1, "tell": 1, "unban": 2, "restart_match": 2, "stop_server": 2,
                 "spawn_pause": 2, "spawn_resume": 2, "set_cvar": 2, "spawn_boss": 2, "rcon": 2,
-                "zone_start": 2, "zone_stop": 2, "ac_clear": 1}
+                "zone_start": 2, "zone_stop": 2, "ac_clear": 1, "chat_unmute": 1}
         if action not in need:
             raise AdminError("nepoznata radnja")
         if role < need[action]:
@@ -572,6 +647,11 @@ class AdminService:
             if not self.bans.remove(guid):
                 raise AdminError("ban ne postoji", 404)
             return "unban %s" % guid
+        if action == "chat_unmute":
+            guid = str(req.get("guid", ""))
+            if not self.mutes.unmute(guid):
+                raise AdminError("igrač nije utišan", 404)
+            return "chat: skinuto utišavanje za %s" % guid
         if action == "ac_clear":
             guid = str(req.get("guid", ""))
             if not guid:
@@ -706,7 +786,7 @@ class AdminService:
             servers = [{"id": tid, **{k: v for k, v in e.items() if k != "time"}, "age": int(now - e["time"])}
                        for tid, e in self.players.items()]
         return {"user": sess["user"], "role": sess["role"], "servers": servers,
-                "suspects": self.anticheat.suspects(), "bans": self.bans.active(), "audit": self.audit.tail(60),
+                "suspects": self.anticheat.suspects(), "chat_mutes": self.mutes.listing(), "bans": self.bans.active(), "audit": self.audit.tail(60),
                 "log_files": self.log_sources(), "spawn_paused": dict(self.console.sup.spawn_paused),
                 "allowed_settings": self.console.sup.cfg["allowed_settings"], "rcon_allowed": self.cfg["rcon_allowed"],
                 "auto_zones": sorted(self.console.sup.zonescale.zones) if self.console.sup.zonescale.enabled else None,

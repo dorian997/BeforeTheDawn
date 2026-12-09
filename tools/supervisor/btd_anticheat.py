@@ -8,16 +8,31 @@ Log line:  time|guid|server|kind|points|total|name|detail     (one per event, al
 Only the Python standard library is needed. The console config (console.admin.anticheat):
     "window_hours": 24,     points older than this do not count
     "alert_points": 15,     one Discord message when a player reaches this many points in the window
-    "tail_kb": 2048         how much of the end of a big file is read at start
+    "tail_kb": 2048,        how much of the end of a big file is read at start
+    "chat": {...}           profanity filter, see ChatWatch below
 """
 
 import collections
 import os
+import re
+import shutil
 import threading
 import time
+import unicodedata
 
-DEFAULTS = {"window_hours": 24, "alert_points": 15, "tail_kb": 2048, "file": ""}
-KINDS = ("snap", "head", "wall", "rate", "cur", "xp", "flood")
+CHAT_DEFAULTS = {
+    "enabled": True,
+    "action": "mute",       # log = only points; warn = also tell the player; mute = warn, mute after `strikes` hits
+    "points": 1,            # suspicion points per hit
+    "strikes": 3,           # hits that lead to a mute (the counter starts again after each mute)
+    "mute_hours": 24,       # first mute; every next mute of the same player is twice as long (48 h, 96 h, ...)
+    "mute_command": "mute {slot}",      # rcon command that silences a player in chat (check it on your CoD4X version)
+    "unmute_command": "unmute {slot}",
+    "words_file": "",       # default btd_data/profanity.txt (created from profanity_default.txt)
+    "files": [],            # game logs to read for chat; default: every console.admin.log_files entry except supervisor
+}
+DEFAULTS = {"window_hours": 24, "alert_points": 15, "tail_kb": 2048, "file": "", "chat": dict(CHAT_DEFAULTS)}
+KINDS = ("snap", "head", "wall", "rate", "cur", "xp", "flood", "chat")
 
 
 def parse_line(line):
@@ -148,3 +163,212 @@ class AntiCheat:
             kinds = ", ".join("%s %d" % (k, v) for k, v in sorted(s["kinds"].items(), key=lambda kv: -kv[1]))
             self.discord.send("🚨 Sumnjiv igrač **%s** (GUID %s): %d bodova (%s). Zadnji server: %s"
                               % (s["name"][:40], s["guid"], s["points"], kinds, s["server"] or "-"), "alerts")
+
+
+# =============================================================================== profanity filter
+
+CHAT_RE = re.compile(r"^\s*(?:\d+:\d+\s+)?(say|sayteam);([^;]*);(\d+);([^;]*);(.*)$")
+LEET = str.maketrans({"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s"})
+
+
+def normalize(text):
+    """lower case, no CoD4 colour codes, no diacritics, simple leetspeak undone; words split on anything else."""
+    text = re.sub(r"\^[0-9:;]", "", text or "").lower()
+    text = text.replace("đ", "dj").replace("Đ", "dj")
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c))
+    return text.translate(LEET)
+
+
+def load_words(text):
+    exact, prefix = set(), set()
+    for line in (text or "").splitlines():
+        w = normalize(line.split("#", 1)[0].strip())
+        w = re.sub(r"[^a-z*]", "", w)
+        if not w or w == "*":
+            continue
+        if w.endswith("*"):
+            if len(w) > 2:
+                prefix.add(w[:-1])
+        else:
+            exact.add(w)
+    return exact, prefix
+
+
+def find_bad_word(text, exact, prefix):
+    """The first listed word in the message, or None. Whole words only (no "Scunthorpe" problem), plus * prefixes.
+    Letters spaced out one by one ("k u r a c") are joined first."""
+    norm = normalize(text)
+    tokens = re.findall(r"[a-z]+", norm)
+    joined = []
+    run = ""
+    for t in tokens + [""]:
+        if len(t) == 1:
+            run += t
+            continue
+        if len(run) >= 4:
+            joined.append(run)
+        run = ""
+    for t in tokens + joined:
+        if t in exact or any(t.startswith(p) for p in prefix):
+            return t
+    return None
+
+
+class ChatWatch:
+    """Follows the game server logs (games_mp.log), finds profanity in chat and appends a `chat` event to
+    anticheat.log, so it shows in the same list as the other suspicions. Starts at the end of each file."""
+
+    def __init__(self, files_fn, data_dir, log_path, cfg=None, default_words=None):
+        c = dict(CHAT_DEFAULTS)
+        c.update(cfg or {})
+        self.cfg = c
+        self.files_fn = files_fn
+        self.log_path = log_path
+        self.words_path = c.get("words_file") or os.path.join(data_dir, "profanity.txt")
+        self.default_words = default_words or os.path.join(os.path.dirname(os.path.abspath(__file__)), "profanity_default.txt")
+        self.pos = {}                    # path -> [inode, offset]
+        self.words = (set(), set())
+        self.words_mtime = None
+        self.lock = threading.Lock()
+
+    def _reload_words(self):
+        if not os.path.exists(self.words_path):
+            try:
+                os.makedirs(os.path.dirname(self.words_path) or ".", exist_ok=True)
+                shutil.copyfile(self.default_words, self.words_path)
+            except OSError:
+                pass
+        try:
+            m = os.stat(self.words_path).st_mtime
+            if m != self.words_mtime:
+                with open(self.words_path, encoding="utf-8", errors="replace") as f:
+                    self.words = load_words(f.read())
+                self.words_mtime = m
+        except OSError:
+            if self.words_mtime is None:
+                try:
+                    with open(self.default_words, encoding="utf-8") as f:
+                        self.words = load_words(f.read())
+                except OSError:
+                    pass
+                self.words_mtime = 0
+
+    def poll(self, now=None):
+        """-> list of hits {"guid", "slot", "name", "word", "text", "t"} found since the last call."""
+        if not self.cfg.get("enabled"):
+            return []
+        now = int(now if now is not None else time.time())
+        hits = []
+        with self.lock:
+            self._reload_words()
+            for path in self.files_fn():
+                try:
+                    st = os.stat(path)
+                except OSError:
+                    continue
+                inode = getattr(st, "st_ino", None)
+                pos = self.pos.get(path)
+                if pos is None:
+                    self.pos[path] = [inode, st.st_size]       # first time: skip the history
+                    continue
+                if pos[0] != inode or st.st_size < pos[1]:
+                    pos[0], pos[1] = inode, 0                  # rotated or truncated: read it all
+                if st.st_size <= pos[1]:
+                    continue
+                try:
+                    with open(path, "rb") as f:
+                        f.seek(pos[1])
+                        data = f.read(min(st.st_size - pos[1], 4 * 1024 * 1024))
+                except OSError:
+                    continue
+                end = data.rfind(b"\n")
+                if end < 0:
+                    continue
+                pos[1] += end + 1
+                for line in data[:end + 1].decode("utf-8", "replace").splitlines():
+                    m = CHAT_RE.match(line)
+                    if not m:
+                        continue
+                    guid, slot, name, text = m.group(2), int(m.group(3)), m.group(4), m.group(5)
+                    word = find_bad_word(text, *self.words)
+                    if word and guid and guid != "0":
+                        hits.append({"guid": guid, "slot": slot, "name": re.sub(r"\^[0-9:;]", "", name), "word": word,
+                                     "text": re.sub(r"[\x00-\x1f|]", " ", text)[:80], "t": now})
+        for h in hits:
+            self._write(h)
+        return hits
+
+    def _write(self, h):
+        line = "%d|%s|%s|chat|%d|%d|%s|%s\n" % (h["t"], h["guid"], "chat", int(self.cfg["points"]), int(self.cfg["points"]),
+                                              h["name"].replace("|", "/"), ("%s: %s" % (h["word"], h["text"])))
+        try:
+            with open(self.log_path, "a", encoding="utf-8") as f:
+                f.write(line)
+        except OSError:
+            pass
+
+
+class ChatMutes:
+    """Profanity strikes and chat mutes per GUID, kept in btd_data/chatmutes.json (survives restarts and
+    server changes). Every `strikes` hits give a mute: mute_hours, then twice that, then four times, ..."""
+
+    def __init__(self, path, cfg):
+        self.path = path
+        self.cfg = cfg
+        self.lock = threading.Lock()
+        self.data = {}
+        try:
+            import json
+            with open(path, encoding="utf-8") as f:
+                self.data = json.load(f)
+        except (OSError, ValueError):
+            self.data = {}
+
+    def _save(self):
+        import json
+        tmp = self.path + ".tmp"
+        try:
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(self.data, f)
+            os.replace(tmp, self.path)
+        except OSError:
+            pass
+
+    def strike(self, guid, name, now=None):
+        """Registers one profanity hit. -> ("warn", strikes_so_far, left) or ("mute", hours, until)."""
+        now = int(now if now is not None else time.time())
+        need = max(1, int(self.cfg["strikes"]))
+        with self.lock:
+            e = self.data.setdefault(guid, {"strikes": 0, "mutes": 0, "until": 0, "name": name})
+            e["name"] = name
+            e["strikes"] += 1
+            if e["strikes"] >= need:
+                e["strikes"] = 0
+                hours = float(self.cfg["mute_hours"]) * (2 ** e["mutes"])
+                e["mutes"] += 1
+                e["until"] = now + int(hours * 3600)
+                self._save()
+                return ("mute", hours, e["until"])
+            self._save()
+            return ("warn", e["strikes"], need - e["strikes"])
+
+    def active(self, guid, now=None):
+        now = int(now if now is not None else time.time())
+        e = self.data.get(guid)
+        return bool(e and e["until"] > now)
+
+    def listing(self, now=None):
+        now = int(now if now is not None else time.time())
+        with self.lock:
+            return sorted(({"guid": g, "name": e["name"], "until": e["until"], "mutes": e["mutes"], "strikes": e["strikes"]}
+                           for g, e in self.data.items() if e["until"] > now), key=lambda x: x["until"])
+
+    def unmute(self, guid):
+        with self.lock:
+            e = self.data.get(guid)
+            if not e or not e["until"]:
+                return False
+            e["until"] = 0
+            self._save()
+            return True

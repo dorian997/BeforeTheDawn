@@ -264,4 +264,55 @@ code, st, _ = call("/api/admin/state", cookie=mod)
 assert code == 200 and st["suspects"] and st["suspects"][0]["guid"] == "99999" and st["suspects"][0]["points"] == 4, st.get("suspects")
 assert act(mod, action="ac_clear", guid="99999")[0] == 200
 assert call("/api/admin/state", cookie=mod)[1]["suspects"] == []
+
+# --- profanity filter
+ex, pre = AC.load_words("# komentar\njeb*\nkurac\nfuck\n")
+bad = lambda t: AC.find_bad_word(t, ex, pre)
+assert bad("jebem ti") == "jebem" and bad("Ti si KURAC") == "kurac" and bad("k u r a c") == "kurac"
+assert bad("f^1u^7ck") == "fuck" and bad("fu(k") is None and bad("f0ck") is None and bad("fuck!") == "fuck"
+assert bad("pozdrav svima, dobar meč") is None and bad("kuracek") is None and bad("class of 2020") is None
+assert bad("JEBO") == "jebo" and bad("jeb") == "jeb"
+cdir = tempfile.mkdtemp(); glog = os.path.join(cdir, "games_mp.log"); open(glog, "w").write("  1:00 say;77;3;Old;kurac iz proslosti\n")
+alog = os.path.join(cdir, "anticheat.log")
+cw = AC.ChatWatch(lambda: [glog], cdir, alog, {"points": 2})
+assert cw.poll() == [] and os.path.exists(os.path.join(cdir, "profanity.txt"))      # history skipped, word list created
+with open(glog, "a") as f:
+    f.write("  2:00 say;77;3;^1Bad^7Guy;Ti si KURAC\n  2:01 sayteam;88;4;Fine;dobar meč\n  2:02 say;0;5;Bot;kurac\n  2:03 say;99;6;Half;jeb")
+hits = cw.poll()
+assert [(h["guid"], h["slot"], h["name"], h["word"]) for h in hits] == [("77", 3, "BadGuy", "kurac")], hits
+ev = [AC.parse_line(l) for l in open(alog)]
+assert len(ev) == 1 and ev[0]["kind"] == "chat" and ev[0]["points"] == 2 and "kurac" in ev[0]["detail"], ev
+assert cw.poll() == []                                                                 # nothing twice, half line waits
+with open(os.path.join(cdir, "profanity.txt"), "a") as f: f.write("\nzlocesto\n")
+os.utime(os.path.join(cdir, "profanity.txt"), (time.time() + 5, time.time() + 5))
+with open(glog, "a") as f: f.write("\n  2:04 say;99;6;Half;zlocesto\n")
+assert [h["word"] for h in cw.poll()] == ["jeb", "zlocesto"]                                  # word list reloaded when edited
+
+# --- strikes and mutes: 3 hits = 24 h, then 48 h, 96 h; kept on disk
+mp = os.path.join(cdir, "chatmutes.json")
+cm = AC.ChatMutes(mp, dict(AC.CHAT_DEFAULTS))
+T = 1000000
+assert cm.strike("77", "A", T) == ("warn", 1, 2) and cm.strike("77", "A", T + 1) == ("warn", 2, 1)
+assert cm.strike("77", "A", T + 2) == ("mute", 24.0, T + 2 + 86400) and cm.active("77", T + 3) and not cm.active("77", T + 2 + 86400)
+for i in range(2): cm.strike("77", "A", T + 90000 + i)
+assert cm.strike("77", "A", T + 90005) == ("mute", 48.0, T + 90005 + 172800)
+for i in range(2): cm.strike("77", "A", T + 300000 + i)
+assert cm.strike("77", "A", T + 300005)[:2] == ("mute", 96.0)
+assert AC.ChatMutes(mp, dict(AC.CHAT_DEFAULTS)).active("77", T + 300006)                 # survives a restart
+assert cm.unmute("77") and not cm.active("77", T + 300006) and not cm.unmute("77")
+
+# --- through the console: 3 profanity hits mute the player with the rcon command, the audit log records it
+con.admin.cfg["anticheat"]["chat"]["files"] = [os.path.join(d, "g.log")]
+open(os.path.join(d, "g.log"), "w").write("")
+con.admin.chatwatch.poll()                                    # remember the end of the file
+time.sleep(0.8); got.clear()
+with open(os.path.join(d, "g.log"), "a") as f:
+    for i in range(3): f.write("  3:0%d say;99999;1;Bad^7Guy;ti si kurac\n" % i)
+time.sleep(1.5)
+assert any(c.startswith('tell 1 "Ne psuj') for c in got), got
+assert "mute 1" in got and any("Isključen" in c for c in got), got
+assert con.admin.mutes.active("99999")
+assert [m["guid"] for m in call("/api/admin/state", cookie=mod)[1]["chat_mutes"]] == ["99999"]
+assert act(mod, action="chat_unmute", guid="99999")[0] == 200 and not con.admin.mutes.active("99999")
+got.clear(); time.sleep(1.0); assert "unmute 1" in got, got
 print("anticheat tests ok")

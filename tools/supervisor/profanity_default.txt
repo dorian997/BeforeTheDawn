@@ -1,0 +1,48 @@
+# Popis zabranjenih riječi, jedna po retku. Retci s # su komentari.
+# Piši bez dijakritika (č, ć, š, ž, đ se pretvaraju u c, c, s, z, dj). Velika slova nisu bitna.
+# Riječ na kraju sa * znači "sve što počinje ovako" (npr. jeb* hvata jebem, jebo, jebote).
+# Bez * riječ mora biti cijela (da "kurac" ne hvata ime "Kuracek" ... ali "kurcina" treba posebno).
+# Urediti se smije uživo: konzola učita datoteku opet kad se promijeni.
+jeb*
+kurac
+kurca
+kurcu
+kurcina
+kurva
+kurve
+kurvo
+pizd*
+picka
+picku
+pickin*
+govno
+sranje
+sranja
+sere
+seres
+jebi
+majku
+peder
+pederu
+pedercina
+cigan
+cigo
+drolja
+drolje
+mrzim
+fuck
+fucker
+fucking
+fuk
+shit
+bitch
+bastard
+asshole
+cunt
+dick
+nigger
+nigga
+faggot
+retard
+whore
+slut

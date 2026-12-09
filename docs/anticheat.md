@@ -33,6 +33,27 @@ Konzola čita `btd_data/anticheat.log` svakih nekoliko sekundi; svi serveri piš
 
 Format retka: `vrijeme|guid|server|vrsta|bodovi|ukupno|ime|detalj`.
 
+## Psovke u chatu
+
+Supervisor čita `games_mp.log` (svi unosi iz `console.admin.log_files`) i traži riječi s popisa
+`btd_data/profanity.txt` (pri prvom pokretanju se kopira iz `tools/supervisor/profanity_default.txt`; uredi ga i konzola
+ga sama ponovno učita). `jeb*` znači "sve što počinje s jeb", ostalo mora biti cijela riječ. Boje (`^1`), dijakritici,
+jednostavno leet pisanje (`k0kos`) i razmaknuta slova (`k u r a c`) se ujednačuju.
+
+- Svaka psovka: igrač dobije poruku "Ne psuj, molimo! Upozorenje n/3" i 1 bod u kartici Sumnjivi (vrsta `chat`).
+- 3. psovka: **isključen iz chata 24 h**. Brojač upozorenja ide ispočetka, a svako sljedeće isključenje je dvostruko dulje (48 h, 96 h, ...).
+- Stanje se pamti po GUID-u u `btd_data/chatmutes.json`, pa preživljava restart i promjenu servera. Kad igrač uđe na server, isključenje se ponovno primijeni.
+- Kartica Sumnjivi ima popis utišanih i gumb **Skini** (skida isključenje, a brojač udvostručenja ostaje).
+- Povijest chata se ne čita unatrag: konzola kreće od kraja loga. Svako isključenje ide u audit log i na Discord.
+
+Postavke u `console.admin.anticheat.chat`: `enabled`, `action` (`log` samo bodovi, `warn` samo upozorenje, `mute` zadano),
+`strikes` (3), `mute_hours` (24), `points`, `words_file`, `files`, `mute_command` i `unmute_command`.
+
+**Važno:** CoD4 nema ugrađeno utišavanje chata, pa isključenje ide preko rcon naredbe iz `mute_command` (zadano `mute {slot}`,
+`{slot}` se zamijeni brojem slota). Nisam mogao potvrditi da tvoja CoD4X verzija ima baš tu naredbu: probaj na test serveru
+(`rcon mute 0`). Ako se zove drugačije ili je nema, promijeni `mute_command` / `unmute_command`. Dok naredba ne radi,
+upozorenja, bodovi i zapis isključenja rade, ali igrač i dalje može pisati.
+
 ## Ograničenja
 
 - Aimbot koji se ponaša "ljudski" prolazi. Ovo je pomoć moderatorima, ne jamstvo.

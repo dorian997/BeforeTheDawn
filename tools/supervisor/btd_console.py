@@ -1177,6 +1177,7 @@ b.critical{color:var(--critical)} b.warning{color:var(--warning)}
     <div class="muted" style="margin-bottom:8px">Server sam ne kicka (osim ako je <code>btd_ac_autokick</code> uključen): bodove daju provjere u modu (snap, headshot postotak, zid, brzina ubijanja, nagli rast valute/XP, flood menija).
       Bodovi vrijede zadnjih sati koje podesiš u <code>anticheat.window_hours</code>. Kick i ban rade samo dok je igrač online; "Čist" briše njegove bodove.</div>
     <div id="sus-list"></div></section>
+  <section class="card"><h2>Utišani u chatu</h2><div id="sus-mutes"></div></section>
 </div>
 <div class="tab" id="t-logs">
   <section class="card"><h2>Live log <span class="now" id="lg-state"></span></h2>
@@ -1469,6 +1470,8 @@ function admRender(st){
       (o ? btn("Kick",{action:"kick",server:o.s.id,slot:o.p.slot,guid:x.guid},"danger") + btn("Ban",{action:"ban",server:o.s.id,slot:o.p.slot,guid:x.guid},"danger") : "") +
         btn("Čist",{action:"ac_clear",guid:x.guid})];
   }), "Nema sumnjivih igrača.");
+  $("sus-mutes").innerHTML = table([["Igrač"],["GUID"],["Do"],["Utišavanja",1],["Radnje"]], (st.chat_mutes||[]).map(m=>[
+    esc(m.name), esc(m.guid), when(m.until), m.mutes, btn("Skini",{action:"chat_unmute",guid:m.guid})]), "Nitko nije utišan.");
   $("adm-bans").innerHTML = table([["Igrač"],["GUID"],["Razlog"],["Banirao"],["Ističe"],["Radnje"]], st.bans.map(b=>[
     esc(b.name), esc(b.guid), esc(b.reason), esc(b.by), b.until?when(b.until):"trajno",
     adm ? btn("Skini ban",{action:"unban",guid:b.guid}) : ""]), "Nema aktivnih banova.");
