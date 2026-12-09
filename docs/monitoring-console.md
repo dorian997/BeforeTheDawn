@@ -134,10 +134,19 @@ U pregledniku: filter (tekst ili `/regex/`), samo greške/upozorenja, pauza (lin
 spremanje u datoteku. Rotacija i skraćivanje loga se prate. Traži admin ili moderator prijavu, najviše 6 istovremenih
 tokova, svako otvaranje ide u audit log. Iza nginxa treba `proxy_buffering off` za `/api/admin/logstream`.
 
+**Chat:** u kartici Logovi odaberi `games_mp` i uključi "samo chat": prikazuje `say` i `sayteam` linije kao "ime: poruka" (treba `logfile 1` i `g_log` u server.cfg, što je već postavljeno).
+
 **Pauza stvaranja servera (samo admin):** kartica Serveri ima prekidače za pauzu/nastavak zasebno za game servere i za
 lobby/safe zone (autoscale), ili za sve. Pauza ne gasi ništa što radi: lobiji koji traže game server dobiju stanje
 `waiting` ("paused by an admin"), a autoscale ne pokreće nove safe zone. Stanje je vidljivo u zaglavlju stranice i
 pamti se u `btd_data/spawn_pause.json`, pa vrijedi i nakon restarta supervisora.
+
+**Upravljanje (kartica Serveri, samo admin):**
+- *Cvarovi*: samo dvarovi iz `allowed_settings` (isti popis i raspon kao za safe zonu), cijeli brojevi, na jedan game server ili sve. Ide kroz rcon `set`, pa vrijedi do kraja tog meča.
+- *Boss*: spawn bossa (`btd_spawnboss`, 1-6 ili ime) na odabranom game serveru, radi samo dok traje val.
+- *rcon*: samo prva riječ iz `admin.rcon_allowed` (default `status map_restart fast_restart map_rotate map say serverinfo`); argumenti gube `;` i navodnike, `map` prima samo ime mape. Odgovor servera ide u audit log.
+- *Safe zone*: "Pokreni novu zonu" i "Ugasi" za zone koje je pokrenuo autoscale (`safezone.enabled`); ručno pokrenute zone konzola ne gasi. Radi i kad je spawnanje zona pauzirano.
+- Dodjela valute nije moguća bez promjene u GSC-u (nema rcon hooka), pa nije uključena.
 
 Nije uključeno: mute (CoD4 nema hook za chat bez promjene u GSC/CoD4X pluginu) i restart samog supervisora.
 

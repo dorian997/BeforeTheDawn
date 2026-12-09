@@ -166,3 +166,15 @@ zs.cfg["gate_port"] = 28960
 zs.write_files(zs.projection())
 assert ret()["entry"] == "1.2.3.4:28960", ret()
 print("entry ok")
+
+# admin start/stop from the console: queued, done in the supervisor tick, ignores the pause switch
+before = set(zs.zones)
+sup.set_spawn_paused("zone", True)
+sup.admin_zone.append(("start", None)); sup.tick()
+new = set(zs.zones) - before
+assert len(new) == 1, new
+zid = new.pop()
+sup.admin_zone.append(("stop", "z28960")); sup.tick()                 # not started by us: refused
+sup.admin_zone.append(("stop", zid)); sup.tick(); assert zid not in zs.zones
+sup.set_spawn_paused("zone", False)
+print("admin zone ok")

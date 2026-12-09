@@ -331,6 +331,24 @@ class ZoneScaler:
             return
         self.start(port, p, now)
 
+    def admin_op(self, op, zid=None):
+        """Start or stop one safe zone on request of a console admin (called from the supervisor tick).
+        Only zones this scaler started can be stopped; it ignores the pause switch and max_zones."""
+        now = self.clock()
+        live = self.read_zones()
+        if op == "stop":
+            a = self.zones.get(zid)
+            if a is None:
+                self.log.warning("admin: zone %s was not started by the autoscaler, not stopping it", zid)
+                return False
+            self.stop(a, "stopped by an admin from the console")
+            return True
+        port = self.free_port(live, now)
+        if port is None:
+            self.log.warning("admin: no free safe zone port in %d-%d", self.cfg["port_first"], self.cfg["port_last"])
+            return False
+        return self.start(port, self.projection(live), now) is not None
+
     def free_port(self, live, now):
         c = self.cfg
         taken = {z["port"] for z in live.values()} | {a.port for a in self.zones.values()}

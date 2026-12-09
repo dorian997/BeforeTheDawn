@@ -181,6 +181,27 @@ assert not sup.servers
 assert act(adm, action="spawn_resume", kind="all")[0] == 200 and not any(sup.spawn_paused.values())
 S.remove_file(sup.request_path("r1")); sup.tick()
 
+# phase 2: cvars (allowed_settings only), boss, raw rcon allowlist, safe zone start/stop
+sup.servers["g2"] = S.GameServer("g2", port, None, FakeProc())          # reachable through the fake rcon server
+got.clear()
+assert act(mod, action="set_cvar", server="g2", name="btd_zomspeed", value=3)[0] == 403
+assert act(adm, action="set_cvar", server="g2", name="rcon_password", value=3)[0] == 400        # not allowed
+assert act(adm, action="set_cvar", server="g2", name="btd_zomspeed", value=99)[0] == 400        # out of range
+assert act(adm, action="set_cvar", server="g2", name="btd_zomspeed", value="3; quit")[0] == 400
+code, r, _ = act(adm, action="set_cvar", server="all", name="btd_zomspeed", value=3)
+assert code == 200 and "set btd_zomspeed 3" in got, (code, r, got)
+got.clear()
+assert act(adm, action="spawn_boss", server="g2", boss="reaper")[0] == 200 and got == ["set btd_spawnboss reaper"], got
+assert act(adm, action="spawn_boss", server="g2", boss="x; quit")[0] == 400
+got.clear()
+assert act(adm, action="rcon", server="g2", command="map_restart")[0] == 200 and got == ["map_restart"]
+assert act(adm, action="rcon", server="g2", command="quit")[0] == 400
+assert act(adm, action="rcon", server="g2", command="rcon_password x")[0] == 400
+assert act(adm, action="rcon", server="g2", command="map mp_crash; quit")[0] == 400
+assert act(adm, action="rcon", server="g2", command="say hej; quit")[0] == 200 and got[-1] == "say hej  quit", got
+assert act(adm, action="zone_start")[0] == 400                      # autoscale is off in this test
+del sup.servers["g2"]
+
 # lockout after repeated failures
 for _ in range(3): call("/api/admin/login", {"user": "mod", "password": "bad"})
 assert call("/api/admin/login", {"user": "mod", "password": "m-pass"})[0] == 429
