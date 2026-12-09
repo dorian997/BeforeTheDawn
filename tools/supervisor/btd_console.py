@@ -753,6 +753,12 @@ class Console:
         point = {"t": int(now), "cpu": host["cpu"],
                  "mem": (host["mem_used"] / host["mem_total"] * 100) if host["mem_total"] else None,
                  "net_in": host["net_in"], "net_out": host["net_out"], "players": players_total}
+        for label, proc_info in ([(g["id"], g["process"]) for g in games] +
+                                 [(z["name"], z["process"]) for z in zones if z.get("process")]):
+            if proc_info.get("cpu") is not None:
+                point["c:" + label] = proc_info["cpu"]          # % of one core
+            if proc_info.get("rss") is not None:
+                point["m:" + label] = proc_info["rss"] / 1048576.0     # MB
         snap["spawn_paused"] = dict(self.sup.spawn_paused)
         snap["admin"] = {"enabled": self.admin is not None}
         if self.admin is not None:
@@ -1127,6 +1133,8 @@ nav button.on{background:var(--surface-2);color:var(--text-primary);border-color
     <div class="card"><h2>Mreža <span class="now" id="now-net"></span></h2>
       <div class="legend"><span><i style="background:var(--series-1)"></i>ulaz</span><span><i style="background:var(--series-2)"></i>izlaz</span></div>
       <svg class="spark" id="ch-net" style="height:74px"></svg></div>
+    <div class="card" style="grid-column:1/-1"><h2>CoD4 serveri: CPU <span class="now">% jedne jezgre po procesu</span></h2><div class="legend" id="lg-cpu"></div><svg class="spark" id="ch-scpu" style="height:130px"></svg></div>
+    <div class="card" style="grid-column:1/-1"><h2>CoD4 serveri: RAM <span class="now">MB po procesu</span></h2><div class="legend" id="lg-mem"></div><svg class="spark" id="ch-smem" style="height:130px"></svg></div>
     <div class="card"><h2>Igrači ukupno <span class="now" id="now-players"></span></h2><svg class="spark" id="ch-players"></svg></div>
   </section>
   <section class="card" id="alerts-card" style="display:none"><h2>Upozorenja</h2><div id="alerts"></div></section>
@@ -1231,6 +1239,16 @@ function spark(svg, hist, series, fmt, max){
   svg.onmouseleave = () => { $("tip").style.display="none"; const c=svg.querySelector(".cross"); if(c) c.setAttribute("visibility","hidden"); };
 }
 
+const PAL=["#338ced","#e76624","#0aac23","#fbb315","#a56ee0","#2ec4b6","#e05297","#9c9c9c","#c9d13a","#7aa2f7"];
+function procCharts(hist){
+  for(const [pre,svgId,legId,fmt] of [["c:","ch-scpu","lg-cpu",v=>v==null?null:v.toFixed(0)+" %"],["m:","ch-smem","lg-mem",v=>v==null?null:v.toFixed(0)+" MB"]]){
+    const seen=new Set(); hist.forEach(p=>Object.keys(p).forEach(k=>k.startsWith(pre)&&seen.add(k.slice(2))));
+    const last=hist.length?hist[hist.length-1]:{}, names=[...seen].sort((a,b)=>((last[pre+b]||0)-(last[pre+a]||0))).slice(0,PAL.length);
+    const series=names.map((n,i)=>({key:pre+n,color:PAL[i],label:n}));
+    $(legId).innerHTML = names.length ? series.map(s=>'<span><i style="background:'+s.color+'"></i>'+esc(s.label)+' <b>'+(fmt(last[s.key])||"-")+'</b></span>').join("") : "nema pokrenutih servera";
+    spark($(svgId), hist, series, fmt, pre==="c:"?null:null);
+  }
+}
 function render(d){
   const h=d.host, s=d.summary;
   $("meta").textContent = h.name+" · "+h.os+" · "+h.cores+" jezgri · osvježeno "+new Date(d.time*1000).toLocaleTimeString()+(h.psutil?"":" · bez psutil");
@@ -1251,6 +1269,7 @@ function render(d){
   spark($("ch-cpu"), hist, [{key:"cpu",color:"var(--series-1)"}], pct, 100);
   spark($("ch-mem"), hist, [{key:"mem",color:"var(--series-1)"}], pct, 100);
   spark($("ch-net"), hist, [{key:"net_in",color:"var(--series-1)",label:"ulaz"},{key:"net_out",color:"var(--series-2)",label:"izlaz"}], rate, null);
+  procCharts(hist);
   spark($("ch-players"), hist, [{key:"players",color:"var(--series-1)"}], v=>v==null?null:String(v), null);
 
   $("zones").innerHTML = table(

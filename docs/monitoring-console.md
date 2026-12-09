@@ -3,7 +3,7 @@
 Supervisor može servirati web stranicu koja pokazuje sve što radi na računalu: CPU, RAM, mrežu i disk
 računala, safe zonu (online, mapa, igrači s pingom), svaki game server (stanje, val, igrači, uptime,
 heartbeat, CPU i RAM procesa), otvorene lobije, mečeve u tijeku i zadnjih 100 linija loga supervisora.
-Stranica se osvježava svake 2 sekunde i ima grafove za zadnjih 10 minuta. Bez `console.admin` konzola samo čita; admin i moderacija su opcionalni (vidi dolje).
+Stranica se osvježava svake 2 sekunde i ima grafove za zadnjih 10 minuta, uključujući CPU (% jedne jezgre) i RAM (MB) svakog game servera i safe zone zasebno. Bez `console.admin` konzola samo čita; admin i moderacija su opcionalni (vidi dolje).
 
 ## Uključivanje
 
