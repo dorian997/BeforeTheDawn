@@ -163,10 +163,28 @@ regen_loop()
 // Menu (btd_shop_items, driven from the upgrade bench)
 //================================================================================================
 
+// The screen lists the Training upgrades, then the universal abilities (_universal.gsc), 8 rows
+// per page.
+entries()
+{
+	list = [];
+	if(level.btd_su)
+	{
+		for(i = 0; i < level.btd_su_items.size; i++)
+			list[list.size] = level.btd_su_items[i];
+	}
+	if(level.btd_ua)
+	{
+		for(i = 0; i < level.btd_ua_items.size; i++)
+			list[list.size] = level.btd_ua_items[i];
+	}
+	return list;
+}
+
 // Opens the list in the btd_shop_items menu (the 32 menu limit leaves no room for a new menu).
 open_menu()
 {
-	if(!level.btd_su)
+	if(!level.btd_su && !level.btd_ua)
 	{
 		self iPrintLnBold("Training is off on this server");
 		return;
@@ -177,68 +195,39 @@ open_menu()
 		return;
 	}
 	self.btd_shop_cat = "training";
-	self show_page();
-}
-
-// Responses of btd_shop_items while self.btd_shop_cat is "training" (called from _shop.gsc).
-on_response(response)
+	self.btd_tr_page = 0;
+	self show_page()
 {
-	if(response == "back")
-	{
-		self closeMenu();
-		self.btd_shop_cat = "";
-		self btd_lobby\_lobby::open_upgrade_menu();
-	}
-	else if(response.size > 4 && getSubStr(response, 0, 4) == "item")
-	{
-		n = int(getSubStr(response, 4));
-		if(n >= 0 && n < level.btd_su_items.size && btd_lobby\_common::is_lobby())
-			self buy(level.btd_su_items[n]);
-		self show_page();
-	}
-}
-
-price(it, current)
-{
-	return self btd_lobby\_abilities::upgrade_price(it.cost * (current + 1));
-}
-
-effect_text(it, n)
-{
-	if(it.id == "reload")
-		return it.desc;
-	if(it.id == "regen")
-		return "+" + (n * it.pow) + " " + it.desc;
-	if(it.id == "resist")
-		return "-" + (n * it.pow) + "% " + it.desc;
-	return "+" + (n * it.pow) + "% " + it.desc;
-}
-
-row_text(it)
-{
-	n = self lvl(it.id);
-	head = it.name + " " + n + "/" + it.maxlevel;
-	if(n >= it.maxlevel)
-		return "^2" + head + " (max): ^7" + self effect_text(it, n);
-	if(self btd_lobby\_progress::get_level() < it.unlock)
-		return "^1" + head + ": unlocks at level " + it.unlock;
-	cost = btd_lobby\_progress::format_currency(self price(it, n));
-	if(it.maxlevel == 1)
-		return head + ": buy " + cost + "  ^7" + it.desc;
-	return head + ": next " + cost + "  ^7" + self effect_text(it, n + 1);
-}
-
-show_page()
-{
-	self setClientDvar("ui_btd_shop_title", "Training");
+	list = self entries();
+	pages = int((list.size + 7) / 8);
+	if(self.btd_tr_page >= pages)
+		self.btd_tr_page = pages - 1;
+	if(self.btd_tr_page < 0)
+		self.btd_tr_page = 0;
+	title = "Training";
+	if(self.btd_tr_page > 0 || pages > 1)
+		title = "Training and Skills, page " + (self.btd_tr_page + 1) + "/" + pages;
+	self setClientDvar("ui_btd_shop_title", title);
 	self setClientDvar("ui_btd_shop_info", "Currency " + btd_lobby\_progress::format_currency(self btd_lobby\_progress::get_currency()) + "    permanent, saved with your profile");
-	self setClientDvar("ui_btd_shop_prev", 0);
-	self setClientDvar("ui_btd_shop_next", 0);
+	prev = 0;
+	next = 0;
+	if(self.btd_tr_page > 0)
+		prev = 1;
+	if(self.btd_tr_page < pages - 1)
+		next = 1;
+	self setClientDvar("ui_btd_shop_prev", prev);
+	self setClientDvar("ui_btd_shop_next", next);
 	for(i = 0; i < 8; i++)
 	{
 		text = "";
-		if(i < level.btd_su_items.size)
-			text = self row_text(level.btd_su_items[i]);
+		n = self.btd_tr_page * 8 + i;
+		if(n < list.size)
+		{
+			if(isDefined(list[n].ua))
+				text = self btd_lobby\_universal::row_text(list[n]);
+			else
+				text = self row_text(list[n]);
+		}
 		self setClientDvar("ui_btd_shop" + i, text);
 	}
 	self openMenu(game["menu_btd_shop_items"]);
