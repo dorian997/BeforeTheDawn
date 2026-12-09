@@ -11,7 +11,7 @@
 | Alien Scout (mali napadački brod) | `btd_alien_scout` | statični model, 90 dugačak, `tag_flash` na vrhu nosa | kruži oko igrača i puca vidljive crvene rayeve |
 | Supply crate / padobran (Supply Drop event) | `btd_supplycrate`, `btd_parachute` | statični, kutija 90 x 63 x 63, padobran 250 širok i 332 visok, ishodište na dnu | pada s neba, `_ev_supply.gsc` |
 | Meteor (Meteor Shower event) | `btd_meteor` | statični, oko 75 dugačak, plameni rep iza (leti u +x) | pada koso s neba s vatrenim tragom, `_ev_meteors.gsc` |
-| Tesla Colossus (spori mehanički div, elektromagnetsko polje + munje) | još nema, koristi zombi model kao placeholder | nema animacija | električno polje oko sebe i munja na najdaljeg igrača (`_boss.gsc`). Kandidat za model: Meshy "Mechanical doom 3 style boss" iz project filesa, treba ga riggati kao ostale (`tools/boss`) |
+| Tesla Colossus (spori mehanički div, elektromagnetsko polje + munje) | `btd_tesla` | nema poza (statični model, 1 površina, 300 visok, 6998 trokuta) | električno polje oko sebe i munja na najdaljeg igrača (`_boss.gsc`). Izvoz: `python3 tools/boss/servant_rig.py <Meshy folder> <radni folder> tesla` pa `python3 tools/boss/boss_flipbook.py tesla <Meshy folder> <radni folder> custom_bosses`. Kasnije se može riggati (hod) kao Warlord |
 | Behemoth (završni boss, šestoruki demon) | `btd_behemoth` | hod 10, udarac 8, plazma 6, prizivanje 6 | udarac šakom o tlo s udarnim valom, plazma rafal, prizivanje zombija, enrage ispod 30 % |
 | Reaper (mehanički pauk) | `btd_reaper` | hod 12 (sve 4 noge zajedno), strojnica 4, mač 10 | rafal iz daljine, zamah mačem izbliza |
 

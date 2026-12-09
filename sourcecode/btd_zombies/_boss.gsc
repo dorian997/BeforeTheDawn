@@ -248,13 +248,24 @@ define_bosses()
 
 	// 5. Tesla Colossus: slow mechanical giant. Charges an electric field around itself (get out of the circle or
 	// get behind a wall) and keeps throwing a lightning bolt at the player farthest away, so nobody can stand still.
-	// Only one-shot effects and no extra entities (limits: 32 FX sounds, entity count). Placeholder zombie model
-	// until a rigged Tesla model is in custom_bosses/ (the Meshy "mechanical boss" export is a candidate).
-	b = add_boss("Tesla Colossus", "zombie", 14500, 4, 50, 110, 1.5);
+	// Only one-shot effects and no extra entities (limits: 32 FX sounds, entity count). Zombie model without
+	// btd_custom_bosses, the static Meshy model btd_tesla with it.
+	model = "zombie";
+	if(level.boss_custom)
+		model = "btd_tesla";
+	b = add_boss("Tesla Colossus", model, 14500, 4, 50, 110, 1.5);
 	b.snd = "tesla";
 	b.hp_pp = 12500;
 	b.hp_dvar = "btd_tesla_health";
 	b.eyeheight = 190;
+	if(level.boss_custom)
+	{
+		// custom_bosses/: static model (no limb poses yet), 300 tall, 280 wide with the arms out
+		b.meleerange = 170;
+		b.width = 300;
+		b.eyeheight = 270;
+		b.walkparts = [];
+	}
 	add_ability(b, "field", 16);
 	add_ability(b, "bolt", 7);
 	b.field_radius = 600;
