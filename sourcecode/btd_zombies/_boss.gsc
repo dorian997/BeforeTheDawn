@@ -260,11 +260,14 @@ define_bosses()
 	b.eyeheight = 190;
 	if(level.boss_custom)
 	{
-		// custom_bosses/: static model (no limb poses yet), 300 tall, 280 wide with the arms out
+		// custom_bosses/: 300 tall; the walk is 12 poses of both legs in a loop, melee = double fist slam (8), cast = arms rising (6)
 		b.meleerange = 170;
 		b.width = 300;
 		b.eyeheight = 270;
 		b.walkparts = [];
+		add_walkpart(b, "tag_walk_", 12, true);
+		add_anim(b, "melee", "tag_melee_", 8);
+		add_anim(b, "cast", "tag_cast_", 6);
 	}
 	add_ability(b, "field", 16);
 	add_ability(b, "bolt", 7);
@@ -1435,6 +1438,7 @@ ability_field()
 
 	self set_busy(true);
 	self boss_snd("field");
+	self thread play_anim("cast");
 	earthquake(0.3, self.def.field_charge, self.origin, radius * 2);
 	steps = int(self.def.field_charge / 0.5);
 	for(i=0;i<steps;i++)
@@ -1506,6 +1510,7 @@ ability_bolt()
 	self set_busy(true);
 	self face_towards(target.origin);
 	self boss_snd("bolt");
+	self thread play_anim("cast");
 	wait 0.4;
 	self set_busy(false);
 

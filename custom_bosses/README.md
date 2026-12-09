@@ -11,7 +11,7 @@
 | Alien Scout (mali napadački brod) | `btd_alien_scout` | statični model, 90 dugačak, `tag_flash` na vrhu nosa | kruži oko igrača i puca vidljive crvene rayeve |
 | Supply crate / padobran (Supply Drop event) | `btd_supplycrate`, `btd_parachute` | statični, kutija 90 x 63 x 63, padobran 250 širok i 332 visok, ishodište na dnu | pada s neba, `_ev_supply.gsc` |
 | Meteor (Meteor Shower event) | `btd_meteor` | statični, oko 75 dugačak, plameni rep iza (leti u +x) | pada koso s neba s vatrenim tragom, `_ev_meteors.gsc` |
-| Tesla Colossus (spori mehanički div, elektromagnetsko polje + munje) | `btd_tesla` | nema poza (statični model, 1 površina, 300 visok, 6998 trokuta) | električno polje oko sebe i munja na najdaljeg igrača (`_boss.gsc`). Izvoz: `python3 tools/boss/servant_rig.py <Meshy folder> <radni folder> tesla` pa `python3 tools/boss/boss_flipbook.py tesla <Meshy folder> <radni folder> custom_bosses`. Kasnije se može riggati (hod) kao Warlord |
+| Tesla Colossus (spori mehanički div, elektromagnetsko polje + munje) | `btd_tesla` | hod 12 (obje noge), melee 8 (dvostruki udarac šakama), cast 6 (ruke se dižu) | melee izbliza, cast se igra pri nabijanju polja i munje (`_boss.gsc`) |
 | Behemoth (završni boss, šestoruki demon) | `btd_behemoth` | hod 10, udarac 8, plazma 6, prizivanje 6 | udarac šakom o tlo s udarnim valom, plazma rafal, prizivanje zombija, enrage ispod 30 % |
 | Reaper (mehanički pauk) | `btd_reaper` | hod 12 (sve 4 noge zajedno), strojnica 4, mač 10 | rafal iz daljine, zamah mačem izbliza |
 
@@ -145,3 +145,5 @@ CoD4 ne pušta kosturne animacije na modelima koje skripta stvara, pa su sve ani
 - Cyborg: hod (noge i obje ruke, 10 poza, petlja) i zamah oštricom kad je igrač bliže od 150.
 - Abomination: hod nogu (ruke s oružjem ostaju mirne, 32 površine ne dopuštaju njihanje uz 12 poza hoda) i odboj raketne i raygun ruke pri svakom pucanju.
 - Piramida: statičan model (1 površina), pa se oko ne vrti i prstenovi ne rotiraju; skripta je njiše (lagani nagib i lebdenje gore-dolje). Za rotirajuće prstenove oka treba model razdvojiti na dijelove (oko, prstenovi), pa bi se dodale poze kao kod ostalih bossova.
+
+Tesla Colossus: 5.000 trokuta, visok 300 (oko 4x igrač), 27 površina (tijelo + 12 + 8 + 6). Kostur i animacije `tools/boss/tesla_rig.py` (`tesla.blend`, akcije `walk`, `melee`, `cast`), izvoz `python3 tools/boss/boss_flipbook.py tesla <Meshy folder> <radni folder> custom_bosses`. Hod je kratak jer su noge kratke; ramena i laktovi se mogu vidjeti kao male rupe dok se poza mijenja. `tag_flash` je jezgra na prsima.

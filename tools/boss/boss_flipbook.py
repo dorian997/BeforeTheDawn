@@ -48,8 +48,11 @@ BOSSES = {
     'abomination': dict(scale=36.7, lift=0.0, poses='abomination_poses.npz', flash=None,
                         tags={'tag_rocket': (1.43, -0.70, 2.33), 'tag_ray': (-1.51, -0.73, 2.36)},
                         groups=[('tag_walk_', ['legA_{n}', 'legB_{n}'], ['legA', 'legB']), ('tag_rocket_', ['rocket_{n}'], ['gunR']), ('tag_ray_', ['ray_{n}'], ['gunL'])]),
-    # Tesla Colossus: static (no limb poses), 5.0 model units tall -> 300 CoD units (about 4 players), feet on the floor, faces -y
-    'tesla': dict(scale=60.0, lift=0.0, poses='tesla_poses.npz', flash=None, groups=[]),
+    # Tesla Colossus (tesla_rig.py): 5.0 model units tall -> 300 CoD units (about 4 players), feet on the floor, faces -y.
+    # tag_walk_1..12 = both legs, tag_melee_1..8 = both fists (double slam), tag_cast_1..6 = both arms rising (field / lightning).
+    # eye = the chest core, tag_flash is put there
+    'tesla': dict(scale=60.0, lift=0.0, poses='tesla_poses.npz', flash=None, eye=(0.0, -1.1, 3.0),
+                  groups=[('tag_walk_', ['legA_{n}', 'legB_{n}'], ['legA', 'legB']), ('tag_melee_', ['meleeL_{n}', 'meleeR_{n}'], ['armL', 'armR']), ('tag_cast_', ['castL_{n}', 'castR_{n}'], ['armL', 'armR'])]),
     'brood': dict(scale=150.0, lift=100.0, poses='brood_poses.npz', flash=None,
                   groups=[('tag_walk_', ['tent_{n}'], ['tent']), ('tag_summon_', ['summon_{n}'], ['tent'])]),
 }
