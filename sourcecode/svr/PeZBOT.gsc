@@ -79,6 +79,9 @@ MonitorPlayerMovement()
 				// BTD boss: standing still while attacking is not being stuck
 				if(isDefined(player.isboss) && (player.bossbusy || (isDefined(player.bestTarget) && Distance(player.bestTarget.origin, player.origin) < player.meleerange * 1.5)))
 					player.buggyBotCounter = 0;
+				// BTD Charger / Spitter: stunned or holding position on purpose
+				else if(isDefined(player.holdstill) && player.holdstill)
+					player.buggyBotCounter = 0;
 				else if(player.fVelSquared <= 4 && !player IsStunned())
 				{
 					player.buggyBotCounter++;

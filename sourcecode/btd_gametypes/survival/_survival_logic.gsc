@@ -193,8 +193,23 @@ startsurvival()
 				{		
 					wait time; 
 					isflyer = btd_zombies\_flyer::want_flyer(w + 1);
+					// 1 Charger per btd_charger_every zombies, 1 Spitter per btd_spitter_every (both counters run on every ground slot)
+					kind = "";
+					if(!isflyer)
+					{
+						ischarger = btd_zombies\_charger::want(w + 1);
+						isspitter = btd_zombies\_spitter::want(w + 1);
+						if(ischarger)
+							kind = "charger";
+						else if(isspitter)
+							kind = "spitter";
+					}
 					if(isflyer)
 						ent = btd_zombies\_flyer::spawnflyer();
+					else if(kind == "charger")
+						ent = btd_zombies\_charger::spawn_charger();
+					else if(kind == "spitter")
+						ent = btd_zombies\_spitter::spawn_spitter();
 					else
 						ent = k3\_zombie::spawnzombie();
 					if(!isDefined(ent))
@@ -213,6 +228,10 @@ startsurvival()
 					ent.pers["isBot"] = true;		
 					ent.bIsBot = true;
 					ent thread svr\PeZBOT::Connected();			
+					if(kind == "charger")
+						ent thread btd_zombies\_charger::start();
+					else if(kind == "spitter")
+						ent thread btd_zombies\_spitter::start();
 				}
 
 				if(zoms_left_to_do > 0)

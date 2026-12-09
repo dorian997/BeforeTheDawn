@@ -4,7 +4,7 @@
 # bone: tag_walk_1 .. (both legs in one pose), tag_axe_1 .., tag_saw_1 .., and the script shows one after
 # another with showPart / hidePart (see _boss.gsc). The converter allows 32 surfaces (bones with geometry)
 # per model, so the body + walk + gun + sword poses together must stay below that (checked at the end).
-#   python3 boss_flipbook.py <warlord|behemoth|tesla|brood|servant|eyebrain|alien_mothership|alien_scout|pyramid|cyborg|abomination> <Meshy folder with the .png files> <folder with boss_poses.npz> <output folder>
+#   python3 boss_flipbook.py <warlord|behemoth|tesla|charger|spitter|brood|servant|eyebrain|alien_mothership|alien_scout|pyramid|cyborg|abomination> <Meshy folder with the .png files> <folder with boss_poses.npz> <output folder>
 # Writes xmodel_export (game units, x forward, y left, z up, feet on z=0), the TGA textures, {NAME}_anim.json
 # (the poses for the web preview).
 import sys, os, glob, json, base64
@@ -53,6 +53,13 @@ BOSSES = {
     # eye = the chest core, tag_flash is put there
     'tesla': dict(scale=60.0, lift=0.0, poses='tesla_poses.npz', flash=None, eye=(0.0, -1.1, 3.0),
                   groups=[('tag_walk_', ['legA_{n}', 'legB_{n}'], ['legA', 'legB']), ('tag_melee_', ['meleeL_{n}', 'meleeR_{n}'], ['armL', 'armR']), ('tag_cast_', ['castL_{n}', 'castR_{n}'], ['armL', 'armR'])]),
+    # Charger and Spitter zombies (zombie_rig.py, _charger.gsc / _spitter.gsc): 2.5 model units tall. Charger 110 CoD units (1.5 players),
+    # tag_walk_1..12 = both legs, tag_arm_1..11 = both arms (1 rest, 2..8 double slam, 9 charge, 10 stunned, 11 roar).
+    # Spitter 80 units, tag_walk_1..12 = both legs, tag_up_1..8 = head and arms (1 rest, 2..8 spit). eye = the mouth, tag_flash is put there
+    'charger': dict(scale=44.0, lift=0.0, poses='charger_poses.npz', flash=None, eye=(0.0, -0.45, 2.3),
+                    groups=[('tag_walk_', ['legA_{n}', 'legB_{n}'], ['legA', 'legB']), ('tag_arm_', ['armL_{n}', 'armR_{n}'], ['armL', 'armR'])]),
+    'spitter': dict(scale=32.0, lift=0.0, poses='spitter_poses.npz', flash=None, eye=(0.0, -0.25, 2.3),
+                    groups=[('tag_walk_', ['legA_{n}', 'legB_{n}'], ['legA', 'legB']), ('tag_up_', ['head_{n}', 'armL_{n}', 'armR_{n}'], ['head', 'armL', 'armR'])]),
     'brood': dict(scale=150.0, lift=100.0, poses='brood_poses.npz', flash=None,
                   groups=[('tag_walk_', ['tent_{n}'], ['tent']), ('tag_summon_', ['summon_{n}'], ['tent'])]),
 }

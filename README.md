@@ -58,6 +58,7 @@ match to match.
 |---|---|---|
 | 🧟 | **Endless-feeling hordes** | Wave sizes scale with the number of players. No artificial cap by default: only the engine safety limit of **250 zombies alive at once** applies. |
 | 🦇 | **Flying zombies** | From wave 4, some zombies take to the air, hover to the nearest player, bite up close and spit slow explosive bolts. |
+| 🐗 | **Chargers and Spitters** | One in every 15 zombies is a **Charger**: it winds up and charges in a straight line, and is stunned and vulnerable if it misses. One in every 20 is a **Spitter**: fragile, keeps its distance and spits green poison blobs. Tunable with `btd_charger_*` and `btd_spitter_*`. |
 | 👹 | **Seven bosses** | A boss wave every few waves, each with its own attacks and a health bar across the top of the screen. The Brood Mother sheds Eye Brains and Brain Servants as she is hurt. The seventh and final boss, the flying pyramid ship **Eye of the Void**, fires red rays and a rocket every 2 seconds at a random player and launches ships and zombies. |
 | 🌠 | **Random events** | Six things that can happen at the start of a wave: Alien Mothership, Blood Moon, Supply Drop, Zombie Horde Siren, Meteor Shower and EMP Storm. The odds grow with the difficulty. |
 | 🎭 | **10 classes, 66 abilities** | Passive and active abilities that unlock level by level, on keys **5** and **6**, plus medpacks on **7**. |

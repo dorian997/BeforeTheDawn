@@ -77,6 +77,32 @@
 		"normalMap" "texture_assets\\btd_bosses\\btd_tesla_nml.tga"
 		"surfaceType" "metal"
 	}
+	"btd_charger" ( "xmodel.gdf" )
+	{
+		"filename" "btd_bosses\\btd_charger.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_charger" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_bosses\\btd_charger_col.tga"
+		"normalMap" "texture_assets\\btd_bosses\\btd_charger_nml.tga"
+		"surfaceType" "flesh"
+	}
+	"btd_spitter" ( "xmodel.gdf" )
+	{
+		"filename" "btd_bosses\\btd_spitter.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_spitter" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_bosses\\btd_spitter_col.tga"
+		"normalMap" "texture_assets\\btd_bosses\\btd_spitter_nml.tga"
+		"surfaceType" "flesh"
+	}
 	"btd_servant" ( "xmodel.gdf" )
 	{
 		"filename" "btd_bosses\\btd_servant.xmodel_export"
