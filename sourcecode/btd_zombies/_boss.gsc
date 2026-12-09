@@ -236,7 +236,7 @@ define_bosses()
 	add_ability(b, "summon", 18);
 	b.summon_count = 3;	// + 1 per player
 	b.eyes = true;		// an Eye Brain with a red ray for every 10 % of her health lost (_eyebrain.gsc)
-	b.servants = true;	// releases a Brain Servant for every btd_servant_step damage taken (_servant.gsc)
+	b.servants = true;	// releases a Brain Servant every btd_servant_pct percent of health lost (_servant.gsc)
 	if(level.boss_custom)
 	{
 		// custom_bosses/: the tentacles sway in a loop of 8 poses, 6 more for the summoning
