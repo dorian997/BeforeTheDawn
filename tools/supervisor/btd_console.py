@@ -591,6 +591,7 @@ class Console:
         self.last_cost_write = 0.0
         self.log_handler = RingLogHandler(int(cfg["log_lines"]))
         self.httpd = None
+        self.admin_off = ""     # why the admin tools are off, shown on the page
         self.admin = None       # btd_modtools.AdminService when console.admin.enabled
 
     # --------------------------------------------------------------- samples
@@ -760,7 +761,7 @@ class Console:
             if proc_info.get("rss") is not None:
                 point["m:" + label] = proc_info["rss"] / 1048576.0     # MB
         snap["spawn_paused"] = dict(self.sup.spawn_paused)
-        snap["admin"] = {"enabled": self.admin is not None}
+        snap["admin"] = {"enabled": self.admin is not None, "reason": "" if self.admin is not None else self.admin_off}
         if self.admin is not None:
             self.admin.on_snapshot(snap)
         with self.lock:
@@ -1003,11 +1004,18 @@ class Console:
             return False
         logging.getLogger().addHandler(self.log_handler)
         admin_cfg = self.cfg.get("admin") or {}
+        self.admin_off = ("U supervisor.json u \"console\" nema sekcije \"admin\" s \"enabled\": true. Dodaj je "
+                          "(primjer: tools/supervisor/supervisor.example.json), pa restartaj supervisor." )
+        if admin_cfg and not admin_cfg.get("enabled"):
+            self.admin_off = "console.admin.enabled nije true. Postavi ga na true i restartaj supervisor."
         if admin_cfg.get("enabled"):
             if bind not in LOCAL_BINDS and not admin_cfg.get("allow_remote"):
+                self.admin_off = ("Konzola sluša na %s, pa admin ostaje ugašen. Postavi bind na 127.0.0.1 (uz SSH tunel ili "
+                                  "HTTPS proxy) ili console.admin.allow_remote na true." % bind)
                 log.error("console: admin tools stay off: the console listens on %s. Use bind 127.0.0.1 "
                           "(with an SSH tunnel or HTTPS proxy) or set console.admin.allow_remote", bind)
             elif not admin_cfg.get("users"):
+                self.admin_off = "console.admin.users je prazan. Dodaj korisnika (lozinka: python3 btd_modtools.py hash)."
                 log.error("console: admin tools stay off: console.admin.users is empty")
             else:
                 self.admin = btd_modtools.AdminService(self, admin_cfg)
@@ -1193,6 +1201,7 @@ b.critical{color:var(--critical)} b.warning{color:var(--warning)}
 <div class="tab" id="t-admin">
   <section class="card" id="admin">
     <h2>Admin i moderacija</h2>
+    <div id="adm-off" class="alert" style="display:none"></div>
     <form id="adm-login" class="row" autocomplete="off">
       <input id="adm-user" placeholder="korisnik" autocomplete="username">
       <input id="adm-pass" type="password" placeholder="lozinka" autocomplete="current-password">
@@ -1500,8 +1509,11 @@ async function admAction(data){
 }
 function admInit(d){
   adminOn = !!(d.admin && d.admin.enabled);
-  $("adm-toggle").style.display = adminOn ? "" : "none";
-  if(!adminOn){ $("admin").style.display="none"; adminOpen=false; }
+  $("adm-toggle").style.display = "";
+  $("adm-off").style.display = adminOn ? "none" : "";
+  $("adm-off").textContent = adminOn ? "" : "Admin je ugašen: "+((d.admin&&d.admin.reason)||"nije podešen");
+  $("adm-login").style.display = (adminOn && !me) ? "" : "none";
+  if(!adminOn){ adminOpen=false; }
   const al=d.alerts||{active:[],history:[]};
   $("alerts-card").style.display = (al.active.length||al.history.length) ? "" : "none";
   $("alerts").innerHTML = al.active.map(a=>'<div class="alert">'+esc(a.text)+' <span class="muted">od '+new Date(a.since*1000).toLocaleTimeString()+'</span></div>').join("") +
