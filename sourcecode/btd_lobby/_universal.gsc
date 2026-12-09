@@ -28,11 +28,11 @@ setup()
 define()
 {
 	level.btd_ua_items = [];
-	add_item("dash", "Dash", 2500, 5, 8, "H", "Burst forward, unhurtable by zombies for a moment");
-	add_item("fortify", "Fortify", 3500, 10, 45, "L", "Take less damage but move slower for a few seconds");
-	add_item("adren", "Adrenaline", 4500, 15, 60, "J", "Faster movement and reloads for 5 s, then a short slowdown");
-	add_item("pulse", "Shock Pulse", 6000, 20, 40, "K", "Pushes back and stuns nearby zombies");
-	add_item("wind", "Second Wind", 8000, 25, 0, "", "Once per wave: a heavy hit gives a shield and health");
+	add_item("dash", "Dash", 5000, 10, 8, "H", "Burst forward, unhurtable by zombies for a moment");
+	add_item("fortify", "Fortify", 7000, 20, 45, "L", "Take less damage but move slower for a few seconds");
+	add_item("adren", "Adrenaline", 9000, 30, 60, "J", "Faster movement and reloads for 5 s, then a short slowdown");
+	add_item("pulse", "Shock Pulse", 12000, 40, 40, "K", "Pushes back and stuns nearby zombies");
+	add_item("wind", "Second Wind", 16000, 50, 0, "", "Once per wave: a heavy hit gives a shield and health");
 
 	// strength
 	level.btd_ua_dash_speed = createdvar("btd_ua_dash_speed", 1000, 200, 3000, "int");	// units per second
