@@ -1104,6 +1104,7 @@ header{position:sticky;top:0;z-index:5;background:var(--surface-0);flex-wrap:wra
 nav{display:flex;gap:4px}
 nav button{border-color:transparent;background:transparent;color:var(--text-secondary)}
 nav button.on{background:var(--surface-2);color:var(--text-primary);border-color:var(--line)}
+b.critical{color:var(--critical)} b.warning{color:var(--warning)}
 .tab{display:none;gap:16px}.tab.on{display:grid}
 .pill{padding:2px 10px;border-radius:999px;font-size:12px;border:1px solid var(--line)}
 .pill.warn{border-color:var(--warning);color:var(--warning)}.pill.ok{color:var(--good);border-color:var(--good)}
@@ -1120,6 +1121,7 @@ nav button.on{background:var(--surface-2);color:var(--text-primary);border-color
 <header><h1>Before The Dawn: konzola servera</h1>
   <nav id="nav"><button data-tab="t-over" class="on">Pregled</button><button data-tab="t-serv">Serveri</button>
     <button data-tab="t-play" class="adm-only" style="display:none">Igrači</button>
+    <button data-tab="t-sus" class="adm-only" style="display:none">Sumnjivi</button>
     <button data-tab="t-logs" class="adm-only" style="display:none">Logovi</button>
     <button data-tab="t-admin" id="adm-toggle" style="display:none">Admin</button></nav>
   <span class="pill" id="spawn-pill" style="display:none"></span>
@@ -1169,6 +1171,13 @@ nav button.on{background:var(--surface-2);color:var(--text-primary);border-color
       <span class="muted" id="adm-hint"></span></div>
     <div id="adm-players"></div></section>
   <section class="card"><h2>Banovi</h2><div id="adm-bans"></div></section>
+</div>
+<div class="tab" id="t-sus">
+  <section class="card"><h2>Sumnjivi igrači <span class="now" id="sus-n"></span></h2>
+    <div class="muted" style="margin-bottom:8px">Server sam ne kicka (osim ako je <code>btd_ac_autokick</code> uključen): bodove daju provjere u modu (snap, headshot postotak, zid, brzina ubijanja, nagli rast valute/XP, flood menija).
+      Bodovi vrijede zadnjih sati koje podesiš u <code>anticheat.window_hours</code>. Kick i ban rade samo dok je igrač online; "Čist" briše njegove bodove.</div>
+    <div id="sus-list"></div></section>
+  <section class="card"><h2>Utišani u chatu</h2><div id="sus-mutes"></div></section>
 </div>
 <div class="tab" id="t-logs">
   <section class="card"><h2>Live log <span class="now" id="lg-state"></span></h2>
@@ -1449,6 +1458,20 @@ function admRender(st){
     btn("Ban",{action:"ban",server:s.id,slot:p.slot,guid:p.guid},"danger")])));
   $("adm-players").innerHTML = table([["Server"],["Slot",1],["Ime"],["GUID"],["IP"],["Ping",1],["Radnje"]], rows, "Nema igrača.");
   const when = t => new Date(t*1000).toLocaleString();
+  const sus = st.suspects||[], online = {};
+  st.servers.forEach(s=>s.players.forEach(p=>online[p.guid]={s:s,p:p}));
+  $("sus-n").textContent = sus.length ? sus.length+" igrača" : "";
+  $("sus-list").innerHTML = table([["Igrač"],["GUID"],["Bodovi",1],["Sigurnost",1],["Po vrsti"],["Zadnji događaji"],["Radnje"]], sus.map(x=>{
+    const o = online[x.guid], tag = x.points>=30?"critical":x.points>=15?"warning":"";
+    return [esc(x.name)+(o?' <span class="muted">('+esc(o.s.name)+')</span>':' <span class="muted">offline</span>'),
+      esc(x.guid), '<b class="'+tag+'">'+x.points+'</b>', x.confidence+" % ("+x.signals+")",
+      Object.keys(x.kinds).map(k=>esc(k)+" "+x.kinds[k]).join(", "),
+      x.recent.slice().reverse().slice(0,4).map(e=>new Date(e.t*1000).toLocaleTimeString()+" "+esc(e.kind)+": "+esc(e.detail)).join("<br>"),
+      (o ? btn("Kick",{action:"kick",server:o.s.id,slot:o.p.slot,guid:x.guid},"danger") + btn("Ban",{action:"ban",server:o.s.id,slot:o.p.slot,guid:x.guid},"danger") : "") +
+        btn("Čist",{action:"ac_clear",guid:x.guid})];
+  }), "Nema sumnjivih igrača.");
+  $("sus-mutes").innerHTML = table([["Igrač"],["GUID"],["Do"],["Utišavanja",1],["Radnje"]], (st.chat_mutes||[]).map(m=>[
+    esc(m.name), esc(m.guid), when(m.until), m.mutes, btn("Skini",{action:"chat_unmute",guid:m.guid})]), "Nitko nije utišan.");
   $("adm-bans").innerHTML = table([["Igrač"],["GUID"],["Razlog"],["Banirao"],["Ističe"],["Radnje"]], st.bans.map(b=>[
     esc(b.name), esc(b.guid), esc(b.reason), esc(b.by), b.until?when(b.until):"trajno",
     adm ? btn("Skini ban",{action:"unban",guid:b.guid}) : ""]), "Nema aktivnih banova.");

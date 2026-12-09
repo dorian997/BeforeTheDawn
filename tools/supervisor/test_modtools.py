@@ -226,3 +226,116 @@ for _ in range(100):
     time.sleep(0.1)
 assert len(posted) == 6 and "BTD" in posted[0] and "igrači: 3" in posted[-1], posted
 print("OK")
+
+# --- anti cheat: log -> suspects, alert once, clear, console state
+import btd_anticheat as AC
+acp = os.path.join(d, "anticheat.log")
+now = int(time.time())
+ln = lambda t, g, kind, pts, name="Cheater", det="x": "%d|%s|g1|%s|%d|%d|%s|%s\n" % (t, g, kind, pts, pts, name, det)
+assert AC.parse_line("garbage") is None and AC.parse_line("1|g|s|nokind|1|1|n|d") is None and AC.parse_line("a|g|s|snap|1|1|n|d") is None
+assert AC.parse_line(ln(now, "77", "snap", 2))["points"] == 2
+with open(acp, "w") as f:
+    f.write("broken line\n")
+    f.write(ln(now - 100000, "77", "head", 3))            # older than 24 h: ignored
+    f.write(ln(now - 50, "77", "snap", 2, det="turn 120 deg | then head hit"))
+    f.write(ln(now - 40, "77", "head", 3))
+    f.write(ln(now - 30, "88", "wall", 1, "Other"))
+ac_sent = []
+class FakeDiscord:
+    enabled = True
+    def send(self, text, kind="alerts"): ac_sent.append(text); return True
+ac = AC.AntiCheat(acp, {"alert_points": 5}, FakeDiscord())
+ac.update()
+sus = ac.suspects()
+assert [s["guid"] for s in sus] == ["77", "88"] and sus[0]["points"] == 5 and sus[0]["kinds"] == {"snap": 2, "head": 3}, sus
+assert len(ac_sent) == 1 and "77" in ac_sent[0]
+with open(acp, "a") as f:
+    f.write(ln(now - 5, "77", "rate", 3)); f.write("12345|99|g1|sn")      # second line is half written
+ac.update(); ac.update()
+assert ac.suspects()[0]["points"] == 8 and len(ac_sent) == 1 and len(ac.suspects()) == 2    # no second alert, half line waits
+ac.clear("77"); assert [s["guid"] for s in ac.suspects()] == ["88"]
+with open(acp, "w") as f: f.write(ln(now, "55", "cur", 5))   # rotated / truncated file is read again from the start
+ac.update(); assert [s["guid"] for s in ac.suspects()] == ["55"]
+
+# through the console: the admin sees the list, a moderator can clear a player, the audit log records it
+open(os.path.join(d, "anticheat.log"), "w").write(ln(int(time.time()), "99999", "snap", 4, "Bad Guy"))
+time.sleep(1.0)
+code, st, _ = call("/api/admin/state", cookie=mod)
+assert code == 200 and st["suspects"] and st["suspects"][0]["guid"] == "99999" and st["suspects"][0]["points"] == 4, st.get("suspects")
+assert act(mod, action="ac_clear", guid="99999")[0] == 200
+assert call("/api/admin/state", cookie=mod)[1]["suspects"] == []
+
+# --- profanity filter
+ex, pre = AC.load_words("# komentar\njeb*\nkurac\nfuck\n")
+bad = lambda t: AC.find_bad_word(t, ex, pre)
+assert bad("jebem ti") == "jebem" and bad("Ti si KURAC") == "kurac" and bad("k u r a c") == "kurac"
+assert bad("f^1u^7ck") == "fuck" and bad("fu(k") is None and bad("f0ck") is None and bad("fuck!") == "fuck"
+assert bad("pozdrav svima, dobar meč") is None and bad("kuracek") is None and bad("class of 2020") is None
+assert bad("JEBO") == "jebo" and bad("jeb") == "jeb"
+cdir = tempfile.mkdtemp(); glog = os.path.join(cdir, "games_mp.log"); open(glog, "w").write("  1:00 say;77;3;Old;kurac iz proslosti\n")
+alog = os.path.join(cdir, "anticheat.log")
+cw = AC.ChatWatch(lambda: [glog], cdir, alog, {"points": 2})
+assert cw.poll() == [] and os.path.exists(os.path.join(cdir, "profanity.txt"))      # history skipped, word list created
+with open(glog, "a") as f:
+    f.write("  2:00 say;77;3;^1Bad^7Guy;Ti si KURAC\n  2:01 sayteam;88;4;Fine;dobar meč\n  2:02 say;0;5;Bot;kurac\n  2:03 say;99;6;Half;jeb")
+hits = cw.poll()
+assert [(h["guid"], h["slot"], h["name"], h["word"]) for h in hits] == [("77", 3, "BadGuy", "kurac")], hits
+ev = [AC.parse_line(l) for l in open(alog)]
+assert len(ev) == 1 and ev[0]["kind"] == "chat" and ev[0]["points"] == 2 and "kurac" in ev[0]["detail"], ev
+assert cw.poll() == []                                                                 # nothing twice, half line waits
+with open(os.path.join(cdir, "profanity.txt"), "a") as f: f.write("\nzlocesto\n")
+os.utime(os.path.join(cdir, "profanity.txt"), (time.time() + 5, time.time() + 5))
+with open(glog, "a") as f: f.write("\n  2:04 say;99;6;Half;zlocesto\n")
+assert [h["word"] for h in cw.poll()] == ["jeb", "zlocesto"]                                  # word list reloaded when edited
+
+# --- strikes and mutes: 3 hits = 24 h, then 48 h, 96 h; kept on disk
+mp = os.path.join(cdir, "chatmutes.json")
+cm = AC.ChatMutes(mp, dict(AC.CHAT_DEFAULTS))
+T = 1000000
+assert cm.strike("77", "A", T) == ("warn", 1, 2) and cm.strike("77", "A", T + 1) == ("warn", 2, 1)
+assert cm.strike("77", "A", T + 2) == ("mute", 24.0, T + 2 + 86400) and cm.active("77", T + 3) and not cm.active("77", T + 2 + 86400)
+for i in range(2): cm.strike("77", "A", T + 90000 + i)
+assert cm.strike("77", "A", T + 90005) == ("mute", 48.0, T + 90005 + 172800)
+for i in range(2): cm.strike("77", "A", T + 300000 + i)
+assert cm.strike("77", "A", T + 300005)[:2] == ("mute", 96.0)
+assert AC.ChatMutes(mp, dict(AC.CHAT_DEFAULTS)).active("77", T + 300006)                 # survives a restart
+assert cm.unmute("77") and not cm.active("77", T + 300006) and not cm.unmute("77")
+
+# --- automatic ban: needs a confidence of 90 % from at least two different signals
+cf = AC.confidence
+assert cf({"snap": 4}) == (15, 0) and cf({"chat": 99, "flood": 99}) == (0, 0)
+assert cf({"head": 300}) == (80, 1)                                  # one kind alone is capped below 90
+assert cf({"snap": 25, "head": 9})[0] >= 90 and cf({"snap": 25, "head": 9})[1] == 2
+assert cf({"snap": 25, "wall": 3})[0] < 90
+con.admin.cfg["anticheat"]["autoban"]["discord_invite"] = "discord.gg/test"
+time.sleep(1.1); tt = int(time.time())
+with open(os.path.join(d, "anticheat.log"), "a") as f:
+    f.write("%d|99999|g1|head|30|30|BadGuy|one signal only\n" % tt)
+time.sleep(1.2)
+_r = call("/api/admin/state", cookie=mod); assert _r[1].get("bans") == [], _r
+got.clear()
+with open(os.path.join(d, "anticheat.log"), "a") as f:
+    f.write("%d|99999|g1|snap|40|70|BadGuy|turn 120 deg\n" % tt)
+time.sleep(1.5)
+bans = call("/api/admin/state", cookie=mod)[1]["bans"]
+assert len(bans) == 1 and bans[0]["guid"] == "99999" and bans[0]["by"] == "anticheat" and "discord.gg/test" in bans[0]["reason"], bans
+assert bans[0]["until"] == 0 and any(c.startswith("clientkick 1") and "Discord" in c for c in got), got
+assert any(a["action"] == "autoban" for a in [json.loads(l) for l in open(os.path.join(d, "audit.log"))])
+assert call("/api/admin/state", cookie=mod)[1]["suspects"] == []   # points cleared with the ban
+assert con.admin.bans.remove("99999")
+
+# --- through the console: 3 profanity hits mute the player with the rcon command, the audit log records it
+con.admin.cfg["anticheat"]["chat"]["files"] = [os.path.join(d, "g.log")]
+open(os.path.join(d, "g.log"), "w").write("")
+con.admin.chatwatch.poll()                                    # remember the end of the file
+time.sleep(0.8); got.clear()
+with open(os.path.join(d, "g.log"), "a") as f:
+    for i in range(3): f.write("  3:0%d say;99999;1;Bad^7Guy;ti si kurac\n" % i)
+time.sleep(1.5)
+assert any(c.startswith('tell 1 "Ne psuj') for c in got), got
+assert "mute 1" in got and any("Isključen" in c for c in got), got
+assert con.admin.mutes.active("99999")
+assert [m["guid"] for m in call("/api/admin/state", cookie=mod)[1]["chat_mutes"]] == ["99999"]
+assert act(mod, action="chat_unmute", guid="99999")[0] == 200 and not con.admin.mutes.active("99999")
+got.clear(); time.sleep(1.0); assert "unmute 1" in got, got
+print("anticheat tests ok")

@@ -62,6 +62,7 @@ call_threads()
 		thread btd_general\_ammo_drops::main();
 	}
 	thread btd_general\_trader::main();
+	btd_general\_anticheat::main();
 	thread btd_general\_perflog::main(); // rcon set btd_perflog 10 = print server frame times
 	//thread btd_general\_spotlight::main();
 	thread btd_messages\_msg::main();
@@ -88,6 +89,7 @@ onPlayerConnect()
 	self thread btd_messages\_msg::onPlayerConnect();
 	self thread btd_admin\_admin::onPlayerConnect();
 	self thread btd_general\_music::music();
+	self thread btd_general\_anticheat::onPlayerConnect();
 }
 
 onPlayerSpawned()

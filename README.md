@@ -65,6 +65,7 @@ match to match.
 | 🏚️ | **Safe zone hub** | A zombie-free lobby with a trader, an upgrade bench, class selection and lobby gates. |
 | 💰 | **One persistent currency** | Earned per kill and per wave, saved between matches, spent at the trader and the bench. |
 | 🛍️ | **Cosmetics shop** | Name colors, titles and trails bought with currency. They never touch gameplay. See `docs/cosmetics.md`. |
+| 🛡️ | **Anti cheat** | Server side checks (aim snap, headshot share, wall hits, kill rate, currency/XP spikes, menu flood) give suspicion points; moderators see them in the console tab "Sumnjivi". See `docs/anticheat.md`. |
 | 🏆 | **Stats and leaderboard** | Kills, best wave, matches and more are saved per player; top 10 lists and personal stats at the upgrade bench. See `docs/leaderboard-stats.md`. |
 | 📈 | **Levels 1 to 100** | Server-side XP, stored in the player file so it can not be edited on the client. |
 | ⭐ | **Prestige** | At level 100, reset your level at the bench for a permanent XP, currency and health bonus and a scoreboard icon. Purchases stay. |
