@@ -2,7 +2,7 @@
 
 Svaki boss ima vlastiti set zvučnih aliasa `btd_boss_<boss>_<događaj>`. **Kod je gotov i aliasi postoje**, ali dok ne ubaciš svoje wavove, aliasi pokazuju na **privremene zvukove koji već postoje u modu** (zombi režanje spušteno u pitchu, gib udarci, weapon wavovi). To je samo da se vidi gdje i kada se što događa, ne treba ih zadržati.
 
-Imena bossova: `butcher`, `reaper`, `warlord`, `brood` (Brood Mother), `behemoth`, `eye` (Eye of the Void, piramida).
+Imena bossova: `butcher`, `reaper`, `warlord`, `brood` (Brood Mother), `tesla` (Tesla Colossus), `behemoth`, `eye` (Eye of the Void, piramida).
 
 ## Format wavova
 
@@ -25,7 +25,7 @@ Imena bossova: `butcher`, `reaper`, `warlord`, `brood` (Brood Mother), `behemoth
 4. Koraci: standardno se koriste stock koraci (`btd_boss_step_custom 0`). Kad su `*_step.wav` u buildu, u `btd_settings.cfg` postavi `set btd_boss_step_custom "1"`.
    (Razlog: stock korake ne možemo ugasiti iz csv-a, a privremeni "korak" zvuk ne bi bio bolji od stocka.)
 
-Test u igri: `rcon set btd_spawnboss reaper` (ili broj 1 do 6) pozove bossa tijekom vala.
+Test u igri: `rcon set btd_spawnboss reaper` (ili broj 1 do 7) pozove bossa tijekom vala.
 
 ## Popis zvukova po bossu
 
@@ -85,6 +85,20 @@ Aliasi su `btd_boss_<boss>_<događaj>`. Zajednički događaji (svi osim gdje pi�
 | `brood_summon.wav` | Summon cry, zombies appear around the boss. | 4 s |
 | `brood_eyeray.wav` | Brood Mother: one of her eyes charges its red ray. | 2 s |
 | `brood_servant.wav` | Brood Mother: a Brain Servant hits a player and infects. | 1.5 s |
+
+### Tesla Colossus (`tesla`)
+
+| Datoteka | Kada se čuje | Trajanje do |
+|---|---|---|
+| `tesla_spawn.wav` | Intro: the boss arrives (roar / horn / alarm). Heard everywhere. | 8 s |
+| `tesla_ambient.wav` | Idle growl / breathing / hum, every 4 to 8 s while alive. | 5 s |
+| `tesla_step.wav` | One footstep (heavy). | 1.5 s |
+| `tesla_melee.wav` | Melee swing / hit. | 2.5 s |
+| `tesla_pain.wav` | Hit reaction, 30 % chance per hit. Keep it short. | 1.5 s |
+| `tesla_enrage.wav` | Enrage roar at 25 % health. Heard everywhere. | 5 s |
+| `tesla_death.wav` | Death scream / collapse. Heard everywhere. | 8 s |
+| `tesla_field.wav` | Tesla Colossus: charges the electric field around itself. | 3 s |
+| `tesla_bolt.wav` | Tesla Colossus: throws a lightning bolt at the farthest player. | 2 s |
 
 ### Behemoth (`behemoth`)
 

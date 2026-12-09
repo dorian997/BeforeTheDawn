@@ -45,6 +45,8 @@ EVENTS = {
     'summon':   ('Summon cry, zombies appear around the boss.',                                 'btd/zom5.wav',                     0.55, 0.60, 1.0, 600,  3500, 4.0),
     'eyeray':   ("Brood Mother: one of her eyes charges its red ray.",                          'btd/weapons/capacitorrifle_fire.wav', 0.70, 0.75, 0.9, 600, 3500, 2.0),
     'servant':  ('Brood Mother: a Brain Servant hits a player and infects.',                     'btd/attack/AttackMale04.wav',      0.90, 0.95, 0.9, 400,  2000, 1.5),
+    'field':    ('Tesla Colossus: charges the electric field around itself.',                  'btd/weapons/capacitorrifle_fire.wav', 0.50, 0.55, 1.0, 800, 4000, 3.0),
+    'bolt':     ('Tesla Colossus: throws a lightning bolt at the farthest player.',             'btd/weapons/arccaster_fire.wav',   0.60, 0.65, 1.0, 800,  5000, 2.0),
     'ray':      ('Eye of the Void: charges the red ray from the eye.',                          'btd/weapons/capacitorrifle_fire.wav', 0.45, 0.50, 1.0, 800, 5000, 3.0),
     'ships':    ('Eye of the Void: launches its small ships.',                                   'btd/zom3.wav',                     0.40, 0.45, 1.0, 800,  0,    4.0),
     'cyborgs':  ('Eye of the Void: drops cyborgs / an abomination (plays per drop).',           'btd/zom4.wav',                     0.40, 0.45, 1.0, 800,  5000, 3.0),
@@ -57,6 +59,7 @@ BOSSES = {
     'reaper':   ('Reaper',           ['spawn', 'ambient', 'step', 'melee', 'pain', 'enrage', 'death', 'gun']),
     'warlord':  ('Warlord',          ['spawn', 'ambient', 'step', 'melee', 'pain', 'enrage', 'death', 'rockets', 'rocket']),
     'brood':    ('Brood Mother',     ['spawn', 'ambient', 'step', 'melee', 'pain', 'enrage', 'death', 'summon', 'eyeray', 'servant']),
+    'tesla':    ('Tesla Colossus',   ['spawn', 'ambient', 'step', 'melee', 'pain', 'enrage', 'death', 'field', 'bolt']),
     'behemoth': ('Behemoth',         ['spawn', 'ambient', 'step', 'melee', 'pain', 'enrage', 'death', 'slam', 'plasma', 'summon']),
     'eye':      ('Eye of the Void',  ['spawn', 'ambient', 'pain', 'enrage', 'death', 'rocket', 'ray', 'ships', 'summon', 'cyborgs', 'land']),
 }

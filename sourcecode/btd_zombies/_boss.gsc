@@ -40,6 +40,7 @@ init()
 	level.boss_fx_explosion = loadfx("explosions/artilleryExp_dirt_brown");
 	level.boss_fx_slam = loadfx("explosions/clusterbomb");
 	level.boss_fx_trail = loadfx("smoke/smoke_geotrail_rpg");	// stock rpg smoke, no looping sound (jet_afterburner has one: "too many FX sounds 32")
+	level.boss_fx_spark = loadfx("misc/ui_pickup_available");	// Tesla Colossus: one-shot glow for the field ring and the lightning (no looping sound)
 	level.boss_rocket_model = "projectile_cbu97_clusterbomb";
 	precacheModel(level.boss_rocket_model);
 
@@ -65,8 +66,8 @@ init()
 	thread admin_spawn_watch();
 }
 
-// Admin command: rcon set btd_spawnboss <1-6 or name>  spawns that boss right now, during any wave.
-// Names: butcher reaper warlord brood behemoth eye (any part of the boss name works). The dvar goes back to 0.
+// Admin command: rcon set btd_spawnboss <1-7 or name>  spawns that boss right now, during any wave.
+// Names: butcher reaper warlord brood tesla behemoth eye (any part of the boss name works). The dvar goes back to 0.
 admin_spawn_watch()
 {
 	while(1)
@@ -101,7 +102,7 @@ admin_spawn_watch()
 		}
 		if(index < 0)
 		{
-			iPrintLn("btd_spawnboss: unknown boss, use 1-" + level.boss_defs.size + " or a name (butcher reaper warlord brood behemoth eye)");
+			iPrintLn("btd_spawnboss: unknown boss, use 1-" + level.boss_defs.size + " or a name (butcher reaper warlord brood tesla behemoth eye)");
 			continue;
 		}
 
@@ -245,7 +246,28 @@ define_bosses()
 		add_anim(b, "summon", "tag_summon_", 6);
 	}
 
-	// 5. Behemoth: the final boss. Huge and slow, punches the ground (shockwave you can jump over), fires plasma
+	// 5. Tesla Colossus: slow mechanical giant. Charges an electric field around itself (get out of the circle or
+	// get behind a wall) and keeps throwing a lightning bolt at the player farthest away, so nobody can stand still.
+	// Only one-shot effects and no extra entities (limits: 32 FX sounds, entity count). Placeholder zombie model
+	// until a rigged Tesla model is in custom_bosses/ (the Meshy "mechanical boss" export is a candidate).
+	b = add_boss("Tesla Colossus", "zombie", 14500, 4, 50, 110, 1.5);
+	b.snd = "tesla";
+	b.hp_pp = 12500;
+	b.hp_dvar = "btd_tesla_health";
+	b.eyeheight = 190;
+	add_ability(b, "field", 16);
+	add_ability(b, "bolt", 7);
+	b.field_radius = 600;
+	b.field_charge = 1.5;	// warning ring before it turns on
+	b.field_time = 6;
+	b.field_dmg = 7;	// per 0.5 s, so 14 per second inside
+	b.bolt_minrange = 450;	// the target is the farthest player, but only beyond this distance
+	b.bolt_radius = 160;
+	b.bolt_delay = 1.4;	// seconds between the marker and the strike
+	b.bolt_dmg = 45;
+	b.enrage = 0.25;
+
+	// 6. Behemoth: the final boss. Huge and slow, punches the ground (shockwave you can jump over), fires plasma
 	// bolts, calls in zombies and goes into a rage under 30 % health. No fire effects: demonic technology.
 	model = "zombie";
 	if(level.boss_custom)
@@ -288,7 +310,7 @@ define_bosses()
 		b.plasma_tag = "tag_flash";	// in front of the raised arms
 	}
 
-	// 6. Eye of the Void: the final final boss, a flying pyramid ship with a giant eye (_pyramid.gsc).
+	// 7. Eye of the Void: the final final boss, a flying pyramid ship with a giant eye (_pyramid.gsc).
 	// Rays, rockets every 2 s at a random player, launches ships and zombies. Own AI, no PeZBOT.
 	btd_zombies\_pyramid::add_def();
 }
@@ -362,7 +384,7 @@ run_boss_wave(normalwave)
 {
 	level.bosswavecount++;
 	index = (level.bosswavecount - 1) % level.boss_defs.size;
-	cheat = getDvarInt("btd_cheat_boss");	// test cheat: always this boss (1 to 6)
+	cheat = getDvarInt("btd_cheat_boss");	// test cheat: always this boss (1 to 7)
 	if(cheat >= 1 && cheat <= level.boss_defs.size)
 		index = cheat - 1;
 	cycle = int((level.bosswavecount - 1) / level.boss_defs.size);
@@ -875,6 +897,8 @@ boss_think()
 				case "summon":	used = self ability_summon(); break;
 				case "plasma":	used = self ability_plasma(); break;
 				case "charge":	used = self ability_charge(); break;
+				case "field":	used = self ability_field(); break;
+				case "bolt":	used = self ability_bolt(); break;
 			}
 
 			if(used)
@@ -1378,6 +1402,137 @@ ability_summon()
 	wait 0.3;
 	self set_busy(false);
 	return true;
+}
+
+// Tesla Colossus: electric field. A ring marks the edge while it charges, then everyone inside the ring who is not
+// covered by a wall takes damage twice a second. The boss keeps walking while it is on.
+ability_field()
+{
+	if(isDefined(self.fieldon) && self.fieldon)
+		return false;
+
+	radius = self.def.field_radius;
+	near = false;
+	players = playing_players();
+	for(i=0;i<players.size;i++)
+	{
+		if(dist2d(players[i].origin, self.origin) < radius * 1.8)
+			near = true;
+	}
+	if(!near)
+		return false;
+
+	self set_busy(true);
+	self boss_snd("field");
+	earthquake(0.3, self.def.field_charge, self.origin, radius * 2);
+	steps = int(self.def.field_charge / 0.5);
+	for(i=0;i<steps;i++)
+	{
+		self field_ring(radius, 12);
+		wait 0.5;
+	}
+	self set_busy(false);
+
+	self.fieldon = true;
+	self thread field_run();
+	return true;
+}
+
+field_run()
+{
+	self endon("death");
+	radius = self.def.field_radius;
+	ticks = int(self.def.field_time / 0.5);
+	for(t=0;t<ticks;t++)
+	{
+		self field_ring(radius, 12);
+		center = self.origin + (0,0,120);
+		players = playing_players();
+		for(i=0;i<players.size;i++)
+		{
+			if(dist2d(players[i].origin, self.origin) > radius)
+				continue;
+			if(abs(players[i].origin[2] - self.origin[2]) > 250)
+				continue;
+			if(!sightTracePassed(center, players[i] getEye(), false, self))	// behind a wall = safe
+				continue;
+			btd_lobby\_common::fx_pulse(level.boss_fx_spark, players[i].origin + (0,0,40));
+			self hurt_player(players[i], self.def.field_dmg * self.dmgscale, "MOD_EXPLOSIVE");
+		}
+		wait 0.5;
+	}
+	self.fieldon = false;
+}
+
+field_ring(radius, points)
+{
+	for(i=0;i<points;i++)
+	{
+		a = i * 360 / points;
+		pos = self.origin + (cos(a) * radius, sin(a) * radius, 8);
+		btd_lobby\_common::fx_pulse(level.boss_fx_spark, pos);
+	}
+}
+
+// Tesla Colossus: lightning at the player farthest away. A marker shows the spot, the bolt strikes there
+// bolt_delay seconds later, so whoever keeps moving is not hit.
+ability_bolt()
+{
+	target = undefined;
+	best = 0;
+	players = playing_players();
+	for(i=0;i<players.size;i++)
+	{
+		d = dist2d(players[i].origin, self.origin);
+		if(d < self.def.bolt_minrange || d <= best)
+			continue;
+		best = d;
+		target = players[i];
+	}
+	if(!isDefined(target))
+		return false;
+
+	self set_busy(true);
+	self face_towards(target.origin);
+	self boss_snd("bolt");
+	wait 0.4;
+	self set_busy(false);
+
+	if(isDefined(target) && target.sessionstate == "playing")
+	{
+		ground = bulletTrace(target.origin + (0,0,60), target.origin - (0,0,200), false, undefined);
+		self thread bolt_strike(ground["position"]);
+	}
+	return true;
+}
+
+bolt_strike(pos)
+{
+	self endon("death");
+	radius = self.def.bolt_radius;
+	steps = int(self.def.bolt_delay / 0.35);
+	for(i=0;i<steps;i++)
+	{
+		for(a=0;a<8;a++)
+			btd_lobby\_common::fx_pulse(level.boss_fx_spark, pos + (cos(a * 45) * radius, sin(a * 45) * radius, 8));
+		wait 0.35;
+	}
+
+	// the bolt: a column of glows from the sky
+	for(h=0;h<=10;h++)
+		btd_lobby\_common::fx_pulse(level.boss_fx_spark, pos + (0,0,h * 70));
+	playfx(level.boss_fx_explosion, pos);
+	earthquake(0.5, 0.8, pos, radius * 4);
+	thread playsoundatlocation(level.boss_snd_explosion, pos, 3);
+
+	players = playing_players();
+	for(i=0;i<players.size;i++)
+	{
+		d = dist2d(players[i].origin, pos);
+		if(d > radius || players[i].origin[2] > pos[2] + 150)
+			continue;
+		self hurt_player(players[i], self.def.bolt_dmg * self.dmgscale * (1.0 - (d / radius) * 0.4), "MOD_EXPLOSIVE");
+	}
 }
 
 // Behemoth: winds up, then charges in a straight line and hurts everyone it runs into

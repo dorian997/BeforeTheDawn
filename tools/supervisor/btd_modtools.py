@@ -745,8 +745,8 @@ class AdminService:
             return "%s = %d na %s (vrijedi do kraja tog meča)" % (name, value, ", ".join(done))
         if action == "spawn_boss":
             boss = str(req.get("boss", "")).strip().lower()
-            if not re.fullmatch(r"[1-6]|[a-z]{3,12}", boss):
-                raise AdminError("boss: 1-6 ili ime (butcher reaper warlord brood behemoth eye)")
+            if not re.fullmatch(r"[1-7]|[a-z]{3,12}", boss):
+                raise AdminError("boss: 1-7 ili ime (butcher reaper warlord brood tesla behemoth eye)")
             target = self.targets().get(tid)
             if target is None or target["kind"] != "game":
                 raise AdminError("treba game server", 404)

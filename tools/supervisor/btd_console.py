@@ -1165,7 +1165,7 @@ b.critical{color:var(--critical)} b.warning{color:var(--warning)}
     <div class="row"><b>Server:</b><select id="ctl-srv"></select></div>
     <div class="row"><b>Cvar:</b><select id="ctl-cvar"></select><input id="ctl-val" type="number" style="width:100px"><span class="muted" id="ctl-range"></span>
       <button id="ctl-set">Postavi</button><span class="muted">vrijedi do kraja tog meča</span></div>
-    <div class="row"><b>Boss:</b><select id="ctl-boss"><option>butcher</option><option>reaper</option><option>warlord</option><option>brood</option><option>behemoth</option><option>eye</option></select>
+    <div class="row"><b>Boss:</b><select id="ctl-boss"><option>butcher</option><option>reaper</option><option>warlord</option><option>brood</option><option>tesla</option><option>behemoth</option><option>eye</option></select>
       <button id="ctl-spawn" class="danger">Spawnaj boss</button><span class="muted">samo dok traje val</span></div>
     <div class="row"><b>rcon:</b><select id="ctl-cmd"></select><input id="ctl-arg" placeholder="argument" size="24" maxlength="100"><button id="ctl-send">Pošalji</button></div>
   </section>
