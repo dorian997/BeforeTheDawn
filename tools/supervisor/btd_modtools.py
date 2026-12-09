@@ -51,6 +51,8 @@ import time
 import urllib.error
 import urllib.request
 
+import btd_anticheat
+
 log = logging.getLogger("btd_modtools")
 
 ROLES = {"moderator": 1, "admin": 2}
@@ -73,6 +75,7 @@ ADMIN_DEFAULTS = {
     "lockout_seconds": 300,
     "alerts": {"cpu": 90, "mem": 90, "disk_free_gb": 5, "hold": 20, "cooldown": 300},
     "discord": {"webhook": "", "alerts": True, "actions": True, "summary_minutes": 0, "mention": ""},
+    "anticheat": dict(btd_anticheat.DEFAULTS),   # reads btd_data/anticheat.log, see btd_anticheat.py
 }
 
 
@@ -404,7 +407,7 @@ class AdminService:
         self.console = console
         c = dict(ADMIN_DEFAULTS)
         c.update(cfg or {})
-        for k in ("alerts", "discord"):
+        for k in ("alerts", "discord", "anticheat"):
             merged = dict(ADMIN_DEFAULTS[k])
             merged.update((cfg or {}).get(k) or {})
             c[k] = merged
@@ -414,6 +417,8 @@ class AdminService:
         self.bans = BanList(c.get("bans_file") or os.path.join(data_dir, "bans.json"))
         self.discord = Discord(c["discord"])
         self.alerts = Alerts(c["alerts"], self.discord)
+        self.anticheat = btd_anticheat.AntiCheat(c["anticheat"].get("file") or os.path.join(data_dir, "anticheat.log"),
+                                                 c["anticheat"], self.discord)
         self.sessions = {}              # token -> {"user", "role", "expires", "addr"}
         self.failures = {}              # address -> (count, locked until)
         self.players = {}               # target id -> {"name", "kind", "players": [...], "error", "time"}
@@ -479,6 +484,10 @@ class AdminService:
 
     def poll(self):
         """rcon status of every server: refreshes the player list and kicks banned players."""
+        try:
+            self.anticheat.update()
+        except Exception:
+            log.exception("admin: reading anticheat.log failed")
         targets = self.targets()
         result = {}
         for tid, t in targets.items():
@@ -540,7 +549,7 @@ class AdminService:
         user, role = sess["user"], ROLES[sess["role"]]
         need = {"kick": 1, "ban": 1, "say": 1, "tell": 1, "unban": 2, "restart_match": 2, "stop_server": 2,
                 "spawn_pause": 2, "spawn_resume": 2, "set_cvar": 2, "spawn_boss": 2, "rcon": 2,
-                "zone_start": 2, "zone_stop": 2}
+                "zone_start": 2, "zone_stop": 2, "ac_clear": 1}
         if action not in need:
             raise AdminError("nepoznata radnja")
         if role < need[action]:
@@ -563,6 +572,12 @@ class AdminService:
             if not self.bans.remove(guid):
                 raise AdminError("ban ne postoji", 404)
             return "unban %s" % guid
+        if action == "ac_clear":
+            guid = str(req.get("guid", ""))
+            if not guid:
+                raise AdminError("treba GUID")
+            self.anticheat.clear(guid)
+            return "anti cheat: obrisani bodovi za %s" % guid
         if action in ("spawn_pause", "spawn_resume"):
             kind = str(req.get("kind", "all"))
             kinds = ("game", "zone") if kind == "all" else (kind,)
@@ -691,7 +706,7 @@ class AdminService:
             servers = [{"id": tid, **{k: v for k, v in e.items() if k != "time"}, "age": int(now - e["time"])}
                        for tid, e in self.players.items()]
         return {"user": sess["user"], "role": sess["role"], "servers": servers,
-                "bans": self.bans.active(), "audit": self.audit.tail(60),
+                "suspects": self.anticheat.suspects(), "bans": self.bans.active(), "audit": self.audit.tail(60),
                 "log_files": self.log_sources(), "spawn_paused": dict(self.console.sup.spawn_paused),
                 "allowed_settings": self.console.sup.cfg["allowed_settings"], "rcon_allowed": self.cfg["rcon_allowed"],
                 "auto_zones": sorted(self.console.sup.zonescale.zones) if self.console.sup.zonescale.enabled else None,

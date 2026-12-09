@@ -105,6 +105,7 @@ add_xp(amount)
 	if(amount < 1)
 		amount = 1;
 
+	self btd_general\_anticheat::on_gain("xp", amount);
 	before = self get_display_level();
 	self set_value("xp", self get_int("xp") + amount);
 	after = self get_display_level();
@@ -349,6 +350,8 @@ add_currency(amount, notstat)
 	if(!isDefined(notstat) || !notstat)
 		self btd_lobby\_stats::on_earned(amount);
 
+	if(!isDefined(notstat) || !notstat)
+		self btd_general\_anticheat::on_gain("cur", amount);
 	self set_value("currency", self get_currency() + amount);
 	self.btd_currency_dirty = true;
 	if(isDefined(self.btd_match_earned))

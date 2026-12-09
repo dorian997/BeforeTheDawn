@@ -174,7 +174,8 @@
       "mod_max_ban_minutes": 1440,
       "log_files": {"games_mp": "/home/cod4/server/mods/btd/games_mp.log"},
       "alerts": {"cpu": 90, "mem": 90, "disk_free_gb": 5, "hold": 20, "cooldown": 300},
-      "discord": {"webhook": "", "alerts": true, "actions": true, "summary_minutes": 0, "mention": ""}
+      "discord": {"webhook": "", "alerts": true, "actions": true, "summary_minutes": 0, "mention": ""},
+      "anticheat": {"window_hours": 24, "alert_points": 15}
     }
   },
   "safezone": {

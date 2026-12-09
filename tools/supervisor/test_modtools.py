@@ -226,3 +226,42 @@ for _ in range(100):
     time.sleep(0.1)
 assert len(posted) == 6 and "BTD" in posted[0] and "igrači: 3" in posted[-1], posted
 print("OK")
+
+# --- anti cheat: log -> suspects, alert once, clear, console state
+import btd_anticheat as AC
+acp = os.path.join(d, "anticheat.log")
+now = int(time.time())
+ln = lambda t, g, kind, pts, name="Cheater", det="x": "%d|%s|g1|%s|%d|%d|%s|%s\n" % (t, g, kind, pts, pts, name, det)
+assert AC.parse_line("garbage") is None and AC.parse_line("1|g|s|nokind|1|1|n|d") is None and AC.parse_line("a|g|s|snap|1|1|n|d") is None
+assert AC.parse_line(ln(now, "77", "snap", 2))["points"] == 2
+with open(acp, "w") as f:
+    f.write("broken line\n")
+    f.write(ln(now - 100000, "77", "head", 3))            # older than 24 h: ignored
+    f.write(ln(now - 50, "77", "snap", 2, det="turn 120 deg | then head hit"))
+    f.write(ln(now - 40, "77", "head", 3))
+    f.write(ln(now - 30, "88", "wall", 1, "Other"))
+ac_sent = []
+class FakeDiscord:
+    enabled = True
+    def send(self, text, kind="alerts"): ac_sent.append(text); return True
+ac = AC.AntiCheat(acp, {"alert_points": 5}, FakeDiscord())
+ac.update()
+sus = ac.suspects()
+assert [s["guid"] for s in sus] == ["77", "88"] and sus[0]["points"] == 5 and sus[0]["kinds"] == {"snap": 2, "head": 3}, sus
+assert len(ac_sent) == 1 and "77" in ac_sent[0]
+with open(acp, "a") as f:
+    f.write(ln(now - 5, "77", "rate", 3)); f.write("12345|99|g1|sn")      # second line is half written
+ac.update(); ac.update()
+assert ac.suspects()[0]["points"] == 8 and len(ac_sent) == 1 and len(ac.suspects()) == 2    # no second alert, half line waits
+ac.clear("77"); assert [s["guid"] for s in ac.suspects()] == ["88"]
+with open(acp, "w") as f: f.write(ln(now, "55", "cur", 5))   # rotated / truncated file is read again from the start
+ac.update(); assert [s["guid"] for s in ac.suspects()] == ["55"]
+
+# through the console: the admin sees the list, a moderator can clear a player, the audit log records it
+open(os.path.join(d, "anticheat.log"), "w").write(ln(int(time.time()), "99999", "snap", 4, "Bad Guy"))
+time.sleep(1.0)
+code, st, _ = call("/api/admin/state", cookie=mod)
+assert code == 200 and st["suspects"] and st["suspects"][0]["guid"] == "99999" and st["suspects"][0]["points"] == 4, st.get("suspects")
+assert act(mod, action="ac_clear", guid="99999")[0] == 200
+assert call("/api/admin/state", cookie=mod)[1]["suspects"] == []
+print("anticheat tests ok")
