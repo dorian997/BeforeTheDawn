@@ -76,8 +76,6 @@ precache()
 	btd_zombies\_flyer::init();
 	btd_zombies\_charger::init();
 	btd_zombies\_spitter::init();
-	btd_zombies\_charger::init();
-	btd_zombies\_spitter::init();
 	btd_zombies\_servant::init();
 	btd_zombies\_eyebrain::init();
 	btd_zombies\_events::init();
@@ -290,10 +288,6 @@ dmg(health)
 		self waittill("damage", iDamage, attacker, vDir, vPoint, sMeansOfDeath, modelName, tagName, partName, iDFlags);
 		if(self.health == oldhealth)
 			self.health = self.health - iDamage;
-
-		// BTD Charger: takes extra damage while stunned
-		if(isDefined(self.vulnuntil) && gettime() < self.vulnuntil)
-			self.health = self.health - int(iDamage * (self.vulnpct - 100) / 100.0);
 
 		// BTD Charger: takes extra damage while stunned
 		if(isDefined(self.vulnuntil) && gettime() < self.vulnuntil)
