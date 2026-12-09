@@ -416,6 +416,7 @@ class AdminService:
         self.failures = {}              # address -> (count, locked until)
         self.players = {}               # target id -> {"name", "kind", "players": [...], "error", "time"}
         self.lock = threading.Lock()
+        self.streams = 0
         self.last_kick = {}             # guid -> time of the last enforcement kick
         self.users = {u["user"]: u for u in c["users"] if u.get("user") and u.get("role") in ROLES}
 
@@ -535,7 +536,8 @@ class AdminService:
         """Runs one moderation action. sess is the login session, req the JSON body."""
         action = str(req.get("action", ""))
         user, role = sess["user"], ROLES[sess["role"]]
-        need = {"kick": 1, "ban": 1, "say": 1, "tell": 1, "unban": 2, "restart_match": 2, "stop_server": 2}
+        need = {"kick": 1, "ban": 1, "say": 1, "tell": 1, "unban": 2, "restart_match": 2, "stop_server": 2,
+                "spawn_pause": 2, "spawn_resume": 2}
         if action not in need:
             raise AdminError("nepoznata radnja")
         if role < need[action]:
@@ -558,6 +560,14 @@ class AdminService:
             if not self.bans.remove(guid):
                 raise AdminError("ban ne postoji", 404)
             return "unban %s" % guid
+        if action in ("spawn_pause", "spawn_resume"):
+            kind = str(req.get("kind", "all"))
+            kinds = ("game", "zone") if kind == "all" else (kind,)
+            if any(k not in ("game", "zone") for k in kinds):
+                raise AdminError("vrsta mora biti game, zone ili all")
+            for k in kinds:
+                self.console.sup.set_spawn_paused(k, action == "spawn_pause")
+            return "%s stvaranja novih servera (%s)" % ("pauzirano" if action == "spawn_pause" else "nastavljeno", kind)
         if action == "stop_server":
             server = self.console.sup.servers.get(tid)
             if server is None:
@@ -616,7 +626,7 @@ class AdminService:
                        for tid, e in self.players.items()]
         return {"user": sess["user"], "role": sess["role"], "servers": servers,
                 "bans": self.bans.active(), "audit": self.audit.tail(60),
-                "log_files": sorted(self.cfg["log_files"]),
+                "log_files": self.log_sources(), "spawn_paused": dict(self.console.sup.spawn_paused),
                 "discord": self.discord.enabled, "mod_max_ban_minutes": int(self.cfg["mod_max_ban_minutes"])}
 
     def read_log(self, name, lines=200):
@@ -632,6 +642,91 @@ class AdminService:
         except OSError as e:
             raise AdminError("ne mogu čitati log: %s" % e.strerror, 404)
         return "\n".join(data.splitlines()[-int(lines):])
+
+    # --------------------------------------------------------------- live log streaming
+
+    MAX_STREAMS = 6
+
+    def log_sources(self):
+        return ["supervisor"] + sorted(n for n in self.cfg["log_files"] if n != "supervisor")
+
+    def open_stream(self):
+        """Reserves one of the MAX_STREAMS live log slots (each one holds a server thread)."""
+        with self.lock:
+            if self.streams >= self.MAX_STREAMS:
+                raise AdminError("previše otvorenih tokova loga", 429)
+            self.streams += 1
+
+    def close_stream(self):
+        with self.lock:
+            self.streams = max(0, self.streams - 1)
+
+    def stream_log(self, name, backlog=200, poll=0.5, stop=lambda: False):
+        """Yields log lines forever: the last `backlog` lines first, then new ones as they are written.
+        Only "supervisor" and the names in log_files can be read, never a path from the client.
+        Yields None every poll when idle so the caller can send a keep-alive and notice a dead client."""
+        if name == "supervisor":
+            ring = self.console.log_handler.lines
+            sent = list(ring)[-backlog:]
+            yield from sent
+            last = sent[-1] if sent else None
+            while not stop():
+                cur = list(ring)
+                if last is not None and last in cur:
+                    idx = len(cur) - 1 - cur[::-1].index(last)
+                    new = cur[idx + 1:]
+                else:
+                    new = cur if last is None else cur
+                if new:
+                    last = new[-1]
+                    yield from new
+                else:
+                    yield None
+                time.sleep(poll)
+            return
+        path = self.cfg["log_files"].get(name)
+        if not path:
+            raise AdminError("log nije podešen", 404)
+        try:
+            f = open(path, "rb")
+        except OSError as e:
+            raise AdminError("ne mogu čitati log: %s" % e.strerror, 404)
+        with f:
+            f.seek(0, os.SEEK_END)
+            f.seek(max(0, f.tell() - 128 * 1024))
+            first = f.read().decode("utf-8", "replace").splitlines()[-backlog:]
+            yield from first
+            pos = f.tell()
+            ino = os.fstat(f.fileno()).st_ino
+            buf = b""
+            while not stop():
+                try:
+                    st = os.stat(path)
+                except OSError:
+                    yield None
+                    time.sleep(poll)
+                    continue
+                if st.st_ino != ino or st.st_size < pos:        # rotated or truncated: start over
+                    f.close()
+                    try:
+                        f = open(path, "rb")
+                    except OSError:
+                        yield None
+                        time.sleep(poll)
+                        continue
+                    ino, pos, buf = os.fstat(f.fileno()).st_ino, 0, b""
+                f.seek(pos)
+                chunk = f.read(256 * 1024)
+                pos = f.tell()
+                if chunk:
+                    buf += chunk
+                    parts = buf.split(b"\n")
+                    buf = parts.pop()                              # an unfinished last line waits
+                    for line in parts:
+                        yield line.decode("utf-8", "replace").rstrip("\r")
+                else:
+                    yield None
+                    time.sleep(poll)
 
     def start(self):
         threading.Thread(target=self.poll_loop, name="btd-admin-poll", daemon=True).start()
