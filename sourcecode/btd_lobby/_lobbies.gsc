@@ -519,7 +519,7 @@ send_with_ticket(server_id, address, message)
 	}
 
 	add_reservation(server_id, self.btd_key, expires);
-	self thread redirect(address, message);
+	self thread redirect(address, message, server_password(server_id));
 	return true;
 }
 

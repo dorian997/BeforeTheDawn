@@ -287,7 +287,31 @@ server_path(id)
 // opens a menu whose onOpen runs "vstr ui_btd_target" on the client.
 //================================================================================================
 
-redirect(address, message)
+// Game servers are locked with a password (g_password, see tools/supervisor/btd_supervisor.py,
+// lock_game_servers). The supervisor writes it to btd_data/secret/<server id>.txt; only the lobby
+// side reads it, and only to put it into the connect command of a player it sends there.
+// "" when the server is not locked, or the file is missing.
+server_password(server_id)
+{
+	if(!isDefined(server_id) || server_id == "")
+		return "";
+	data = read_kv_file(level.btd_data_dir + "/secret/" + server_id + ".txt");
+	if(!isDefined(data) || !isDefined(data["password"]))
+		return "";
+	pw = data["password"];
+	for(i = 0; i < pw.size; i++)
+	{
+		c = pw[i];
+		if(!(c >= "a" && c <= "z") && !(c >= "A" && c <= "Z") && !(c >= "0" && c <= "9"))
+			return "";	// not a password we wrote; never put it into a console command
+	}
+	return pw;
+}
+
+// password: the game server's password (server_password), "" for a safe zone. The client keeps it in its
+// "password" dvar, so it is also used when the player reconnects by hand after a dropped connection.
+// Connecting to a safe zone clears it again.
+redirect(address, message, password)
 {
 	self endon("disconnect");
 
@@ -297,7 +321,10 @@ redirect(address, message)
 	if(isDefined(message))
 		self iPrintLnBold(message);
 
-	self setClientDvar("ui_btd_target", "connect " + address);
+	if(isDefined(password) && password != "")
+		self setClientDvar("ui_btd_target", "set password " + password + "; connect " + address);
+	else
+		self setClientDvar("ui_btd_target", "reset password; connect " + address);
 	wait 1;
 	self openMenu(game["menu_btd_redirect"]);
 }
