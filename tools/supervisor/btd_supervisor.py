@@ -140,7 +140,7 @@ DEFAULTS = {
     # {"enabled": false} turns it off.
     "resources": {},
     # Pin each game server to one CPU core, see btd_affinity.py for all keys.
-    # {"mode": "auto", "reserve": [0]} keeps core 0 for the safe zone. Off by default.
+    # {"mode": "auto", "reserve": [0]} keeps core 0 for the safe zone. On by default (auto, 2 servers per core, core 0 kept free on 3+ cores); "mode": "off" disables.
     "cpu_affinity": {},
     # Custom maps from GameBanana (map browser in the safe zone), see btd_maps.py for all keys.
     # {"enabled": false} turns it off.
@@ -334,14 +334,44 @@ class Supervisor:
         """(core, estimated cpu %) of the running servers that are pinned."""
         model = self.resources.model()
         return [(s.core, self.resources.estimate(s.slots, model, s.zombies)[1])
-                for s in self.servers.values() if s.core is not None]
+                for s in self.servers.values()
+                if s.core is not None and self.planner.kind("match", s.request, s.server_id) == "match"]
 
-    def choose_core(self, request):
+    def lobby_placed(self):
+        """(core, 0) for every pinned lobby: the game servers typed "lobby" and the auto zones."""
+        out = [(s.core, 0.0) for s in self.servers.values()
+               if s.core is not None and self.planner.kind("match", s.request, s.server_id) == "lobby"]
+        out += [(a.core, 0.0) for a in self.zonescale.zones.values() if getattr(a, "core", None) is not None]
+        return out
+
+    def pin_zone(self, process, zone_id):
+        """Pins an auto safe zone. Returns the core or None (never raises, a zone runs unpinned)."""
+        try:
+            if not self.planner.enabled:
+                return None
+            core = self.planner.assigned(zone_id)
+            if core is None and self.planner.kind("lobby", zone_id) == "lobby":
+                core = self.planner.choose(0, self.lobby_placed(), "lobby")
+            elif core is None:
+                core = self.planner.choose(0, self.placed_cores(), "match")
+            if core is not None and btd_affinity.set_affinity(process, [core]):
+                self.log.info("%s pinned to CPU core %d", zone_id, core)
+                return core
+        except Exception as e:
+            self.log.warning("pinning %s failed: %s", zone_id, e)
+        return None
+
+    def choose_core(self, request, name=None):
         """(ok, core). ok is False when affinity is on and no allowed core has room."""
         if not self.planner.enabled:
             return True, None
+        fixed = self.planner.assigned(name)
+        if fixed is not None:
+            return True, fixed
         need = self.resources.estimate(self.request_slots(request), None, self.request_zombies(request))[1]
-        core = self.planner.choose(need, self.placed_cores())
+        kind = self.planner.kind("match", name)
+        placed = self.lobby_placed() if kind == "lobby" else self.placed_cores()
+        core = self.planner.choose(need, placed, kind)
         return core is not None, core
 
     def match_settings(self, request):
@@ -458,8 +488,16 @@ class Supervisor:
 
         server = GameServer(server_id, port, request_name, process)
         server.map = game_map
+        fixed = self.planner.assigned(server_id)
+        if fixed is not None:
+            core = fixed
         if core is not None:
-            if btd_affinity.set_affinity(process, [core]):
+            try:
+                pinned = btd_affinity.set_affinity(process, [core])
+            except Exception as e:  # affinity must never stop a match from starting
+                self.log.warning("pinning %s failed: %s", server_id, e)
+                pinned = False
+            if pinned:
                 server.core = core
                 self.log.info("%s pinned to CPU core %d", server_id, core)
             else:
@@ -588,7 +626,7 @@ class Supervisor:
                     self.log.info("request %s waits: %s", name, why)
                     self.write_assign(name, None, "waiting", why, queue)
                     continue
-                ok, core = self.choose_core(request)
+                ok, core = self.choose_core(request, name)
                 if not ok:
                     queue = 1
                     why = "no CPU core has room"

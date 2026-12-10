@@ -130,6 +130,7 @@ class AutoZone:
         self.ready = False
         self.empty_since = None     # clock time since which the zone has had no players
         self.drain_until = None     # clock time at which a draining zone is stopped
+        self.core = None            # CPU core it is pinned to (None = not pinned)
 
 
 def zone_id(port):
@@ -442,6 +443,7 @@ class ZoneScaler:
             self.failed_until[port] = now + self.cfg["retry_delay"]
             return None
         a = AutoZone(port, process, now)
+        a.core = self.sup.pin_zone(process, a.zone_id)
         self.zones[a.zone_id] = a
         self.last_start = now
         return a

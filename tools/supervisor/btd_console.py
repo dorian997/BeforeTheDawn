@@ -769,7 +769,7 @@ class Console:
             games.append({
                 "id": s.server_id, "port": s.port, "zombies": zombies,
                 "address": "%s:%d" % (sup_cfg["public_ip"], s.port),
-                "request": s.request, "state": state,
+                "request": s.request, "state": state, "core": s.core,
                 "players": to_int(status.get("players")), "slots": to_int(status.get("slots")),
                 "reserved": to_int(status.get("reserved")), "wave": to_int(status.get("wave")),
                 "uptime": max(0.0, mono - s.started),
@@ -794,7 +794,9 @@ class Console:
             key = "z:%d" % port
             keys.add(key)
             info = q["info"] if q else {}
+            auto = next((a for a in self.sup.zonescale.zones.values() if a.port == port), None)
             zones.append({
+                "core": auto.core if auto else None,
                 "name": z.get("name") or "Safe zone", "address": "%s:%d" % (hostname, port),
                 "online": q is not None, "ping_ms": q["ms"] if q else None,
                 "hostname": strip_colors(info.get("sv_hostname", "")), "map": info.get("mapname"),
@@ -1429,7 +1431,7 @@ function render(d){
   $("zones").innerHTML = table(
     [["Ime"],["Status"],["Adresa"],["Mapa"],["Igrači",1],["Ping",1],["Hitch"],["CPU",1],["RAM",1]],
     d.zones.map(z=>{ const [c,r]=proc(z.process); return [
-      esc(z.name)+(z.hostname?'<div class="players">'+esc(z.hostname)+'</div>':"")+plist(z.player_list),
+      esc(z.name)+(z.hostname?'<div class="players">'+esc(z.hostname)+'</div>':"")+(z.core==null?"":'<div class="players">jezgra '+z.core+'</div>')+plist(z.player_list),
       status(z.online?"online":"offline"), esc(z.address), or(z.map),
       z.players==null?dash:z.players+(z.max_players?" / "+z.max_players:""), z.ping_ms==null?dash:z.ping_ms+" ms", hitchCell(z.hitch), c, r]; }),
     "Nijedna safe zona nije upisana u console.zones.");
@@ -1437,7 +1439,7 @@ function render(d){
   $("games").innerHTML = table(
     [["Server"],["Status"],["Adresa"],["Mapa"],["Val",1],["Zombiji",1],["Igrači",1],["Uptime",1],["Heartbeat",1],["Ping",1],["Hitch"],["CPU",1],["RAM",1]],
     d.games.map(g=>{ const [c,r]=proc(g.process); return [
-      esc(g.id)+(g.request?'<div class="players">lobi '+esc(g.request)+'</div>':"")+plist(g.player_list),
+      esc(g.id)+(g.request?'<div class="players">lobi '+esc(g.request)+'</div>':"")+'<div class="players">jezgra '+(g.core==null?"nije vezan":g.core)+'</div>'+plist(g.player_list),
       status(g.state), esc(g.address), or(g.map), g.wave||dash, g.zombies==null?dash:g.zombies,
       g.players+" / "+(g.slots||"?")+(g.reserved?' <span class="muted">(+'+g.reserved+' rez.)</span>':""),
       or(dur(g.uptime)), g.heartbeat_ago==null?dash:dur(g.heartbeat_ago)+" prije",

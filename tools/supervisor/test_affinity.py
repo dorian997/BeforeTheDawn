@@ -5,10 +5,10 @@ import btd_affinity as A
 import btd_supervisor as S
 
 # ---- CorePlanner
-p = A.CorePlanner({}, cores=4)
+p = A.CorePlanner({"mode": "off"}, cores=4)
 assert not p.enabled and p.choose(10, []) is None
 
-p = A.CorePlanner({"mode": "auto", "reserve": [0]}, cores=4)
+p = A.CorePlanner({"mode": "auto", "reserve": [0], "lobby_cores": [], "max_per_core": 0}, cores=4)
 assert p.allowed == [1, 2, 3]
 assert p.choose(30, []) == 1
 assert p.choose(30, [(1, 30)]) == 2
@@ -17,7 +17,22 @@ assert p.choose(50, [(1, 60), (2, 60), (3, 60)]) is None      # 60 + 50 > 90
 assert p.choose(30, [(1, 60), (2, 60), (3, 60)]) == 1         # 60 + 30 = 90 fits
 assert p.choose(10, [(0, 500)]) == 1                         # reserved core ignored
 
-p = A.CorePlanner({"mode": "fixed", "cores": [2, 3, 9]}, cores=4)
+# defaults on 4 cores: core 0 free, lobbies on core 1, matches on 2-3, 2 per core, 5 lobbies per core
+p = A.CorePlanner({}, cores=4)
+assert p.enabled and p.allowed == [1, 2, 3] and p.lobby_cores == [1] and p.match_cores == [2, 3]
+placed = []
+for _ in range(4):
+    placed.append((p.choose(10, placed), 10))
+assert sorted(c for c, _ in placed) == [2, 2, 3, 3], placed
+assert p.choose(10, placed) is None                            # matches are full, they queue
+assert [p.choose(0, [(1, 0)] * n, "lobby") for n in (0, 4, 5)] == [1, 1, None]
+# per-server core and type overrides; bad core falls back to auto
+p = A.CorePlanner({"servers": {"lobby3": 2, "bad": 99}, "types": {"z1": "match"}}, cores=4)
+assert p.assigned("x", "lobby3") == 2 and p.assigned("bad") is None
+assert p.kind("lobby", "z1") == "match" and p.kind("lobby", "z2") == "lobby"
+# too few cores: affinity switches itself off
+assert not A.CorePlanner({}, cores=1).enabled
+p = A.CorePlanner({"mode": "fixed", "cores": [2, 3, 9], "reserve": [], "lobby_cores": []}, cores=4)
 assert p.allowed == [2, 3]
 assert [p.choose(999, []) for _ in range(3)] == [2, 3, 2]
 
@@ -55,9 +70,9 @@ d = tempfile.mkdtemp()
 # 2 game cores (1, 2); a full 8-slot server is estimated 5 + 3*8 = 29 % -> 3 fit per core under 90 %
 sup = S.Supervisor({"data_dir": d, "max_servers": 10, "maps": {"enabled": False},
                     "resources": {"enabled": False, "learn": False},
-                    "cpu_affinity": {"mode": "auto", "reserve": [0]}},
+                    "cpu_affinity": {"mode": "auto", "reserve": [0], "lobby_cores": [], "max_per_core": 0}},
                    popen=popen, clock=lambda: t[0])
-sup.planner = A.CorePlanner({"mode": "auto", "reserve": [0]}, cores=3)
+sup.planner = A.CorePlanner({"mode": "auto", "reserve": [0], "lobby_cores": [], "max_per_core": 0}, cores=3)
 rq = os.path.join(d, "requests")
 def assign(n): return S.read_kv(os.path.join(d, "assign", n + ".txt"))
 

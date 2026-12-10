@@ -106,7 +106,7 @@ probe = FakeProbe()
 probe.avail = 1200.0     # 1200 - 512 reserve = 688 MB for game servers
 d = tempfile.mkdtemp()
 sup = S.Supervisor({"data_dir": d, "max_servers": 5, "maps": {"enabled": False},
-                    "resources": {"sample_interval": 1}}, popen=popen, clock=clock)
+                    "resources": {"sample_interval": 1}, "cpu_affinity": {"mode": "off"}}, popen=popen, clock=clock)
 sup.resources.probe = probe
 sup.cfg["server_args"] = ["+set", "sv_maxclients", "8"] + sup.cfg["server_args"]   # like the Linux example
 rq = os.path.join(d, "requests"); asg = os.path.join(d, "assign")
