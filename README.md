@@ -31,6 +31,7 @@ with persistent progression, ten classes, giant bosses, random events from the s
 ![Co-op](https://img.shields.io/badge/Co--op-up%20to%2024%20players-2e7d32?style=for-the-badge)
 ![Zombies](https://img.shields.io/badge/Zombies-up%20to%20250%20alive-b71c1c?style=for-the-badge)
 ![Join the server](https://img.shields.io/badge/Server-193.7.203.237%3A28960-1565c0?style=for-the-badge)
+[![Discord](https://img.shields.io/badge/Discord-Join%20us-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/zwhrZz2wU)
 
 </div>
 
