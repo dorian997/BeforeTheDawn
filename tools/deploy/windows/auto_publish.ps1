@@ -86,7 +86,13 @@ function Round {
     try {
         $env:BTD_REPO_DIR = $RepoDir; $env:BTD_MOD_DIR = $ModDir; $env:BTD_COMMIT = $remote
         Push-Location $RepoDir
-        try { $global:LASTEXITCODE = 0; Invoke-Expression $BuildCommand; $code = $LASTEXITCODE } finally { Pop-Location }
+        try {
+            $global:LASTEXITCODE = 0
+            $buildOut = (Invoke-Expression "$BuildCommand 2>&1" | Out-String)
+            $code = $LASTEXITCODE
+        } finally { Pop-Location }
+        Set-Content -Path (Join-Path $stateDir 'last_build_output.txt') -Value $buildOut -Encoding UTF8
+        ($buildOut -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -Last 15) | ForEach-Object { Log "  build: $_" }
         if ($code) { throw "build command exited with $code" }
         $mod = Get-Item (Join-Path $ModDir 'mod.ff') -ErrorAction Stop
         if ($mod.LastWriteTime -lt $started) { throw 'mod.ff was not rewritten by the build' }
