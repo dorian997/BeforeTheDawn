@@ -212,7 +212,7 @@ else:
     # 1-2 cores: pinning only gets in the way
     c["cpu_affinity"] = {"mode": "off"}
     c["max_servers"] = max(1, n)
-c["updates"] = {**c.get("updates", {}), "enabled": True, "auto": True}
+c["updates"] = {**c.get("updates", {}), "enabled": True, "auto": True, "follow_master": True}
 con = c["console"]
 con["perfmon"]["enabled"] = True
 con["admin"]["rcon_password"] = e["RCON_PASSWORD"]
@@ -226,17 +226,18 @@ PY
 	NEW_CONSOLE=1
 else
 	echo "$ETC/supervisor.json exists, keeping it"
-	# an older config has no automatic updates yet: add the section (nothing else is touched)
-	if ! python3 -I -c 'import json,sys; sys.exit(0 if "updates" in json.load(open(sys.argv[1])) else 1)' "$ETC/supervisor.json"; then
-		python3 -I - "$ETC/supervisor.json" <<'PY'
+	# an older config has no automatic updates yet: add the section / new keys (nothing else is touched)
+	python3 -I - "$ETC/supervisor.json" <<'PY'
 import json, sys
 p = sys.argv[1]
 c = json.load(open(p))
-c["updates"] = {"enabled": True, "auto": True}
-json.dump(c, open(p, "w"), indent=2)
+u = c.setdefault("updates", {"enabled": True, "auto": True})
+before = json.dumps(c, sort_keys=True)
+u.setdefault("follow_master", True)
+if json.dumps(c, sort_keys=True) != before or "updates" not in json.load(open(p)):
+    json.dump(c, open(p, "w"), indent=2)
+    print("updated the \"updates\" section of %s (automatic updates, see docs/auto-update.md)" % p)
 PY
-		echo "added \"updates\": {\"enabled\": true} to $ETC/supervisor.json (automatic updates, see docs/auto-update.md)"
-	fi
 	CONSOLE_PASSWORD="(unchanged, see $ETC/supervisor.json)"
 	NEW_CONSOLE=0
 fi

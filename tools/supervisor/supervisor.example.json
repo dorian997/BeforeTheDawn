@@ -228,6 +228,7 @@
     "check_minutes": 10,
     "keep_backups": 3,
     "drain": false,
-    "lobby_max_players": -1
+    "lobby_max_players": -1,
+    "follow_master": false
   }
 }

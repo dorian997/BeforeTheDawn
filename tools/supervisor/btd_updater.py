@@ -45,6 +45,10 @@ Settings: "updates" in supervisor.json (all optional):
                                 "auto" = direct for root, request when the helper is installed, else sudo.
     "git_sync": true            fast-forward the git checkout to the built commit
     "git_remote": "origin"
+    "follow_master": false      also fast-forward the checkout to the newest commit of follow_branch when
+                                that changes nothing a build contains (no sourcecode/, custom_*/, mod.csv,
+                                source.iwd): cfg files, supervisor and tools. Changes that need a new
+                                mod.ff wait for the published build. Same quiet-server rule as updates.
     "health_wait": 25           seconds after restarting a safe zone before it has to be active
     "token_file": ""            file with a GitHub token, only needed for a private repository
     "api_url": "https://api.github.com"
@@ -84,6 +88,8 @@ SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 TAG_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.\-]{0,100}$")
 ALLOWED_EXT = (".ff", ".iwd")
+# paths whose change needs a new mod.ff / iwd (kept in step with tools/deploy/windows/auto_publish.ps1)
+BUILD_PREFIXES = ("sourcecode/", "custom_weapons/", "custom_bosses/", "mod.csv", "source.iwd")
 
 DEFAULTS = {
     "enabled": False,
@@ -102,6 +108,8 @@ DEFAULTS = {
     "restart_helper_timeout": 180,
     "git_sync": True,
     "git_remote": "origin",
+    "follow_master": False,
+    "follow_branch": "master",
     "health_wait": 25,
     "sup_unit": "btd-supervisor",
 }
@@ -655,6 +663,46 @@ class Updater:
             msg += "; supervisor restarting"
         return msg
 
+    def follow_master(self):
+        """Fast-forwards git to the newest commit of the branch when nothing in it needs a build.
+        Returns a one line result, "" when there is nothing to do."""
+        if not (self.cfg["follow_master"] and self.cfg["git_sync"]) or not os.path.isdir(os.path.join(self.mod_dir, ".git")):
+            return ""
+        branch = self.cfg["follow_branch"]
+        target = "%s/%s" % (self.cfg["git_remote"], branch)
+        self.git("fetch", "--quiet", self.cfg["git_remote"], branch)
+        head = self.git("rev-parse", "HEAD")
+        new = self.git("rev-parse", target)
+        if head == new or self.run(["git", "-C", self.mod_dir, "merge-base", "--is-ancestor", new, head]).returncode == 0:
+            return ""
+        if self.run(["git", "-C", self.mod_dir, "merge-base", "--is-ancestor", head, new]).returncode != 0:
+            return "follow_master: local checkout has diverged from %s, not touching it" % target
+        names = self.git("diff", "--name-only", head, new).splitlines()
+        if any(n.startswith(BUILD_PREFIXES) for n in names):
+            return ""       # needs a build: the next published release brings it
+        why = self.busy_reason()
+        if why:
+            return "follow_master: %s is ready, waiting: %s" % (new[:7], why)
+        if not self.thread_lock.acquire(blocking=False):
+            return ""
+        try:
+            self.git("merge", "--ff-only", new)
+            msg = "followed %s to %s" % (target, new[:7])
+            if self.can_restart():
+                if any(n.endswith(".cfg") for n in names):
+                    self.working = "restarting safe zones"
+                    units, bad = self.restart_lobbies()
+                    if bad:
+                        msg += "; WARNING: %s not active after restart" % ", ".join(bad)
+                if self.cfg["restart_supervisor"] and any(n.startswith("tools/supervisor/") for n in names):
+                    self.restart_units([], supervisor=True)
+                    msg += "; supervisor restarting"
+            self.save(followed={"commit": new, "at": now_iso()}, last_error="")
+            return msg
+        finally:
+            self.working = ""
+            self.thread_lock.release()
+
     def record_failure(self, av, error):
         s = self.state()
         failed = (s.get("failed") or []) + [av["tag"]]
@@ -708,7 +756,15 @@ class Updater:
             if requested or "waiting" in result or result.startswith("installed"):
                 log.info("update: %s", result)
             return result
-        return ""
+        try:
+            result = self.follow_master()
+        except UpdateError as e:
+            self.save(last_error=str(e))
+            log.error("follow_master: %s", e)
+            return str(e)
+        if result:
+            log.info("update: %s", result)
+        return result
 
     @staticmethod
     def _ts(iso):

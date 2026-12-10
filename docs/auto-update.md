@@ -52,6 +52,18 @@ python3 ... auto-on | auto-off
 
 Umjesto ugrađene petlje u supervisoru može se koristiti systemd timer: `updates.enabled` ostavi `true`, a `sudo systemctl enable --now btd-update.timer` pokreće `btd_updater.py auto` svakih 10 minuta. Dovoljno je jedno od to dvoje; brava sprječava da rade istodobno.
 
+## Potpuno automatski (PC + VPS)
+
+**VPS:** `"follow_master": true` u `updates` (`install.sh` ga postavlja pri svakom pokretanju). Kad je server miran, git se pomiče na najnoviji `master` ako ta promjena ne treba build (nema ničega u `sourcecode/`, `custom_weapons/`, `custom_bosses/`, `mod.csv`, `source.iwd`): cfg-ovi, supervisor, skripte, docs. Safe zone se restartaju ako se promijenio `.cfg`, supervisor ako se promijenio `tools/supervisor/`. Sve ostalo čeka objavljeni build.
+
+**PC:** `tools\deploy\windows\auto_publish.ps1` svakih 5 minuta radi `git fetch`; kad `master` ima commit koji traži build, povuče ga (ff-only), pokrene tvoju `-BuildCommand`, provjeri da je `mod.ff` nov i da je build prošao, pa pozove `publish_build.ps1`. Jedna instanca, neuspjeli commit se ne ponavlja 60 minuta. Uključivanje (jednom, nakon `gh auth login` i `git clone` u `F:\BeforeTheDawn-ReVamped`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File F:\BeforeTheDawn-ReVamped\tools\deploy\windows\auto_publish.ps1 -Install -BuildCommand 'powershell -ExecutionPolicy Bypass -File F:\btd-build\build_mod.ps1'
+```
+
+Registrira zadatak "BTD auto publish" (pokreće se pri prijavi, ponovno se diže ako stane). `-Uninstall` ga uklanja, log je u `%LOCALAPPDATA%\btd-publish\auto_publish.log`. `-BuildCommand` je tvoja skripta koja kopira izvore iz klona u `Mods\btd` i pokreće linker (`BTD_REPO_DIR`, `BTD_MOD_DIR`, `BTD_COMMIT` su joj dostupni); ona nije dio repozitorija jer točan postupak builda nije zapisan u njemu.
+
 ## PC strana
 
 ```powershell

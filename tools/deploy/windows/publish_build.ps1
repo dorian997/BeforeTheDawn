@@ -11,11 +11,13 @@
 # Needs: git, and the GitHub CLI `gh` signed in as you (`gh auth login`). Nothing secret is stored in the
 # repository or in this script.
 #
+# -RepoDir: the git clone (default: ModDir itself); -ModDir: where mod.ff and the iwd files are.
 # Optional: -BuildCommand '<command>' runs your own build step first (this script does not know how you
 # call the linker). -WatchMinutes N keeps running: every N minutes it fetches origin, and when the branch
 # has new commits it pulls them (fast-forward only), runs -BuildCommand and publishes; the PC must be on.
 param(
     [string]$ModDir = 'F:\Program Files (x86)\Activision\Call of Duty 4 - Modern Warfare\Mods\btd',
+    [string]$RepoDir = '',          # git clone of the repository, when it is not the same folder as ModDir
     [string]$Repo = 'dorian997/BeforeTheDawn-ReVamped',
     [string[]]$Files = @('mod.ff', 'common_mp.ff', 'z_btd.iwd', 'z_btd_models.iwd', 'zz_btd_thumbs.iwd'),
     [string]$Branch = 'master',
@@ -24,6 +26,7 @@ param(
     [switch]$Force
 )
 $ErrorActionPreference = 'Stop'
+if (-not $RepoDir) { $RepoDir = $ModDir }
 
 function Publish-Once {
     if ($BuildCommand) {
@@ -31,13 +34,13 @@ function Publish-Once {
         Push-Location $ModDir
         try { Invoke-Expression $BuildCommand; if ($LASTEXITCODE) { throw "build command failed ($LASTEXITCODE)" } } finally { Pop-Location }
     }
-    $commit = (git -C $ModDir rev-parse HEAD).Trim()
-    git -C $ModDir fetch --quiet origin
-    if (-not (git -C $ModDir branch -r --contains $commit)) { throw "Commit $commit is not on GitHub: push it first." }
-    if (-not $Force -and (git -C $ModDir status --porcelain --untracked-files=no)) {
-        throw 'Mods\btd has uncommitted changes to tracked files; the build would not match the commit. Commit/stash them, or use -Force.'
+    $commit = (git -C $RepoDir rev-parse HEAD).Trim()
+    git -C $RepoDir fetch --quiet origin
+    if (-not (git -C $RepoDir branch -r --contains $commit)) { throw "Commit $commit is not on GitHub: push it first." }
+    if (-not $Force -and (git -C $RepoDir status --porcelain --untracked-files=no)) {
+        throw 'The repository folder has uncommitted changes to tracked files; the build would not match the commit. Commit/stash them, or use -Force.'
     }
-    $commitTime = [DateTimeOffset]::FromUnixTimeSeconds([int64](git -C $ModDir log -1 --format=%ct $commit).Trim()).UtcDateTime
+    $commitTime = [DateTimeOffset]::FromUnixTimeSeconds([int64](git -C $RepoDir log -1 --format=%ct $commit).Trim()).UtcDateTime
     $entries = @(); $paths = @()
     foreach ($n in $Files) {
         $p = Join-Path $ModDir $n
@@ -60,16 +63,16 @@ function Publish-Once {
 }
 
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { throw 'GitHub CLI (gh) not found: https://cli.github.com, then run: gh auth login' }
-if (-not (Test-Path (Join-Path $ModDir '.git'))) { throw "$ModDir is not a git checkout of the mod repository." }
+if (-not (Test-Path (Join-Path $RepoDir '.git'))) { throw "$RepoDir is not a git checkout of the mod repository (use -RepoDir)." }
 
 if ($WatchMinutes -le 0) { Publish-Once; return }
 if (-not $BuildCommand) { throw '-WatchMinutes needs -BuildCommand (how to build mod.ff and the iwd files).' }
-$published = (git -C $ModDir rev-parse HEAD).Trim()
+$published = (git -C $RepoDir rev-parse HEAD).Trim()
 while ($true) {
-    git -C $ModDir fetch --quiet origin
-    $remote = (git -C $ModDir rev-parse "origin/$Branch").Trim()
+    git -C $RepoDir fetch --quiet origin
+    $remote = (git -C $RepoDir rev-parse "origin/$Branch").Trim()
     if ($remote -ne $published) {
-        try { git -C $ModDir merge --ff-only "origin/$Branch" | Out-Null; Publish-Once; $published = (git -C $ModDir rev-parse HEAD).Trim() }
+        try { git -C $RepoDir merge --ff-only "origin/$Branch" | Out-Null; Publish-Once; $published = (git -C $RepoDir rev-parse HEAD).Trim() }
         catch { Write-Host "Round failed: $_" -ForegroundColor Red }
     }
     Start-Sleep -Seconds ($WatchMinutes * 60)
