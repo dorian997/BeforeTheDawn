@@ -85,6 +85,9 @@ DEFAULTS = {
     # this supervisor use the same <home>/mods/btd/btd_data folder on Linux and Windows.
     "server_args": [
         "+set", "dedicated", "2",
+        # No Steam authorization: players with a non-Steam CoD4 are not kicked ("Steam authorization failed").
+        # CVAR_INIT in CoD4X, so it only works here on the command line, not in server.cfg.
+        "+set", "sv_noauth", "1",
         "+set", "fs_basepath", "{home}",
         "+set", "fs_homepath", "{home}",
         "+set", "sv_maxclients", "8",
