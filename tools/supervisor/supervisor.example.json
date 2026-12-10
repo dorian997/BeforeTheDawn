@@ -217,5 +217,14 @@
     "enabled": true,
     "interval": 3,
     "ttl": 300
+  },
+  "updates": {
+    "enabled": false,
+    "auto": true,
+    "repo": "dorian997/BeforeTheDawn-ReVamped",
+    "check_minutes": 10,
+    "keep_backups": 3,
+    "drain": false,
+    "lobby_max_players": -1
   }
 }

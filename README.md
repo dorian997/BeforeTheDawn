@@ -353,7 +353,8 @@ The server side is a small ecosystem written in Python and GSC:
 5. Run `start_lobby.bat`, then `start_supervisor.bat`.
 
 **Ubuntu** is documented step by step in [`docs/ubuntu-hosting.md`](docs/ubuntu-hosting.md), including
-systemd services and nginx for map downloads.
+systemd services and nginx for map downloads. A Linux server can update itself from builds you publish
+from the PC: [`docs/auto-update.md`](docs/auto-update.md).
 
 **Building the mod files** (`mod.ff`, `.iwd`) uses the CoD4 Mod Builder with the included `mod.csv`.
 Custom weapons and bosses have their own steps in their folders.

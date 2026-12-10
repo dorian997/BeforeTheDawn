@@ -69,6 +69,7 @@ import btd_mapview
 import btd_maps
 import btd_resources
 import btd_social
+import btd_updater
 import btd_zonescale
 
 DEFAULTS = {
@@ -166,6 +167,9 @@ DEFAULTS = {
     # Friends and party: merges the presence and message files of the servers into what each
     # player's server reads, see btd_social.py. {"enabled": false} turns it off.
     "social": {},
+    # Automatic updates from builds published as GitHub Releases, see btd_updater.py.
+    # {"enabled": true} turns the background check and the automatic install on.
+    "updates": {},
 }
 
 
@@ -270,6 +274,7 @@ class Supervisor:
         for name in os.listdir(self.secret_dir):	# servers do not survive a supervisor restart
             remove_file(os.path.join(self.secret_dir, name))
 
+        self.updater = btd_updater.from_supervisor_config(self.cfg)
         self.load_spawn_pause()
         self.zonescale = btd_zonescale.ZoneScaler(self, self.cfg["safezone"], popen=popen, clock=clock)
 
@@ -674,9 +679,10 @@ class Supervisor:
             if now < self.retry_after.get(name, 0):
                 continue
             request = read_kv(self.request_path(name))
-            if self.spawn_paused["game"]:
+            if self.spawn_paused["game"] or self.updater.holding():
                 queue += 1
-                self.write_assign(name, None, "waiting", "spawning of new servers is paused by an admin", queue)
+                self.write_assign(name, None, "waiting", "spawning of new servers is paused by an admin" if self.spawn_paused["game"]
+                                  else "the server is waiting to install an update", queue)
                 continue
             if queue == 0:
                 ok, why = self.resources.check(self.request_slots(request), self.running_sizes(),
@@ -815,6 +821,7 @@ class Supervisor:
             self.last_running = running
 
     def shutdown(self):
+        self.updater.stop()
         for server in list(self.servers.values()):
             self.stop_server(server, "supervisor shutting down")
         self.zonescale.shutdown()
@@ -865,6 +872,7 @@ def main(argv=None):
             config = json.load(f)
 
     supervisor = Supervisor(config)
+    supervisor.updater.start()    # does nothing unless "updates": {"enabled": true}
     import btd_console  # monitoring web page, off unless config has "console" or --console-port
     btd_console.start(supervisor, args.console_port)
     supervisor.run()

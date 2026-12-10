@@ -1,0 +1,11 @@
+# sudo systemctl enable --now btd-update.timer   (see docs/auto-update.md)
+[Unit]
+Description=Before The Dawn: periodic check for a new build
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=10min
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,14 @@
+# Optional companion to the supervisor's built-in updater (updates.enabled): run one round of
+# "check the latest build, install it when no match is running" as the game user. Use it INSTEAD of
+# the built-in background mode (set "updates": {"enabled": false} would also stop this one, so use
+# only one of the two). A lock keeps them from running at the same time anyway.
+[Unit]
+Description=Before The Dawn: check for a new build and install it
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=cod4
+Group=cod4
+WorkingDirectory=/home/cod4/server
+ExecStart=/usr/bin/python3 /home/cod4/server/mods/btd/tools/supervisor/btd_updater.py --config /etc/btd/supervisor.json auto

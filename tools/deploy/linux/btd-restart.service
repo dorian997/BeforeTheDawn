@@ -1,0 +1,6 @@
+[Unit]
+Description=Before The Dawn: restart safe zones / supervisor for an update
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/btd-restart-helper /home/cod4/server/mods/btd/btd_data/update/restart.request

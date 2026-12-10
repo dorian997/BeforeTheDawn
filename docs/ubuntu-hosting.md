@@ -34,6 +34,8 @@ Ostale opcije su na vrhu skripte (`NO_NGINX`, `NO_CLAMAV`, `CONSOLE_PUBLIC`, `UF
 
 > **Nije testirano na pravom stroju.** Skripta je provjerena samo sintaksom (`bash -n`) i generiranjem `supervisor.json`; apt, systemd, ufw i CoD4X binarna datoteka nisu pokrenuti.
 
+**Automatski update:** nakon instalacije server sam skida buildove koje objaviš s PC-a, vidi [auto-update.md](auto-update.md).
+
 Ostatak vodiča opisuje isto ručno, korak po korak.
 
 ## 1. Što ti treba
