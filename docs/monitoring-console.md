@@ -128,6 +128,18 @@ Napomena: CPU u tablici Serveri je postotak cijelog računala, a u grafovima Per
 
 Testovi: `python3 tools/supervisor/test_perfmon.py`
 
+## Povijest igrača (uvijek uključeno)
+
+Kartica **Povijest igrača** pokazuje koliko je igrača bilo online kroz vrijeme: stupci po danima (vrh i prosjek, klik bira dan, razdoblje 7/14/30/90 dana), histogram po satima za odabrani dan, krivulja po minutama i vrh/prosjek po serveru (game serveri i safe zone). Kartica je javna kao i ostatak pregleda.
+
+Za razliku od kartice Performanse ovo nije opcionalno: dok konzola radi, svake minute se u `btd_data/players/YYYY-MM-DD.tsv` (lokalni datum servera) dopisuje jedna kratka linija (`vrijeme, igrači, vrh u toj minuti, server=igrači ...`). Sprema se samo broj igrača, bez imena, GUID-ova i IP-ova. Dan je oko 50 KB; datoteke starije od `keep_days` (90) brišu se pri početku novog dana. Trošak je dvije usporedbe na svaki uzorak od 2 s i jedan mali append u minuti.
+
+```json
+"playerlog": {"enabled": true, "interval": 60, "keep_days": 90}
+```
+
+Prosjek je prosjek postojećih uzoraka, pa razdoblje kad konzola nije radila ne računa kao 0 igrača. `GET /api/players?days=30` vraća sažetak po danima, a `GET /api/players?day=YYYY-MM-DD` minutnu seriju, sate i servere. Testovi: `python3 tools/supervisor/test_playerlog.py`
+
 ## Admin i moderacija
 
 Isti web ima i admin dio. Uključuje se u `console.admin` (primjer u `supervisor.example.json`) i radi

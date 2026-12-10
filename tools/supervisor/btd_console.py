@@ -70,6 +70,7 @@ from urllib.parse import urlparse
 import btd_mapview
 import btd_modtools
 import btd_perfmon
+import btd_playerlog
 
 try:
     import psutil  # optional
@@ -101,6 +102,7 @@ CONSOLE_DEFAULTS = {
     "hitch_cooldown": 5,        # seconds between two logged events of the same server (keeps logging cheap)
     "hitch_log_lines": 8,       # lines of the game log (log_files.games_mp) attached to an event, 0 = none
     "hitch_events": 300,        # events kept in memory (and in btd_data/hitches.jsonl, trimmed at 2 MB)
+    "playerlog": {},    # always-on player count history (see btd_playerlog.py): enabled, interval, keep_days
     "perfmon": {},      # optional performance monitoring, OFF by default (see btd_perfmon.py, docs/monitoring-console.md)
     "maps_cache": "",   # GameBanana cache folder for the Mape tab; "" = tools/gamebanana_cache
 }
@@ -605,6 +607,7 @@ class Console:
         self.ping_hist = {}     # key -> deque of (monotonic, reply ms or None)
         self.mapview = btd_mapview.MapView(supervisor, cfg.get("maps_cache") or None)
         self.perfmon = btd_perfmon.PerfMon(self)    # does nothing until switched on
+        self.playerlog = btd_playerlog.PlayerLog(supervisor.cfg["data_dir"], cfg.get("playerlog"))
         self.httpd = None
         self.admin_off = ""     # why the admin tools are off, shown on the page
         self.admin = None       # btd_modtools.AdminService when console.admin.enabled
@@ -831,6 +834,8 @@ class Console:
 
         players_total = sum(g["players"] for g in games) + sum(z["players"] or 0 for z in zones)
         self.perfmon.sample(now, games, zones, players_total)    # no-op while off
+        self.playerlog.observe(now, players_total, dict([(g["id"], g["players"]) for g in games] +
+                                                        [(z["name"], z["players"] or 0) for z in zones]))
         snap = {
             "time": now, "host": host, "supervisor": sup, "zones": zones, "games": games,
             "lobbies": lobbies, "cost": cost,
@@ -969,6 +974,19 @@ class Console:
                     except ValueError:
                         window = 600
                     self.send(200, json.dumps(console.perfmon.payload(window)).encode("utf-8"), "application/json")
+                elif path == "/api/players":
+                    from urllib.parse import parse_qs
+                    q = parse_qs(query)
+                    if q.get("day"):
+                        obj = console.playerlog.day(q["day"][0])
+                        if obj is None:
+                            return self.send(400, b"bad day", "text/plain")
+                    else:
+                        try:
+                            obj = console.playerlog.days(int((q.get("days") or ["30"])[0]))
+                        except ValueError:
+                            obj = console.playerlog.days(30)
+                    self.send(200, json.dumps(obj).encode("utf-8"), "application/json")
                 elif path == "/api/maps":
                     body = json.dumps(console.mapview.payload()).encode("utf-8")
                     self.send(200, body, "application/json")
@@ -1247,7 +1265,7 @@ b.critical{color:var(--critical)} b.warning{color:var(--warning)}
 </head>
 <body>
 <header><h1>Before The Dawn: konzola servera</h1>
-  <nav id="nav"><button data-tab="t-over" class="on">Pregled</button><button data-tab="t-serv">Serveri</button><button data-tab="t-maps">Mape</button><button data-tab="t-perf">Performanse</button>
+  <nav id="nav"><button data-tab="t-over" class="on">Pregled</button><button data-tab="t-serv">Serveri</button><button data-tab="t-maps">Mape</button><button data-tab="t-perf">Performanse</button><button data-tab="t-hist">Povijest igrača</button>
     <button data-tab="t-play" class="adm-only" style="display:none">Igrači</button>
     <button data-tab="t-sus" class="adm-only" style="display:none">Sumnjivi</button>
     <button data-tab="t-logs" class="adm-only" style="display:none">Logovi</button>
@@ -1290,6 +1308,24 @@ b.critical{color:var(--critical)} b.warning{color:var(--warning)}
       <button id="ctl-spawn" class="danger">Spawnaj boss</button><span class="muted">samo dok traje val</span></div>
     <div class="row"><b>rcon:</b><select id="ctl-cmd"></select><input id="ctl-arg" placeholder="argument" size="24" maxlength="100"><button id="ctl-send">Pošalji</button></div>
   </section>
+</div>
+<div class="tab" id="t-hist">
+  <section class="card"><h2>Igrači po danima <span class="now" id="ph-note"></span></h2>
+    <div class="row"><label class="muted">Razdoblje <select id="ph-range"><option value="7">7 dana</option><option value="14">14 dana</option><option value="30" selected>30 dana</option><option value="90">90 dana</option></select></label>
+      <label class="muted">Dan <select id="ph-day"></select></label>
+      <button id="ph-prev">&larr;</button><button id="ph-next">&rarr;</button></div>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>vrh dana</span><span><i style="background:var(--series-2)"></i>prosjek</span></div>
+    <svg class="spark" id="ph-days" style="height:150px"></svg>
+    <div class="players">Klikni stupac za odabir dana. Brojevi dolaze iz supervisora i bilježe se stalno (jedan uzorak u minuti), neovisno o kartici Performanse. Prosjek je prosjek uzoraka dok je konzola radila, pa rupe ne računaju kao 0 igrača.</div></section>
+  <section class="grid2">
+    <div class="card"><h2>Odabrani dan po satima <span class="now" id="ph-hnote"></span></h2>
+      <div class="legend"><span><i style="background:var(--series-1)"></i>prosjek</span><span><i style="background:var(--series-2)"></i>vrh</span></div>
+      <svg class="spark" id="ph-hours" style="height:150px"></svg></div>
+    <div class="card"><h2>Odabrani dan po minutama <span class="now" id="ph-mnote"></span></h2>
+      <div class="legend"><span><i style="background:var(--series-1)"></i>igrači</span></div>
+      <svg class="spark" id="ph-line" style="height:150px"></svg></div>
+  </section>
+  <section class="card"><h2>Po serveru, odabrani dan</h2><div id="ph-servers"></div></section>
 </div>
 <div class="tab" id="t-maps">
   <section class="tiles" id="maps-tiles"></section>
@@ -1639,6 +1675,63 @@ document.addEventListener("DOMContentLoaded", ()=>{
   $("cat-filter").oninput = ()=>{ catShown=60; mapsRender(); };
   $("cat-more").onclick = ()=>{ catShown+=60; mapsRender(); };
 });
+// ---- player history (always-on, /api/players)
+let phDays = [], phSel = null;
+function phBars(svg, items, cfg){
+  // items: [{label, a, b, tip, key}] a = bar value, b = marker value (or null)
+  const W=svg.clientWidth||600, H=svg.clientHeight||150, pad=4, bot=16, n=Math.max(items.length,1);
+  const top=Math.max(1,...items.map(i=>Math.max(i.a||0,i.b||0)))*1.15, bw=(W-2*pad)/n, y=v=>H-bot-(H-bot-pad)*v/top;
+  let out='<line x1="0" x2="'+W+'" y1="'+(H-bot)+'" y2="'+(H-bot)+'" stroke="#383838"/>';
+  const every=Math.max(1,Math.ceil(items.length/Math.max(4,Math.floor(W/46))));
+  items.forEach((it,i)=>{
+    const x=pad+i*bw, sel=cfg.sel&&cfg.sel===it.key;
+    if(it.a!=null) out+='<rect x="'+(x+1).toFixed(1)+'" y="'+y(it.a).toFixed(1)+'" width="'+Math.max(1,bw-2).toFixed(1)+'" height="'+Math.max(0,H-bot-y(it.a)).toFixed(1)+'" fill="'+cfg.colorA+'"'+(sel?' stroke="#efefef"':'')+' opacity="'+(sel||!cfg.sel?1:.7)+'" data-i="'+i+'"/>';
+    if(it.b!=null) out+='<line x1="'+(x+1).toFixed(1)+'" x2="'+(x+bw-1).toFixed(1)+'" y1="'+y(it.b).toFixed(1)+'" y2="'+y(it.b).toFixed(1)+'" stroke="'+cfg.colorB+'" stroke-width="2"/>';
+    if(i%every===0) out+='<text x="'+(x+bw/2).toFixed(1)+'" y="'+(H-3)+'" font-size="10" fill="#9c9c9c" text-anchor="middle">'+esc(it.label)+'</text>';
+  });
+  out+='<text x="'+pad+'" y="11" font-size="10" fill="#9c9c9c">'+Math.round(top/1.15)+'</text>';
+  svg.setAttribute("viewBox","0 0 "+W+" "+H); svg.innerHTML=out;
+  svg.onmousemove=e=>{ const r=svg.getBoundingClientRect(), i=Math.floor((e.clientX-r.left-pad)/bw), it=items[i]; const t=$("tip");
+    if(!it){ t.style.display="none"; return; } t.style.display="block"; t.style.left=(e.clientX+12)+"px"; t.style.top=(e.clientY+12)+"px"; t.innerHTML=it.tip; svg.style.cursor=cfg.onpick?"pointer":""; };
+  svg.onmouseleave=()=>{ $("tip").style.display="none"; };
+  svg.onclick=e=>{ if(!cfg.onpick) return; const r=svg.getBoundingClientRect(), i=Math.floor((e.clientX-r.left-pad)/bw); if(items[i]) cfg.onpick(items[i].key); };
+}
+async function phLoad(){
+  try{
+    const r=await fetch("api/players?days="+$("ph-range").value,{cache:"no-store"}); if(!r.ok) return; const d=await r.json();
+    phDays=d.days; $("ph-note").textContent = "čuva se "+d.keep_days+" dana, uzorak svake "+d.interval+" s";
+    const sel=$("ph-day"); const keep=phSel;
+    sel.innerHTML=phDays.slice().reverse().map(x=>'<option value="'+x.day+'">'+x.day+'</option>').join("");
+    phSel = phDays.some(x=>x.day===keep) ? keep : (phDays.length?phDays[phDays.length-1].day:null);
+    if(phSel) sel.value=phSel;
+    phDraw(); phLoadDay();
+  }catch(e){}
+}
+function phDraw(){
+  if(!phDays.length){ $("ph-days").innerHTML='<text x="10" y="30" fill="#9c9c9c">Još nema podataka.</text>'; return; }
+  phBars($("ph-days"), phDays.map(x=>({key:x.day,label:x.day.slice(5),a:x.peak,b:x.avg,
+    tip:esc(x.day)+" · vrh "+x.peak+(x.peak_at?" u "+new Date(x.peak_at*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"")+" · prosjek "+x.avg+" · s igračima "+dur(x.active_min*60)})),
+    {colorA:"var(--series-1)",colorB:"var(--series-2)",sel:phSel,onpick:day=>{ phSel=day; $("ph-day").value=day; phDraw(); phLoadDay(); }});
+}
+async function phLoadDay(){
+  if(!phSel) return;
+  try{
+    const r=await fetch("api/players?day="+encodeURIComponent(phSel),{cache:"no-store"}); if(!r.ok) return; const d=await r.json();
+    $("ph-hnote").textContent=d.day; $("ph-mnote").textContent=d.summary.samples+" uzoraka";
+    phBars($("ph-hours"), d.hours.map(h=>({key:h.h,label:String(h.h),a:h.avg,b:h.peak,
+      tip:(h.h+":00")+(h.n?" · prosjek "+h.avg+" · vrh "+h.peak:" · nema podataka")})), {colorA:"var(--series-1)",colorB:"var(--series-2)"});
+    const pts=d.series.map(s=>({t:s[0],now:s[1],peak:s[2]}));
+    if(pts.length>1) spark($("ph-line"), pts, [{key:"peak",color:"var(--series-1)",label:"vrh"}], v=>v==null?null:String(v), null);
+    else $("ph-line").innerHTML='<text x="10" y="30" fill="#9c9c9c">Nema podataka za ovaj dan.</text>';
+    $("ph-servers").innerHTML=table([["Server"],["Vrh",1],["Prosjek",1]], d.servers.map(s=>[esc(s.id),s.peak,s.avg]), "Nitko nije bio online.");
+  }catch(e){}
+}
+function phStep(k){ const i=phDays.findIndex(x=>x.day===phSel), j=i+k; if(i>=0&&phDays[j]){ phSel=phDays[j].day; $("ph-day").value=phSel; phDraw(); phLoadDay(); } }
+document.addEventListener("DOMContentLoaded", ()=>{
+  $("ph-range").onchange=phLoad; $("ph-day").onchange=()=>{ phSel=$("ph-day").value; phDraw(); phLoadDay(); };
+  $("ph-prev").onclick=()=>phStep(-1); $("ph-next").onclick=()=>phStep(1);
+});
+setInterval(()=>{ if($("t-hist").classList.contains("on")) phLoad(); }, 60000);
 // ---- admin and moderation (only when the supervisor has console.admin enabled)
 let adminOn = false, adminOpen = false, me = null;
 function admOnly(on){ document.querySelectorAll(".adm-only").forEach(e=>e.style.display = on ? "" : "none"); if(!on){ lgStop(); const a=document.querySelector("#nav .on"); if(a&&a.classList.contains("adm-only")) showTab("t-admin"); } }
@@ -1649,6 +1742,7 @@ function showTab(id){
   if(adminOpen) admRefresh();
   if(id==="t-logs") lgStart(); else lgStop();
   if(id==="t-maps") mapsLoad();
+  if(id==="t-hist") phLoad();
   if(id==="t-hitch") hitchLoad();
   if(id==="t-perf"){ pfCtl(); pfLoad(); }
   history.replaceState(null,"","#"+id);
