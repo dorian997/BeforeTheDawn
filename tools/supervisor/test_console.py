@@ -46,6 +46,16 @@ try:
     urllib.request.urlopen(base + "/api/status"); assert False, "no auth must fail"
 except urllib.error.HTTPError as e:
     assert e.code == 401
+    assert e.headers.get("WWW-Authenticate") is None, "API calls must not trigger the browser's Basic-auth popup"
+for p in ("/api/admin/state", "/api/admin/logstream?name=x"):
+    try:
+        urllib.request.urlopen(base + p); assert False
+    except urllib.error.HTTPError as e:
+        assert e.code == 401 and e.headers.get("WWW-Authenticate") is None, p
+try:
+    urllib.request.urlopen(base + "/"); assert False
+except urllib.error.HTTPError as e:
+    assert e.code == 401 and "Basic" in e.headers.get("WWW-Authenticate", ""), "the page itself still asks for the password"
 req = urllib.request.Request(base + "/api/status", headers={"Authorization": "Basic " + base64.b64encode(b"admin:tajna").decode()})
 snap = json.load(urllib.request.urlopen(req))
 g = snap["games"][0]

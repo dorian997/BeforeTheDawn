@@ -934,10 +934,20 @@ class Console:
                 self.wfile.write(body)
 
             def unauthorized(self):
+                """Console password missing or wrong. Only the page itself may trigger the browser's Basic-auth
+                prompt; /api/* calls (polled by the page's scripts) get a plain 401 so a lost credential can never
+                make the "Sign in" popup reappear over and over."""
+                api = self.path.startswith("/api/")
+                body = json.dumps({"error": "konzola traži prijavu, osvježi stranicu"}).encode("utf-8") if api else b""
                 self.send_response(401)
-                self.send_header("WWW-Authenticate", 'Basic realm="BTD console"')
-                self.send_header("Content-Length", "0")
+                if api:
+                    self.send_header("Content-Type", "application/json")
+                else:
+                    self.send_header("WWW-Authenticate", 'Basic realm="BTD console"')
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
+                self.wfile.write(body)
 
             def token(self):
                 for part in (self.headers.get("Cookie") or "").split(";"):
@@ -1553,9 +1563,12 @@ function render(d){
   if(atBottom) logEl.scrollTop = logEl.scrollHeight;
 }
 
+let authLost = false;
 async function tick(){
+  if(authLost) return;
   try{
     const r = await fetch("api/status", {cache:"no-store"});
+    if(r.status===401){ authLost=true; $("meta").innerHTML = '<span class="err">Prijava na konzolu je istekla. Osvježi stranicu (F5) i prijavi se ponovno.</span>'; return; }
     if(!r.ok) throw new Error("HTTP "+r.status);
     const d = await r.json(); render(d); admInit(d);
   }catch(e){
@@ -1895,7 +1908,7 @@ function admRender(st){
     { sel.innerHTML = st.log_files.map(n=>'<option>'+esc(n)+'</option>').join(""); if($("t-logs").classList.contains("on")) lgStart(); }
 }
 async function admRefresh(){
-  if(!adminOn || !adminOpen) return;
+  if(!adminOn || !adminOpen || authLost) return;
   try{ admRender(await api("api/admin/state")); }
   catch(e){ if(e.code===401){ me=null; $("adm-login").style.display=""; $("adm-panel").style.display="none"; admOnly(false); } else admMsg(e.message,true); }
 }
