@@ -8,9 +8,13 @@ PORT="${BTD_PORT:-28960}"
 MAXCLIENTS="${BTD_MAXCLIENTS:-40}"
 MAP="${BTD_MAP:-mp_sbase}"
 CFG="${BTD_CFG:-server_lobby.cfg}"
+# sv_noauth 1 = no Steam authorization, so players with a non-Steam CoD4 are not kicked after ~90 s
+# ("Steam authorization failed"). It is CVAR_INIT: only works on the command line, not in a .cfg.
+# Set BTD_NOAUTH=0 in /etc/btd/lobby-<n>.env to require Steam again.
 
 exec ./cod4x18_dedrun \
 	+set dedicated 2 \
+	+set sv_noauth "${BTD_NOAUTH:-1}" \
 	+set fs_basepath "$HOME_DIR" \
 	+set fs_homepath "$HOME_DIR" \
 	+set net_port "$PORT" \

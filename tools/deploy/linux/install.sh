@@ -199,6 +199,9 @@ if e["NO_CLAMAV"] == "1":
 a = c["server_args"]
 i = a.index("server.cfg")
 a[i + 1:i + 1] = ["+exec", "server_local.cfg"]
+# no Steam authorization (players with a non-Steam CoD4 would be kicked after ~90 s)
+if "sv_noauth" not in a:
+    a[0:0] = ["+set", "sv_noauth", "1"]
 # CPU sizing: one CoD4 server uses at most one core.
 if n >= 3:
     # core 0 stays free for the safe zone + system (btd-lobby is pinned to core 0, see cpu.conf)
