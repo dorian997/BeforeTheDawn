@@ -57,7 +57,17 @@ try:
 except urllib.error.HTTPError as e:
     assert e.code == 401 and "Basic" in e.headers.get("WWW-Authenticate", ""), "the page itself still asks for the password"
 req = urllib.request.Request(base + "/api/status", headers={"Authorization": "Basic " + base64.b64encode(b"admin:tajna").decode()})
-snap = json.load(urllib.request.urlopen(req))
+ro = urllib.request.urlopen(req)
+snap = json.load(ro)
+ck = ro.headers.get("Set-Cookie", "").split(";")[0]
+assert ck.startswith("btd_console="), "Basic login hands out the console cookie"
+r2 = urllib.request.urlopen(urllib.request.Request(base + "/api/status", headers={"Cookie": ck}))   # no Authorization header
+assert r2.status == 200 and r2.headers.get("Set-Cookie") is None
+for bad in ("btd_console=1.abc", "btd_console=" + ck[len("btd_console="):].replace(".", ".0", 1), "btd_console=1.0"):
+    try:
+        urllib.request.urlopen(urllib.request.Request(base + "/api/status", headers={"Cookie": bad})); assert False, bad
+    except urllib.error.HTTPError as e:
+        assert e.code == 401
 g = snap["games"][0]
 print("game", {k: g[k] for k in ("id", "state", "players", "wave", "reserved", "uptime")}, g["process"])
 assert g["id"] == "g28961" and g["state"] == "in_match" and g["players"] == 3 and g["wave"] == 7
