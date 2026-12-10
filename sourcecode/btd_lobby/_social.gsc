@@ -43,7 +43,7 @@
 #include btd_general\_dvardef;
 #include btd_lobby\_common;
 
-init()
+setup()
 {
 	game["menu_btd_party"] = "btd_party";	// the safe zone compares menu names with this
 	level.btd_social_on = createdvar("btd_social", 1, 0, 1, "int");

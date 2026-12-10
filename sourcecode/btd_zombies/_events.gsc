@@ -7,6 +7,11 @@
 //              A wave gets at most one event, and never while another event is still running.
 //
 //              A new event is one register() line in init()
+//================================================================================================
+
+#include btd_general\_dvardef;
+
+init()
 {
 	level.events_on = createdvar("btd_events", 1, 0, 1, "int");
 	level.event_minwave = createdvar("btd_event_minwave", 2, 1, 50, "int");

@@ -592,7 +592,7 @@ claim_all()
 	}
 
 	old_cur = self get_str("currency");
-	self set_value("currency", self get_currency() + cur);
+	self set_value("currency", self btd_lobby\_progress::get_currency() + cur);
 	if(!self save_player())
 	{
 		keys = getArrayKeys(old);
@@ -686,7 +686,7 @@ claim_login()
 	old_cur = self get_str("currency");
 	self set_value("dl_day", day_number());
 	self set_value("dl_streak", l.next);
-	self set_value("currency", self get_currency() + l.currency);
+	self set_value("currency", self btd_lobby\_progress::get_currency() + l.currency);
 	if(!self save_player())
 	{
 		self set_value("dl_day", old_day);

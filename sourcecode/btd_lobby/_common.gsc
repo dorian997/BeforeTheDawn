@@ -46,7 +46,7 @@ init()
 	else
 		btd_lobby\_game::main();
 
-	btd_lobby\_social::init();	// friends and party (after the zone name and lobbies exist)
+	btd_lobby\_social::setup();	// friends and party (after the zone name and lobbies exist)
 }
 
 // A short-lived effect. The glow, blink and afterburner effects are looping effects: playFx starts

@@ -158,6 +158,10 @@ add_class_weapon(weapon, name, category, price, unlock_level, class_id)
 {
 	if(getDvar("btd_class_weapons") == "0")
 		return;
+	// btd_class_weapon_list "drilllauncher_mp,scrapcannon_mp": only these weapons (CoD4 loads at most 128 weapon assets)
+	only = getDvar("btd_class_weapon_list");
+	if(only != "" && !isSubStr("," + only + ",", "," + weapon + ","))
+		return;
 	add_class(weapon, name, category, price, unlock_level, class_id);
 }
 
