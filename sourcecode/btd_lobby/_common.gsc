@@ -297,13 +297,21 @@ server_password(server_id)
 		return "";
 	data = read_kv_file(level.btd_data_dir + "/secret/" + server_id + ".txt");
 	if(!isDefined(data) || !isDefined(data["password"]))
-		return "";
+		return "";	// not locked, or no file (a locked server then refuses the player)
 	pw = data["password"];
+	// GSC can't compare strings with < or > (the old range check was always false, so every
+	// password was dropped and players got "Invalid Password"); look each character up instead.
+	// == on strings ignores case, so lower case letters and digits cover the upper case ones too.
+	allowed = "abcdefghijklmnopqrstuvwxyz0123456789";
+	if(pw.size == 0)
+		return "";
 	for(i = 0; i < pw.size; i++)
 	{
-		c = pw[i];
-		if(!(c >= "a" && c <= "z") && !(c >= "A" && c <= "Z") && !(c >= "0" && c <= "9"))
+		if(find_char(allowed, pw[i]) < 0)
+		{
+			printLn("btd: password file of " + server_id + " has an unexpected character, not sending it");
 			return "";	// not a password we wrote; never put it into a console command
+		}
 	}
 	return pw;
 }
