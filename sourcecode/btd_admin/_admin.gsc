@@ -95,6 +95,13 @@ onPlayerConnect()
 
 check_is_admin()
 {	
+	guid = self getGuid();
+	if(!isDefined(guid) || guid == "")
+	{
+		self.isadmin = false;
+		return;
+	}
+
 	if(self getGuid() == level.admin1_guid || self getGuid() == level.admin2_guid || self getGuid() == level.admin3_guid || self getGuid() == level.admin4_guid || self getGuid() == level.admin5_guid || self getGuid() == level.admin6_guid || self getGuid() == level.admin7_guid || self getGuid() == level.admin8_guid || self getGuid() == level.admin9_guid)
 	{
 		self.isadmin = true;
