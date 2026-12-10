@@ -31,6 +31,8 @@ Settings: "updates" in supervisor.json (all optional):
     "repo": "owner/name"        GitHub repository whose releases hold the builds
     "check_minutes": 10
     "keep_backups": 3
+    "wait_for_quiet": true      false = install at once, even while a match is running (its players are
+                                disconnected when the safe zones restart); good while testing
     "drain": false              true = while an update waits, no new game server is started, so the
                                 running matches end and the update is not starved on a busy server
     "lobby_max_players": -1     update only when the safe zones hold at most this many players
@@ -100,6 +102,7 @@ DEFAULTS = {
     "check_minutes": 10,
     "keep_backups": 3,
     "drain": False,
+    "wait_for_quiet": True,
     "lobby_max_players": -1,
     "restart_lobbies": "auto",
     "restart_supervisor": True,
@@ -568,6 +571,8 @@ class Updater:
         return units, bad
 
     def busy_reason(self):
+        if not self.cfg["wait_for_quiet"]:
+            return ""
         busy, why = files_busy(self.data_dir)
         if busy:
             return why
