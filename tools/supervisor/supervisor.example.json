@@ -144,12 +144,14 @@
     "default_zombies": 250
   },
   "cpu_affinity": {
-    "mode": "off",
+    "mode": "auto",
     "cores": [],
     "reserve": [
       0
     ],
-    "core_reserve_pct": 10
+    "max_per_core": 2,
+    "core_reserve_pct": 10,
+    "servers": {}
   },
   "console": {
     "port": 8090,

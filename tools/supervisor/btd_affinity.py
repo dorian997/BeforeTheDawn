@@ -7,9 +7,14 @@ zone / system, if you want that.
 
 supervisor.json:
   "cpu_affinity": {
-    "mode": "auto",        # off (default) | auto = least loaded allowed core | fixed = round robin
+    "mode": "auto",        # auto (default) = emptiest allowed core | fixed = round robin | off
     "cores": [],           # cores game servers may use, [] = all cores
-    "reserve": [0],        # cores never given to game servers (e.g. the safe zone's core)
+    "reserve": [0],        # cores never given to game servers, default: core 0 if 3+ cores
+    "max_per_core": 2,     # with auto: match servers per core (0 = no limit); extra matches queue
+    "lobby_cores": [1],    # cores for lobby/safe zone servers (default: first allowed core)
+    "lobby_per_core": 5,   # lobby servers per core, they are light (4-6 share one core)
+    "types": {},           # override the type ("lobby"/"match") per request name or server id
+    "servers": {"lobby3": 2, "g27961": 3},   # optional fixed core per request name or server id
     "core_reserve_pct": 10 # with auto: a core is full when its servers' estimated CPU would pass
                            # 100 - this (percent of that one core)
   }
@@ -33,10 +38,16 @@ except ImportError:  # pragma: no cover
     psutil = None
 
 AFFINITY_DEFAULTS = {
-    "mode": "off",
+    "mode": "auto",
     "cores": [],
-    "reserve": [],
+    "reserve": None,         # None = keep core 0 free when the host has 3+ cores, else nothing
+    "max_per_core": 2,       # match servers per core in auto mode, 0 = no limit
+    "lobby_cores": None,     # cores for lobby (safe zone) servers, None = first allowed core
+                             # (only when other cores remain for matches)
+    "lobby_per_core": 5,     # lobby servers per core (they are light), 0 = no limit
+    "types": {},             # {"z28961": "match", "lobby3": "lobby"}: override the server type
     "core_reserve_pct": 10,
+    "servers": {},           # {"lobby3": 2, "g27961": 3}: fixed core for a request name or server id
 }
 
 log = logging.getLogger("btd_affinity")
@@ -44,6 +55,16 @@ log = logging.getLogger("btd_affinity")
 
 def core_count():
     return os.cpu_count() or 1
+
+
+def usable_cores():
+    """Cores this process may run on (respects cpuset/taskset restrictions where the OS tells us)."""
+    if hasattr(os, "sched_getaffinity"):
+        try:
+            return sorted(os.sched_getaffinity(0))
+        except OSError:
+            pass
+    return list(range(core_count()))
 
 
 def set_affinity(process, cores):
@@ -97,14 +118,64 @@ class CorePlanner:
         self.cfg = dict(AFFINITY_DEFAULTS)
         self.cfg.update(cfg or {})
         self.mode = str(self.cfg["mode"]).lower()
+        if self.mode not in ("auto", "fixed"):
+            self.mode = "off"
         total = cores or core_count()
-        allowed = [int(c) for c in self.cfg["cores"]] or list(range(total))
-        reserve = set(int(c) for c in self.cfg["reserve"])
-        self.allowed = [c for c in allowed if 0 <= c < total and c not in reserve]
-        if self.mode != "off" and not self.allowed:
-            log.warning("cpu_affinity: no core left after 'reserve', affinity is off")
+        usable = set(range(total)) if cores else set(usable_cores())
+        reserve = self.cfg["reserve"]
+        if reserve is None:
+            reserve = [0] if len(usable) >= 3 else []
+        reserve = set(int(c) for c in reserve)
+        try:
+            wanted = [int(c) for c in self.cfg["cores"]] or sorted(usable)
+        except (TypeError, ValueError):
+            log.warning("cpu_affinity: bad 'cores' value, using all cores")
+            wanted = sorted(usable)
+        self.allowed = [c for c in wanted if c in usable and c not in reserve]
+        if self.mode != "off" and (not self.allowed or len(usable) < 2):
+            log.warning("cpu_affinity: nothing to pin to (cores %s, reserve %s), affinity is off",
+                        sorted(usable), sorted(reserve))
             self.mode = "off"
         self.next_index = 0
+        try:
+            lobby = self.cfg["lobby_cores"]
+            lobby = [int(c) for c in lobby] if lobby is not None else None
+        except (TypeError, ValueError):
+            log.warning("cpu_affinity: bad 'lobby_cores', using default")
+            lobby = None
+        if lobby is None:
+            lobby = self.allowed[:1] if len(self.allowed) >= 2 else []
+        self.lobby_cores = [c for c in lobby if c in self.allowed]
+        self.match_cores = [c for c in self.allowed if c not in self.lobby_cores] or list(self.allowed)
+        if not self.lobby_cores:
+            self.lobby_cores = list(self.allowed)
+        self.types = {str(k): str(v).lower() for k, v in (self.cfg["types"] or {}).items()}
+        self.fixed = {}
+        for key, core in (self.cfg["servers"] or {}).items():
+            try:
+                core = int(core)
+            except (TypeError, ValueError):
+                core = -1
+            if core in usable:
+                self.fixed[str(key)] = core
+            else:
+                log.warning("cpu_affinity: server %r wants core %r which is not available, using auto", key, core)
+
+    def kind(self, default, *keys):
+        """"lobby" or "match" for a server: configured type, else the default for how it was started."""
+        for key in keys:
+            if key is not None and self.types.get(str(key)) in ("lobby", "match"):
+                return self.types[str(key)]
+        return default
+
+    def assigned(self, *keys):
+        """Core configured by hand for a request name or server id, or None."""
+        if not self.enabled:
+            return None
+        for key in keys:
+            if key is not None and str(key) in self.fixed:
+                return self.fixed[str(key)]
+        return None
 
     @property
     def enabled(self):
@@ -121,17 +192,28 @@ class CorePlanner:
                 load[core] += cpu
         return load
 
-    def choose(self, need_cpu, placed):
+    def choose(self, need_cpu, placed, kind="match"):
         """Core for a server that needs need_cpu % of one core, or None when no core has room
         (only in auto mode). placed: (core, estimated cpu %) of the running servers."""
         if not self.enabled:
             return None
         if self.mode == "fixed":
-            core = self.allowed[self.next_index % len(self.allowed)]
+            cores = self.lobby_cores if kind == "lobby" else self.match_cores
+            core = cores[self.next_index % len(cores)]
             self.next_index += 1
             return core
         load = self.loads(placed)
-        core = min(self.allowed, key=lambda c: (load[c], c))
-        if load[core] + need_cpu > self.capacity():
-            return None
-        return core
+        cores = self.lobby_cores if kind == "lobby" else self.match_cores
+        count = {c: 0 for c in self.allowed}
+        for core, _cpu in placed:
+            if core in count:
+                count[core] += 1
+        limit = int(self.cfg["lobby_per_core" if kind == "lobby" else "max_per_core"] or 0)
+        # spread evenly: fewest servers first, then lowest estimated load, then lowest number
+        for core in sorted(cores, key=lambda c: (count[c], load[c], c)):
+            if limit and count[core] >= limit:
+                continue
+            if kind != "lobby" and load[core] + need_cpu > self.capacity():
+                continue
+            return core
+        return None
