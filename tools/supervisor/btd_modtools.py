@@ -666,7 +666,8 @@ class AdminService:
         user, role = sess["user"], ROLES[sess["role"]]
         need = {"kick": 1, "ban": 1, "say": 1, "tell": 1, "unban": 2, "restart_match": 2, "stop_server": 2,
                 "spawn_pause": 2, "spawn_resume": 2, "set_cvar": 2, "spawn_boss": 2, "rcon": 2,
-                "zone_start": 2, "zone_stop": 2, "ac_clear": 1, "chat_unmute": 1}
+                "zone_start": 2, "zone_stop": 2, "ac_clear": 1, "chat_unmute": 1,
+                "perfmon_on": 2, "perfmon_off": 2}
         if action not in need:
             raise AdminError("nepoznata radnja")
         if role < need[action]:
@@ -700,6 +701,10 @@ class AdminService:
                 raise AdminError("treba GUID")
             self.anticheat.clear(guid)
             return "anti cheat: obrisani bodovi za %s" % guid
+        if action in ("perfmon_on", "perfmon_off"):
+            on = action == "perfmon_on"
+            self.console.perfmon.set_enabled(on, user)
+            return "praćenje performansi %s" % ("uključeno" if on else "isključeno")
         if action in ("spawn_pause", "spawn_resume"):
             kind = str(req.get("kind", "all"))
             kinds = ("game", "zone") if kind == "all" else (kind,)

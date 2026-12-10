@@ -21,6 +21,7 @@
 //             plus players who dropped out and may reconnect
 //   wave      current wave
 //   zombies   zombies alive right now (the monitoring console uses it to estimate the cost per zombie)
+//   frame_*   avg/max frame ms, % over 50 ms, fps, wall clock fps; only while btd_perflog > 0 (console performance monitoring)
 //================================================================================================
 
 #include btd_general\_dvardef;
@@ -284,6 +285,15 @@ heartbeat()
 		if(isDefined(level.zombies))
 			zombies = level.zombies.size;
 		data["zombies"] = "" + zombies;
+		// frame statistics, only while the frame probe (btd_perflog > 0) is on and has a fresh window
+		if(isDefined(level.btd_perf_stamp) && getRealTime() - level.btd_perf_stamp < 60)
+		{
+			data["frame_avg"] = "" + level.btd_perf_avg;
+			data["frame_max"] = "" + level.btd_perf_max;
+			data["frame_over"] = "" + level.btd_perf_over;
+			data["frame_fps"] = "" + level.btd_perf_fps;
+			data["frame_rfps"] = "" + level.btd_perf_rfps;
+		}
 		data["updated"] = "" + getRealTime();
 		write_kv_file(server_path(level.btd_server_id), data);
 
