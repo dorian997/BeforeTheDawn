@@ -4,6 +4,38 @@ Vodič za pokretanje safe zone, supervisora (game serveri po potrebi) i preuzima
 
 > **Nije testirano na pravom stroju.** Naredbe su provjerene samo na papiru, a dijelovi označeni s ⚠ najvjerojatnije trebaju prilagodbu. Ako nešto ne radi, pošalji ispis naredbe ili `journalctl`.
 
+## 0. Brza instalacija skriptom (korisnik `btd`, npr. Hostkey VPS)
+
+`tools/deploy/linux/install.sh` radi korake 2 do 7 ispod odjednom: pakete, korisnika, mape, `supervisor.json` prilagođen broju jezgri, systemd servise (safe zona + supervisor s web konzolom), nginx i ufw. Zadani korisnik je `btd` (`BTD_USER=cod4` daje raspored iz ostatka vodiča). Skripta se može pokrenuti ponovo, postojeće postavke ne prepisuje.
+
+**Što moraš dati sam (skripta to ne može):**
+
+| Što | Gdje |
+| --- | --- |
+| originalne CoD4 datoteke: `main/*.iwd` i cijeli `zone/` | `~btd/server/main/` i `~btd/server/zone/` (scp/WinSCP s Windowsa) |
+| CoD4X Linux zip s https://cod4x.me | `COD4X_ZIP=/putanja/cod4x_server-linux.zip`, ili ručno binarnu datoteku u `~btd/server/` |
+| izgrađeni mod: `mod.ff` i mod `.iwd` datoteke | `~btd/server/mods/btd/` (build radiš na Windowsu, repozitorij ih ne sadrži) |
+| mapa safe zone `mp_sbase` (`.ff`, `.iwd`, `_load.ff`) | `~btd/server/usermaps/mp_sbase/` |
+
+Lozinke (rcon, konzola) skripta sama generira i ispiše jednom. Spremaju se samo u `mods/btd/server_local.cfg` (600) i `/etc/btd/supervisor.json` (640), nikad u git.
+
+```sh
+# kao root (ili sudo), iz kloniranog repozitorija:
+sudo PUBLIC_IP=<javna IP> COD4X_ZIP=/root/cod4x_server-linux.zip bash tools/deploy/linux/install.sh
+```
+
+Ostale opcije su na vrhu skripte (`NO_NGINX`, `NO_CLAMAV`, `CONSOLE_PUBLIC`, `UFW_ENABLE`, `REPO_URL`). Ako datoteke iz tablice još nedostaju, servisi se uključe ali ne pokrenu; nakon kopiranja: `sudo systemctl start btd-lobby@1 btd-supervisor`.
+
+**Jezgre (CPU pinning):** skripta čita `nproc`. Na 3 ili više jezgri safe zona je vezana na jezgru 0 (`CPUAffinity=0`), game serveri dobivaju ostale jezgre (po 2 po jezgri, `max_servers = 2 × (jezgre − 1)`, najviše 20). Na 1 do 2 jezgre pinning je ugašen. Ručno: `cpu_affinity` u `/etc/btd/supervisor.json`.
+
+**Web konzola** sluša samo na `127.0.0.1:8090` (uz lozinku). Sa svog računala: `ssh -L 8090:127.0.0.1:8090 btd@<IP>`, pa otvori http://127.0.0.1:8090. `CONSOLE_PUBLIC=1` je otvara na internet preko običnog HTTP-a, što ne preporučujem.
+
+**xrdp i vatrozid:** ako je xrdp upaljen, skripta ostavlja 3389/tcp otvoren da te ne makne s radne površine; suzi ga na svoju IP. Isti UDP/TCP portovi moraju biti otvoreni i u Hostkey panelu ako ga ima.
+
+> **Nije testirano na pravom stroju.** Skripta je provjerena samo sintaksom (`bash -n`) i generiranjem `supervisor.json`; apt, systemd, ufw i CoD4X binarna datoteka nisu pokrenuti.
+
+Ostatak vodiča opisuje isto ručno, korak po korak.
+
 ## 1. Što ti treba
 
 - Ubuntu server s javnom IP adresom. Za početak su dovoljne 4 jezgre, 8 GB RAM-a i 50 GB SSD-a.
