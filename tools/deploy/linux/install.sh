@@ -22,7 +22,7 @@
 #   PUBLIC_IP       public IPv4 of the server (auto-detected if empty)
 #   BTD_USER        game user, default btd
 #   BTD_HOME        its home, default /home/$BTD_USER
-#   REPO_URL        mod repository, default https://github.com/dorian997/BeforeTheDawn.git
+#   REPO_URL        mod repository, default https://github.com/dorian997/BeforeTheDawn-ReVamped.git
 #   REPO_BRANCH     branch to check out, default: the repository default
 #   COD4X_ZIP       path to cod4x_server-linux.zip (otherwise put the binary in place yourself)
 #   COD4X_EXE       binary name inside the zip, default cod4x18_dedrun
@@ -38,7 +38,7 @@ BTD_USER="${BTD_USER:-btd}"
 BTD_HOME="${BTD_HOME:-/home/$BTD_USER}"
 SERVER_DIR="$BTD_HOME/server"
 MOD_DIR="$SERVER_DIR/mods/btd"
-REPO_URL="${REPO_URL:-https://github.com/dorian997/BeforeTheDawn.git}"
+REPO_URL="${REPO_URL:-https://github.com/dorian997/BeforeTheDawn-ReVamped.git}"
 REPO_BRANCH="${REPO_BRANCH:-}"
 COD4X_ZIP="${COD4X_ZIP:-}"
 COD4X_EXE="${COD4X_EXE:-cod4x18_dedrun}"
