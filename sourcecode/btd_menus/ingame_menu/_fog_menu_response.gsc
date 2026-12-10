@@ -45,7 +45,7 @@ init()
 	level thread checkPlayerConnect();
 
 	game["level.menu_fogsettings"] = "fogsettings";
-	precacheMenu(game["level.menu_fogsettings"]);
+	if(!btd_lobby\_common::is_lobby()) precacheMenu(game["level.menu_fogsettings"]);
 }
 
 checkPlayerConnect()

@@ -5,10 +5,7 @@ init()
 	game["menu_quickresponses"] = "quickresponses";
 	game["menu_quickmessagenew"] = "quickmessagenew";
 
-	precacheMenu(game["menu_quickcommands"]);
-	precacheMenu(game["menu_quickstatements"]);
-	precacheMenu(game["menu_quickresponses"]);
-	precacheMenu(game["menu_quickmessagenew"]);
+	// BTD: the quick message menus are not precached (32 menu limit), the old quick menu (quickmessage) is used instead
 	precacheHeadIcon("talkingicon");
 
 	precacheString( &"QUICKMESSAGE_FOLLOW_ME" );

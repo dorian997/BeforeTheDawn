@@ -849,7 +849,8 @@ playSoundinSpace (alias, origin, master)
 giveHardpointItemForStreak()
 {
 	// Killstreak weapons (radar, airstrike, helicopter) are not loaded, they would use weapon slots.
-	return;
+	if ( getDvarInt( "btd_killstreaks" ) == 0 )
+		return;
 	streak = self.cur_kill_streak;
 	
 	if ( streak < 3 )
