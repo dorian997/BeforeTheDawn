@@ -610,6 +610,7 @@ class Console:
         self.playerlog = btd_playerlog.PlayerLog(supervisor.cfg["data_dir"], cfg.get("playerlog"))
         self.httpd = None
         self.admin_off = ""     # why the admin tools are off, shown on the page
+        self.last_401_log = 0.0
         self.admin = None       # btd_modtools.AdminService when console.admin.enabled
 
     # --------------------------------------------------------------- samples
@@ -938,6 +939,12 @@ class Console:
                 prompt; /api/* calls (polled by the page's scripts) get a plain 401 so a lost credential can never
                 make the "Sign in" popup reappear over and over."""
                 api = self.path.startswith("/api/")
+                now = time.time()
+                if now - console.last_401_log > 30:      # tells why a browser keeps landing here (header lost vs wrong password)
+                    console.last_401_log = now
+                    h = self.headers.get("Authorization")
+                    log.warning("console: 401 for %s from %s (Authorization header: %s)", self.path.split("?", 1)[0],
+                                self.client_address[0], "missing" if not h else "wrong user or password")
                 body = json.dumps({"error": "konzola traži prijavu, osvježi stranicu"}).encode("utf-8") if api else b""
                 self.send_response(401)
                 if api:
@@ -1568,7 +1575,13 @@ async function tick(){
   if(authLost) return;
   try{
     const r = await fetch("api/status", {cache:"no-store"});
-    if(r.status===401){ authLost=true; $("meta").innerHTML = '<span class="err">Prijava na konzolu je istekla. Osvježi stranicu (F5) i prijavi se ponovno.</span>'; return; }
+    if(r.status===401){
+      // The browser did not send the console password with this call. Reloading the page makes it ask again
+      // (and remember it); never more than once per 15 s so a wrong password cannot make a loop.
+      const last = +(sessionStorage.getItem("btd401")||0);
+      if(Date.now()-last > 15000){ sessionStorage.setItem("btd401", Date.now()); location.reload(); return; }
+      authLost=true; $("meta").innerHTML = '<span class="err">Prijava na konzolu je istekla. Osvježi stranicu (F5) i prijavi se ponovno.</span>'; return;
+    }
     if(!r.ok) throw new Error("HTTP "+r.status);
     const d = await r.json(); render(d); admInit(d);
   }catch(e){
