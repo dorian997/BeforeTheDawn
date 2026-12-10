@@ -407,4 +407,56 @@
 		"normalMap" "texture_assets\\btd_weapons\\btd_arccaster_nml.tga"
 		"surfaceType" "metal"
 	}
+	"weapon_btd_syringerifle" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\weapon_btd_syringerifle.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_syringerifle" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_syringerifle_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_syringerifle_nml.tga"
+		"surfaceType" "metal"
+	}
+	"weapon_btd_shadowfangpistol" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\weapon_btd_shadowfangpistol.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_shadowfangpistol" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_shadowfangpistol_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_shadowfangpistol_nml.tga"
+		"surfaceType" "metal"
+	}
+	"weapon_btd_silentvipersmg" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\weapon_btd_silentvipersmg.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_silentvipersmg" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_silentvipersmg_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_silentvipersmg_nml.tga"
+		"surfaceType" "metal"
+	}
+	"weapon_btd_mortarlauncher" ( "xmodel.gdf" )
+	{
+		"filename" "btd_weapons\\weapon_btd_mortarlauncher.xmodel_export"
+		"type" "rigid"
+		"collisionLOD" "High"
+	}
+	"mtl_btd_mortarlauncher" ( "material.gdf" )
+	{
+		"materialType" "model phong"
+		"colorMap" "texture_assets\\btd_weapons\\btd_mortarlauncher_col.tga"
+		"normalMap" "texture_assets\\btd_weapons\\btd_mortarlauncher_nml.tga"
+		"surfaceType" "metal"
+	}
 }

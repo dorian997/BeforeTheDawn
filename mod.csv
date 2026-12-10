@@ -167,6 +167,9 @@ fx,misc/flashlight
 sound,zombies,,,
 sound,menu
 localize,btdweapon
+xmodel,weapon_btd_syringerifle
+xmodel,weapon_btd_shadowfangpistol
+xmodel,weapon_btd_silentvipersmg
 xmodel,weapon_btd_drilllauncher
 xmodel,weapon_btd_scrapcannon
 xmodel,weapon_btd_wrenchpistol
@@ -175,6 +178,7 @@ xmodel,weapon_btd_teslapistol
 xmodel,weapon_btd_gearrifle
 xmodel,weapon_btd_pneumaticcarbine
 xmodel,weapon_btd_boltthrower
+xmodel,weapon_btd_mortarlauncher
 xmodel,weapon_btd_thundercannon
 xmodel,weapon_btd_voltaicshotgun
 xmodel,weapon_btd_stormpistol
