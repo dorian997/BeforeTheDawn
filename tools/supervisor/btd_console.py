@@ -69,6 +69,7 @@ from urllib.parse import urlparse
 
 import btd_mapview
 import btd_modtools
+import btd_perfmon
 
 try:
     import psutil  # optional
@@ -100,6 +101,7 @@ CONSOLE_DEFAULTS = {
     "hitch_cooldown": 5,        # seconds between two logged events of the same server (keeps logging cheap)
     "hitch_log_lines": 8,       # lines of the game log (log_files.games_mp) attached to an event, 0 = none
     "hitch_events": 300,        # events kept in memory (and in btd_data/hitches.jsonl, trimmed at 2 MB)
+    "perfmon": {},      # optional performance monitoring, OFF by default (see btd_perfmon.py, docs/monitoring-console.md)
     "maps_cache": "",   # GameBanana cache folder for the Mape tab; "" = tools/gamebanana_cache
 }
 
@@ -602,6 +604,7 @@ class Console:
         self.hitch_last = {}    # key -> monotonic time of the last logged event
         self.ping_hist = {}     # key -> deque of (monotonic, reply ms or None)
         self.mapview = btd_mapview.MapView(supervisor, cfg.get("maps_cache") or None)
+        self.perfmon = btd_perfmon.PerfMon(self)    # does nothing until switched on
         self.httpd = None
         self.admin_off = ""     # why the admin tools are off, shown on the page
         self.admin = None       # btd_modtools.AdminService when console.admin.enabled
@@ -778,6 +781,7 @@ class Console:
                 "process": proc_info,
                 "map": q["info"].get("mapname") if q else None,
                 "ping_ms": q["ms"] if q else None,
+                "frame": self.perfmon.frame(status),    # None unless monitoring and the GSC probe are on
                 "hitch": self.hitch(key, q["ms"] if q else None, mono) if s.ready else None,
                 "player_list": q["players"] if q else [],
             })
@@ -824,6 +828,7 @@ class Console:
             self.write_cost(cost, now)
 
         players_total = sum(g["players"] for g in games) + sum(z["players"] or 0 for z in zones)
+        self.perfmon.sample(now, games, zones, players_total)    # no-op while off
         snap = {
             "time": now, "host": host, "supervisor": sup, "zones": zones, "games": games,
             "lobbies": lobbies, "cost": cost,
@@ -841,6 +846,7 @@ class Console:
                 point["c:" + label] = proc_info["cpu"]          # % of one core
             if proc_info.get("rss") is not None:
                 point["m:" + label] = proc_info["rss"] / 1048576.0     # MB
+        snap["perf"] = self.perfmon.summary()
         snap["spawn_paused"] = dict(self.sup.spawn_paused)
         snap["admin"] = {"enabled": self.admin is not None, "reason": "" if self.admin is not None else self.admin_off}
         if self.admin is not None:
@@ -954,6 +960,13 @@ class Console:
                 elif path == "/api/status":
                     body = json.dumps(console.get_snapshot()).encode("utf-8")
                     self.send(200, body, "application/json")
+                elif path == "/api/perf":
+                    from urllib.parse import parse_qs
+                    try:
+                        window = int((parse_qs(query).get("window") or ["600"])[0])
+                    except ValueError:
+                        window = 600
+                    self.send(200, json.dumps(console.perfmon.payload(window)).encode("utf-8"), "application/json")
                 elif path == "/api/maps":
                     body = json.dumps(console.mapview.payload()).encode("utf-8")
                     self.send(200, body, "application/json")
@@ -1232,7 +1245,7 @@ b.critical{color:var(--critical)} b.warning{color:var(--warning)}
 </head>
 <body>
 <header><h1>Before The Dawn: konzola servera</h1>
-  <nav id="nav"><button data-tab="t-over" class="on">Pregled</button><button data-tab="t-serv">Serveri</button><button data-tab="t-maps">Mape</button>
+  <nav id="nav"><button data-tab="t-over" class="on">Pregled</button><button data-tab="t-serv">Serveri</button><button data-tab="t-maps">Mape</button><button data-tab="t-perf">Performanse</button>
     <button data-tab="t-play" class="adm-only" style="display:none">Igrači</button>
     <button data-tab="t-sus" class="adm-only" style="display:none">Sumnjivi</button>
     <button data-tab="t-logs" class="adm-only" style="display:none">Logovi</button>
@@ -1313,6 +1326,27 @@ b.critical{color:var(--critical)} b.warning{color:var(--warning)}
       <button id="lg-dl">Spremi</button></div>
     <pre class="log logbox" id="lg-box"></pre></section>
 </div>
+<div class="tab" id="t-perf">
+  <section class="card"><h2>Performanse (opcionalno) <span class="now" id="pf-state"></span></h2>
+    <div class="players">Pokazuje može li procesor nositi još game servera: opterećenje svake jezgre, steal time VPS-a (hipervizor oduzima CPU), CPU svakog servera s jezgrom na kojoj radi, te hitcheve i broj igrača na istoj vremenskoj osi. Dok je ugašeno ne mjeri se ništa, nema povijesti, a ni GSC mjerenje frameova ne radi. Uključuje i isključuje admin; stanje se pamti u btd_data/perfmon.json.</div>
+    <div class="row" style="margin-top:8px"><span id="pf-ctl"><span class="need-admin">Za uključivanje se prijavi kao admin (kartica Admin).</span></span>
+      <select id="pf-win"><option value="600">zadnjih 10 min</option><option value="1800">30 min</option><option value="3600">60 min</option></select>
+      <span class="muted" id="pf-probe"></span></div></section>
+  <div id="pf-body" style="display:none">
+  <section class="card"><h2>Jezgre: opterećenje <span class="now">% svake jezgre</span></h2><div class="legend" id="pf-lg-core"></div><svg class="spark" id="pf-core" style="height:130px"></svg>
+    <div id="pf-cores" style="margin-top:8px"></div></section>
+  <section class="card"><h2>Steal time VPS-a <span class="now" id="pf-steal-now"></span></h2>
+    <div class="legend"><span><i style="background:var(--series-2)"></i>steal %</span><span><i style="background:var(--series-1)"></i>opterećenje %</span><span><i style="background:#0aac23"></i>iowait %</span></div>
+    <svg class="spark" id="pf-steal" style="height:90px"></svg>
+    <div class="players">Steal je dio vremena kad je virtualni procesor htio raditi, a domaćin ga nije dao ovoj VM-i. Stalno iznad par posto znači da je VPS preopterećen izvana i da dodatni serveri neće pomoći, bez obzira na naše jezgre.</div></section>
+  <section class="card"><h2>CPU po serveru <span class="now">% jedne jezgre</span></h2><div class="legend" id="pf-lg-cpu"></div><svg class="spark" id="pf-cpu" style="height:130px"></svg></section>
+  <section class="card"><h2>Hitchevi: odgovor na getstatus <span class="now">ms, crvene crte = zabilježen hitch</span></h2><div class="legend" id="pf-lg-ms"></div><svg class="spark" id="pf-ms" style="height:110px"></svg>
+    <div class="players">Nema odgovora se crta kao 600 ms (istek čekanja).</div></section>
+  <section class="card"><h2>Frame time u igri <span class="now">najdulji frame u prozoru, ms</span></h2><div class="legend" id="pf-lg-f"></div><svg class="spark" id="pf-f" style="height:110px"></svg>
+    <div class="players" id="pf-f-note"></div></section>
+  <section class="card"><h2>Igrači po serveru</h2><div class="legend" id="pf-lg-p"></div><svg class="spark" id="pf-p" style="height:90px"></svg></section>
+  </div>
+</div>
 <div class="tab" id="t-hitch">
   <section class="card"><h2>Hitchevi servera <span class="now" id="hi-count"></span></h2>
     <div class="players">Bilježi se kad odgovor servera na getstatus kasni (iznad praga) ili ga nema. Server odgovara iz svog game framea, pa spor odgovor znači dugačak frame. Mjeri se svake 2 s, pa vrlo kratki zastoji između dva mjerenja ne vide se. Uz svaki događaj: mapa, wave, zombiji, igrači, botovi, CPU/RAM i zadnje linije game loga. Isto ide u log supervisora (WARNING HITCH) i u btd_data/hitches.jsonl.</div>
@@ -1369,7 +1403,7 @@ function table(head, rows, empty){
 }
 
 // One-axis line chart with a hover readout. series: [{key, color}], fmt: value formatter, max: fixed top or null.
-function spark(svg, hist, series, fmt, max){
+function spark(svg, hist, series, fmt, max, marks){
   const W=svg.clientWidth||300, H=svg.clientHeight||90, pad=4;
   const vals = hist.flatMap(p=>series.map(s=>p[s.key])).filter(v=>v!=null);
   const top = max ?? Math.max(1, ...vals)*1.15;
@@ -1380,6 +1414,8 @@ function spark(svg, hist, series, fmt, max){
     hist.forEach((p,i)=>{ const v=p[s.key]; if(v==null){pen=false;return} d+=(pen?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1); pen=true; });
     out += '<path d="'+d+'" fill="none" stroke="'+s.color+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
   }
+  for(const t of (marks||[])){ let bi=-1, bd=1e9; hist.forEach((p,i)=>{ const dd=Math.abs(p.t-t); if(dd<bd){bd=dd;bi=i} });
+    if(bi>=0) out += '<line x1="'+x(bi).toFixed(1)+'" x2="'+x(bi).toFixed(1)+'" y1="0" y2="'+(H-pad)+'" stroke="#dc3c3d" stroke-width="1" opacity=".55"/>'; }
   out += '<line class="cross" x1="0" x2="0" y1="0" y2="'+H+'" stroke="#9c9c9c" stroke-width="1" visibility="hidden"/>';
   svg.setAttribute("viewBox","0 0 "+W+" "+H);
   svg.innerHTML = out;
@@ -1404,6 +1440,7 @@ function procCharts(hist){
   }
 }
 function render(d){
+  PF_ON = !!(d.perf && d.perf.enabled); pfStatus(d.perf);
   const h=d.host, s=d.summary;
   $("meta").textContent = h.name+" · "+h.os+" · "+h.cores+" jezgri · osvježeno "+new Date(d.time*1000).toLocaleTimeString()+(h.psutil?"":" · bez psutil");
   const tile=(label,value,sub)=>'<div class="tile"><div class="label">'+label+'</div><div class="value">'+value+'</div><div class="sub">'+(sub||"&nbsp;")+'</div></div>';
@@ -1427,21 +1464,21 @@ function render(d){
   spark($("ch-players"), hist, [{key:"players",color:"var(--series-1)"}], v=>v==null?null:String(v), null);
 
   $("zones").innerHTML = table(
-    [["Ime"],["Status"],["Adresa"],["Mapa"],["Igrači",1],["Ping",1],["Hitch"],["CPU",1],["RAM",1]],
+    [["Ime"],["Status"],["Adresa"],["Mapa"],["Igrači",1],["Ping",1],["Hitch"],["CPU",1],["RAM",1]].concat(PF_ON?[["Jezgra"]]:[]),
     d.zones.map(z=>{ const [c,r]=proc(z.process); return [
       esc(z.name)+(z.hostname?'<div class="players">'+esc(z.hostname)+'</div>':"")+plist(z.player_list),
       status(z.online?"online":"offline"), esc(z.address), or(z.map),
-      z.players==null?dash:z.players+(z.max_players?" / "+z.max_players:""), z.ping_ms==null?dash:z.ping_ms+" ms", hitchCell(z.hitch), c, r]; }),
+      z.players==null?dash:z.players+(z.max_players?" / "+z.max_players:""), z.ping_ms==null?dash:z.ping_ms+" ms", hitchCell(z.hitch), c, r].concat(PF_ON?[coreCell(z)]:[]); }),
     "Nijedna safe zona nije upisana u console.zones.");
 
   $("games").innerHTML = table(
-    [["Server"],["Status"],["Adresa"],["Mapa"],["Val",1],["Zombiji",1],["Igrači",1],["Uptime",1],["Heartbeat",1],["Ping",1],["Hitch"],["CPU",1],["RAM",1]],
+    [["Server"],["Status"],["Adresa"],["Mapa"],["Val",1],["Zombiji",1],["Igrači",1],["Uptime",1],["Heartbeat",1],["Ping",1],["Hitch"],["CPU",1],["RAM",1]].concat(PF_ON?[["Jezgra"],["Frame"]]:[]),
     d.games.map(g=>{ const [c,r]=proc(g.process); return [
       esc(g.id)+(g.request?'<div class="players">lobi '+esc(g.request)+'</div>':"")+plist(g.player_list),
       status(g.state), esc(g.address), or(g.map), g.wave||dash, g.zombies==null?dash:g.zombies,
       g.players+" / "+(g.slots||"?")+(g.reserved?' <span class="muted">(+'+g.reserved+' rez.)</span>':""),
       or(dur(g.uptime)), g.heartbeat_ago==null?dash:dur(g.heartbeat_ago)+" prije",
-      g.ping_ms==null?dash:g.ping_ms+" ms", hitchCell(g.hitch), c, r]; }),
+      g.ping_ms==null?dash:g.ping_ms+" ms", hitchCell(g.hitch), c, r].concat(PF_ON?[coreCell(g), frameCell(g.frame)]:[]); }),
     "Nema pokrenutih game servera. Supervisor ih pokreće kad netko otvori lobi.");
 
   $("lobbies").innerHTML = table(
@@ -1482,6 +1519,69 @@ async function tick(){
     $("meta").innerHTML = '<span class="err">Supervisor ne odgovara ('+esc(e.message)+'). Pokušavam ponovno...</span>';
   }
 }
+
+// ---- performance tab (optional, off by default)
+let PF_ON=false, pfSummary=null;
+function affLabel(a){ const o=[]; let s=a[0],p=a[0]; for(const c of a.slice(1).concat([null])){ if(c!==null&&c===p+1){p=c;continue} o.push(s===p?""+s:s+"-"+p); s=p=c; } return o.join(","); }
+function coreCell(e){
+  if(e.core==null) return dash;
+  const aff=e.affinity&&e.affinity.length&&pfSummary&&e.affinity.length<pfSummary.cores?' <span class="muted">(dozvoljeno '+esc(affLabel(e.affinity))+')</span>':"";
+  return "jezgra "+e.core+aff;
+}
+function frameCell(f){ if(!f) return dash; const cls=f.max>100?"critical":f.max>50?"warning":"good";
+  return '<span class="status '+cls+'" title="prosjek '+f.avg+' ms, '+f.over+' % frameova iznad 50 ms, '+f.fps+' fps">max '+f.max+' ms</span>'; }
+function pfStatus(p){
+  pfSummary=p||null;
+  $("pf-state").innerHTML = p&&p.enabled ? '<span class="status good">uključeno</span>' : '<span class="status">isključeno</span>';
+  $("pf-probe").textContent = p&&p.enabled ? (p.frame_probe ? (p.probe||"frame probe: čeka server") : "frame probe isključen u konfiguraciji") : "";
+  if(!p||!p.enabled) $("pf-body").style.display="none";
+  pfCtl();
+}
+function pfCtl(){
+  const on=pfSummary&&pfSummary.enabled;
+  $("pf-ctl").innerHTML = (me&&me.role==="admin") ? btn(on?"Isključi praćenje":"Uključi praćenje",{action:on?"perfmon_off":"perfmon_on"},on?"danger":"")
+    : '<span class="need-admin">Za uključivanje se prijavi kao admin (kartica Admin).</span>';
+}
+let pfBusy=false;
+async function pfLoad(){
+  if(pfBusy||!pfSummary||!pfSummary.enabled) return; pfBusy=true;
+  try{
+    const r=await fetch("api/perf?window="+$("pf-win").value,{cache:"no-store"}); if(!r.ok) return; const d=await r.json();
+    if(!d.enabled||!d.points||!d.points.length){ $("pf-body").style.display="none"; return; }
+    $("pf-body").style.display="";
+    const pts=d.points, last=pts[pts.length-1], n=(last.cores||[]).length, ids=new Set();
+    pts.forEach(p=>Object.keys(p.srv).forEach(k=>ids.add(k)));
+    const names=[...ids].sort((a,b)=>((last.srv[b]&&last.srv[b].c)||0)-((last.srv[a]&&last.srv[a].c)||0));
+    const rows=pts.map(p=>{ const o={t:p.t,load:p.load,steal_t:p.steal_t,iow:p.iow};
+      (p.cores||[]).forEach((v,i)=>o["k"+i]=v);
+      for(const id of names){ const v=p.srv[id]; if(!v) continue; o["c:"+id]=v.c; o["l:"+id]=v.ms==null?null:(v.ms<0?600:v.ms); o["f:"+id]=v.f; o["p:"+id]=v.p; }
+      return o; });
+    const marks=(d.hitches||[]).map(h=>h.t);
+    const ser=pre=>names.map((id,i)=>({key:pre+id,color:PAL[i%PAL.length],label:id}));
+    const leg=(el,series,fmtv)=>{ $(el).innerHTML=series.length?series.map(s=>'<span><i style="background:'+s.color+'"></i>'+esc(s.label)+' <b>'+(fmtv(rows[rows.length-1][s.key])||"-")+'</b></span>').join(""):"nema podataka"; };
+    const ms=v=>v==null?null:v.toFixed(0)+" ms", pc=v=>v==null?null:v.toFixed(0)+" %", num=v=>v==null?null:""+v;
+    const cs=[...Array(n).keys()].map(i=>({key:"k"+i,color:PAL[i%PAL.length],label:"jezgra "+i}));
+    leg("pf-lg-core",cs,pc); spark($("pf-core"),rows,cs,pc,100,marks);
+    const byCore={}; for(const id of names){ const v=last.srv[id]; if(v&&v.k!=null&&v.c!=null) (byCore[v.k]=byCore[v.k]||[]).push([id,v.c]); }
+    $("pf-cores").innerHTML = table([["Jezgra",1],["Opterećenje",1],["Steal",1],["Serveri na jezgri"],["Zbroj servera",1]], cs.map((c,i)=>{
+      const on=byCore[i]||[], sum=on.reduce((a,x)=>a+x[1],0), hot=sum>=90||(last.cores[i]||0)>=90;
+      return [i, '<span class="'+((last.cores[i]||0)>=90?"err":"")+'">'+(pc(last.cores[i])||"-")+'</span>', pc(last.steal[i])||"-",
+        on.length?on.map(x=>esc(x[0])+' <span class="muted">'+x[1].toFixed(0)+' %</span>').join(", "):'<span class="muted">nema</span>',
+        '<span class="'+(hot?"err":"")+'">'+sum.toFixed(0)+' %'+(on.length>1&&hot?" · dijele jezgru":"")+'</span>']; }), "Nema podataka.");
+    const warn=pfSummary.steal_warn;
+    $("pf-steal-now").innerHTML = last.steal_t==null?"":'<span class="'+(last.steal_t>=warn?"err":"")+'">steal '+last.steal_t.toFixed(1)+' %</span> · iowait '+(last.iow==null?"-":last.iow.toFixed(1))+' %';
+    const pc1=v=>v==null?null:v.toFixed(1)+" %";
+    spark($("pf-steal"),rows,[{key:"steal_t",color:"var(--series-2)",label:"steal"},{key:"load",color:"var(--series-1)",label:"opt."},{key:"iow",color:"#0aac23",label:"iowait"}],pc1,100);
+    const sc=ser("c:"); leg("pf-lg-cpu",sc,pc); spark($("pf-cpu"),rows,sc,pc,100);
+    const sl=ser("l:"); leg("pf-lg-ms",sl,ms); spark($("pf-ms"),rows,sl,ms,null,marks);
+    const sf=ser("f:"); const anyF=rows.some(r=>sf.some(s=>r[s.key]!=null));
+    leg("pf-lg-f",sf,ms); spark($("pf-f"),rows,sf,ms,null,marks);
+    $("pf-f-note").textContent = anyF ? "Iznad 50 ms server ne drži 20 fps (sv_fps). Izvor: btd_general/_perflog.gsc, prozor mjerenja je nekoliko sekundi."
+      : (pfSummary.frame_probe ? "Još nema podataka s game servera (treba rcon lozinka, novi build moda i server u meču)." : "GSC mjerenje je isključeno u konfiguraciji (perfmon.frame_probe).");
+    const sp=ser("p:"); leg("pf-lg-p",sp,num); spark($("pf-p"),rows,sp,num,null);
+  }catch(e){} finally{ pfBusy=false; }
+}
+setInterval(()=>{ if(document.getElementById("t-perf").classList.contains("on")) pfLoad(); }, 3000);
 
 // ---- hitch log (admin)
 async function hitchLoad(){
@@ -1548,6 +1648,7 @@ function showTab(id){
   if(id==="t-logs") lgStart(); else lgStop();
   if(id==="t-maps") mapsLoad();
   if(id==="t-hitch") hitchLoad();
+  if(id==="t-perf"){ pfCtl(); pfLoad(); }
   history.replaceState(null,"","#"+id);
 }
 // ---- spawn pause
@@ -1632,7 +1733,7 @@ function ctlRender(st){
     ' '+btn("Pokreni novu zonu",{action:"zone_start"}) + st.auto_zones.map(z=>btn("Ugasi "+esc(z),{action:"zone_stop",server:z},"danger")).join("");
 }
 function admRender(st){
-  me = st; ctlRender(st);
+  me = st; ctlRender(st); pfCtl();
   $("adm-login").style.display = "none"; $("adm-panel").style.display = "";
   admOnly(true);
   spawnCtl(st);

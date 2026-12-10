@@ -163,6 +163,13 @@
         "port": 28960
       }
     ],
+    "perfmon": {
+      "enabled": false,
+      "history_minutes": 60,
+      "frame_probe": true,
+      "probe_seconds": 5,
+      "steal_warn": 5.0
+    },
     "admin": {
       "enabled": false,
       "rcon_password": "change_me",

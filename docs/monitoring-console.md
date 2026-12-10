@@ -75,6 +75,59 @@ memoriju većinom zauzme unaprijed.
 Testovi: `python3 tools/supervisor/test_console.py`
 
 
+## Performanse (opcionalno): stane li još game servera na ovaj CPU
+
+Kartica **Performanse** odgovara na pitanje može li procesor nositi više game servera. Sve je **opcionalno i
+isključeno po defaultu**: dok je ugašeno, konzola ne čita ni `/proc/stat`, ne čuva povijest i ne dira
+servere, a GSC mjerenje frameova ne radi ništa po frameu.
+
+Uključivanje i isključivanje (bez restarta supervisora):
+
+- u konzoli: kartica Performanse, gumb **Uključi / Isključi praćenje** (samo admin; ide u audit log),
+- početno stanje u `supervisor.json`: `"console": {"perfmon": {"enabled": true}}`.
+
+Odabir iz konzole pamti se u `btd_data/perfmon.json` i vrijedi i nakon restarta; ta datoteka ima prednost
+pred konfiguracijom dok je ne obrišeš.
+
+```json
+"perfmon": {"enabled": false, "history_minutes": 60, "frame_probe": true, "probe_seconds": 5, "steal_warn": 5.0}
+```
+
+Što se prati (svake 2 s dok je uključeno, povijest samo u memoriji, default 60 minuta):
+
+| što | kako |
+|---|---|
+| opterećenje svake jezgre u vremenu | `/proc/stat` (`psutil` ako je instaliran) |
+| **steal time** VPS-a (ukupno i po jezgri) i iowait | `/proc/stat`, stupac `steal` |
+| CPU svakog servera u vremenu (% jedne jezgre) | CPU vrijeme procesa |
+| **jezgra na kojoj server radi** i jezgre koje smije koristiti | `/proc/<pid>/stat` (polje 39) i `sched_getaffinity` (pinning iz `btd_affinity.py`) |
+| hitchevi: odgovor na `getstatus` (ms), crvene crte za zabilježene hitcheve | isto mjerenje kao kartica Hitchevi |
+| igrači po serveru | `getstatus` |
+| frame time u igri (neobavezno, vidi dolje) | GSC |
+
+Grafovi (jezgre, steal, CPU po serveru, hitchevi, frame time i igrači) dijele istu vremensku os, pa se jedan
+ispod drugog vidi npr. da hitch pada na trenutak kad dva meča dijele jezgru. Tablica pod grafom jezgri pokazuje
+koji su serveri sada na kojoj jezgri i zbroj njihovog CPU-a (crveno kad je jezgra puna ili je dijele dva servera).
+Tablice na kartici Serveri dobiju stupce **Jezgra** (uz dozvoljene jezgre kad je server pinan) i **Frame**.
+`GET /api/perf?window=600` vraća iste podatke kao JSON (isti login kao `/api/status`); `/api/status` ima blok `perf`.
+
+Kako čitati: ako je CPU jedne jezgre blizu 100 % i na njoj su dva servera, treba ih razdvojiti. Ako su sve jezgre
+slobodne, a **steal** je stalno iznad nekoliko posto, usko grlo je domaćin VPS-a, a ne naše jezgre, pa novi
+serveri neće pomoći.
+
+**Frame time iz igre (`frame_probe`).** Mod već ima `btd_general/_perflog.gsc` (`btd_perflog <sekunde>`).
+Dok je praćenje uključeno, konzola preko rcona postavlja `btd_perflog` na `probe_seconds` na svakom game serveru
+(i na novopokrenutima), a server u heartbeat dodaje `frame_avg`, `frame_max`, `frame_over` (% frameova iznad 50 ms),
+`frame_fps` i `frame_rfps` (frameovi po stvarnoj sekundi). Gašenjem praćenja vraća se `btd_perflog 0`. Ugašeno je
+jeftino: petlja ne čeka svaki frame, nego samo svake 2 s pročita dvar. Treba `console.admin.rcon_password` (ili
+`perfmon.rcon_password`) i build moda s ovom izmjenom; bez toga ostali dio kartice radi, samo nema grafa frame timea.
+`"frame_probe": false` isključuje samo taj dio.
+
+Napomena: CPU u tablici Serveri je postotak cijelog računala, a u grafovima Performanse postotak jedne jezgre
+(100 % = jedna jezgra puna), jer CoD4 game vrti na jednoj jezgri.
+
+Testovi: `python3 tools/supervisor/test_perfmon.py`
+
 ## Admin i moderacija
 
 Isti web ima i admin dio. Uključuje se u `console.admin` (primjer u `supervisor.example.json`) i radi
