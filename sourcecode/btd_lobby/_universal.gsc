@@ -242,8 +242,10 @@ dash()
 	v = self getVelocity();
 	dir = (v[0], v[1], 0);
 	if(length(dir) < 30)
+	{
 		ang = self getPlayerAngles();
 		dir = anglesToForward((0, ang[1], 0));
+	}
 	dir = vectorNormalize(dir);
 	self.btd_ua_dash_until = getTime() + int((level.btd_ua_dash_time + level.btd_ua_dash_safe) * 1000);
 	self thread dash_push(dir);

@@ -196,7 +196,75 @@ open_menu()
 	}
 	self.btd_shop_cat = "training";
 	self.btd_tr_page = 0;
-	self show_page()
+	self show_page();
+}
+
+// Responses of btd_shop_items while self.btd_shop_cat is "training" (called from _shop.gsc).
+on_response(response)
+{
+	if(response == "back")
+	{
+		self closeMenu();
+		self.btd_shop_cat = "";
+		self btd_lobby\_lobby::open_upgrade_menu();
+	}
+	else if(response == "prev")
+	{
+		if(self.btd_tr_page > 0)
+			self.btd_tr_page--;
+		self show_page();
+	}
+	else if(response == "next")
+	{
+		self.btd_tr_page++;	// show_page keeps it in range
+		self show_page();
+	}
+	else if(response.size > 4 && getSubStr(response, 0, 4) == "item")
+	{
+		list = self entries();
+		n = self.btd_tr_page * 8 + int(getSubStr(response, 4));
+		if(n >= 0 && n < list.size && btd_lobby\_common::is_lobby())
+		{
+			if(isDefined(list[n].ua))
+				self btd_lobby\_universal::buy(list[n]);
+			else
+				self buy(list[n]);
+		}
+		self show_page();
+	}
+}
+
+price(it, current)
+{
+	return self btd_lobby\_abilities::upgrade_price(it.cost * (current + 1));
+}
+
+effect_text(it, n)
+{
+	if(it.id == "reload")
+		return it.desc;
+	if(it.id == "regen")
+		return "+" + (n * it.pow) + " " + it.desc;
+	if(it.id == "resist")
+		return "-" + (n * it.pow) + "% " + it.desc;
+	return "+" + (n * it.pow) + "% " + it.desc;
+}
+
+row_text(it)
+{
+	n = self lvl(it.id);
+	head = it.name + " " + n + "/" + it.maxlevel;
+	if(n >= it.maxlevel)
+		return "^2" + head + " (max): ^7" + self effect_text(it, n);
+	if(self btd_lobby\_progress::get_level() < it.unlock)
+		return "^1" + head + ": unlocks at level " + it.unlock;
+	cost = btd_lobby\_progress::format_currency(self price(it, n));
+	if(it.maxlevel == 1)
+		return head + ": buy " + cost + "  ^7" + it.desc;
+	return head + ": next " + cost + "  ^7" + self effect_text(it, n + 1);
+}
+
+show_page()
 {
 	list = self entries();
 	pages = int((list.size + 7) / 8);

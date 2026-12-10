@@ -153,7 +153,7 @@ class_menu_loop()
 	while(1)
 	{
 		self waittill("menuresponse", menu, response);
-		if(menu != game["menu_btd_class"] || btd_lobby\_common::is_lobby() || !isDefined(self.btd_swap_ready))
+		if(!isDefined(game["menu_btd_class"]) || menu != game["menu_btd_class"] || btd_lobby\_common::is_lobby() || !isDefined(self.btd_swap_ready))
 			continue;
 		if(response == "back")
 		{

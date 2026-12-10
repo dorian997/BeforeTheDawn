@@ -76,7 +76,7 @@ init()
 	for ( index = 0; index < level.weaponList.size; index++ )
 	{
 		w = level.weaponList[index];
-		if ( isSubStr( w, "_acog_" ) || isSubStr( w, "_gl_" ) || isStrStart( w, "gl_" ) )
+		if ( isSubStr( w, "_acog_" ) || isSubStr( w, "_gl_" ) || getSubStr( w, 0, 3 ) == "gl_" )
 			continue;
 		if ( w == "radar_mp" || w == "airstrike_mp" || w == "helicopter_mp" || w == "artillery_mp" )
 			continue;
