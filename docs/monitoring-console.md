@@ -151,3 +151,15 @@ pamti se u `btd_data/spawn_pause.json`, pa vrijedi i nakon restarta supervisora.
 Nije uključeno: mute (CoD4 nema hook za chat bez promjene u GSC/CoD4X pluginu) i restart samog supervisora.
 
 Testovi: `python3 tools/supervisor/test_modtools.py`
+
+## Kartica Mape
+
+Javna kartica "Mape" prikazuje mape na našim serverima (standardne, instalirane preko map browsera, `allowed_maps`, `default_map` i mape iz `sv_mapRotation` u `btd_maprotation.cfg`) s preglednim slikama, te cijeli GameBanana katalog (pretraga po imenu, autoru, tagu). Slike i linkovi dolaze iz `tools/gamebanana_cache` (`maps.json`, `previews/<id>.jpg`; drugi folder se zadaje s `console.maps_cache`). Ako slike nema u folderu, preglednik učita sliku s GameBanane. Nijedna mapa se ne preuzima.
+
+Statistika po mapi (odigrani mečevi, zadnji put, prosječni i najbolji wave, prosječno trajanje) bilježi se u `btd_data/maps/stats.json` (`btd_mapstats.py`). Meč se broji kad heartbeat prijeđe iz `in_match` u neko drugo stanje, samo s pravim igračima (botovi ne računaju) i samo ako je trajao barem 30 s. Sažetak gore: instalirane mape, ukupno odigrano, najigranije mape.
+
+## Hitchevi servera
+
+Stupac "Hitch" u tablicama servera i safe zona pokazuje najsporiji odgovor na `getstatus` u zadnjih 60 s: zeleno ispod `console.hitch_warn_ms` (30 ms), narančasto iznad, crveno iznad `hitch_crit_ms` (100 ms) ili kad odgovora nema. Server odgovara iz game framea pa spor odgovor znači dugačak frame. Mjeri se svake 2 s, pa kraći zastoji između dva mjerenja ostaju nevidljivi.
+
+Svaki hitch se zapisuje s kontekstom (mapa, stanje, wave, zombiji, igrači, botovi, CPU/RAM procesa, CPU računala, starost heartbeata, zadnje linije `log_files.games_mp`) u log supervisora (`WARNING HITCH ...`), u `btd_data/hitches.jsonl` (rotira se na 2 MB) i u admin karticu "Hitchevi". Najviše jedan zapis po serveru svakih `hitch_cooldown` (5 s) sekundi, pa dugačak zastoj ne stvara dodatno opterećenje. Pravi frame time unutar igre (boss napadi, spawn valovi) zahtijeva dodatnu mjernu točku u GSC-u i još nije ugrađen.

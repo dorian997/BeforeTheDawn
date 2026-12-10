@@ -63,6 +63,7 @@ import time
 
 import btd_affinity
 import btd_leaderboard
+import btd_mapstats
 import btd_maps
 import btd_resources
 import btd_social
@@ -203,6 +204,7 @@ class GameServer:
         self.port = port
         self.request = request          # request name this server was started for
         self.process = process
+        self.map = ""
         self.slots = 0                  # player slots it was started with
         self.zombies = None             # btd_maxzombies it was started with (None = default)
         self.players = 0
@@ -246,6 +248,7 @@ class Supervisor:
         self.load_spawn_pause()
         self.zonescale = btd_zonescale.ZoneScaler(self, self.cfg["safezone"], popen=popen, clock=clock)
 
+        self.mapstats = btd_mapstats.MapStats(self.cfg["data_dir"])
         self.leaderboard = btd_leaderboard.Leaderboard(self.cfg["data_dir"], self.cfg["leaderboard"], clock=clock)
 
         self.social = btd_social.Social(self.cfg["data_dir"], self.cfg["social"], public_ip=self.cfg["public_ip"],
@@ -454,6 +457,7 @@ class Supervisor:
             return False
 
         server = GameServer(server_id, port, request_name, process)
+        server.map = game_map
         if core is not None:
             if btd_affinity.set_affinity(process, [core]):
                 server.core = core
@@ -514,6 +518,7 @@ class Supervisor:
             if assign and assign.get("server_id") == server.server_id:
                 self.write_assign(server.request, None, "failed", why)
                 self.retry_after[server.request] = self.clock() + self.cfg["retry_delay"]
+        self.mapstats.finish(server.server_id)
         del self.servers[server.server_id]
 
     # ---------------------------------------------------------------- main loop
@@ -648,6 +653,8 @@ class Supervisor:
             players = to_int(status.get("players"))
             server.players = players
             server.in_match = status.get("state") == "in_match"
+            self.mapstats.observe(server.server_id, server.map, server.in_match and players - to_int(status.get("bots")) > 0,
+                                  to_int(status.get("wave")), players)
             # Load test bots (btd_loadtest_bots) count as players but never leave on their own.
             real_players = players - to_int(status.get("bots"))
             if has_request or real_players > 0:

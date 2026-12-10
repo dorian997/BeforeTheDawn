@@ -61,6 +61,46 @@ h = snap["host"]; print("host", h["cpu"], h["mem_used"], h["mem_total"], h["net_
 assert h["mem_total"] and h["cpu"] is not None and len(snap["history"]) >= 2
 page = urllib.request.urlopen(urllib.request.Request(base + "/", headers=req.headers)).read().decode()
 assert "<title>BTD konzola</title>" in page
+# --- maps tab: stock + installed maps matched against the GameBanana cache, previews served only as <digits>.jpg
+mp = json.load(urllib.request.urlopen(urllib.request.Request(base + "/api/maps", headers=req.headers)))
+assert any(m["map"] == "mp_crash" and m["kind"] == "stock" for m in mp["servers"]), mp["servers"][:3]
+assert mp["cache"] and len(mp["catalog"]) > 100 and all("preview" in c for c in mp["catalog"])
+first = next((c for c in mp["catalog"] if c["preview"].startswith("maps/preview/")), None)
+if first:  # previews are only there when the cache folder has them
+    img = urllib.request.urlopen(urllib.request.Request(base + "/" + first["preview"], headers=req.headers))
+    assert img.headers["Content-Type"] == "image/jpeg"
+for bad in ("/maps/preview/..%2Fmaps.json", "/maps/preview/x.jpg"):
+    try:
+        urllib.request.urlopen(urllib.request.Request(base + bad, headers=req.headers)); assert False, bad
+    except urllib.error.HTTPError as e:
+        assert e.code == 404
+# --- per-map stats: a match is counted when in_match ends
+import btd_mapstats
+clk = [1000.0]
+ms = btd_mapstats.MapStats(tempfile.mkdtemp(), wall=lambda: clk[0])
+ms.observe("g1", "mp_crash", True, 3, 2); clk[0] += 600; ms.observe("g1", "mp_crash", True, 9, 3)
+clk[0] += 60; ms.observe("g1", "mp_crash", False, 0, 0)
+ms.observe("g2", "mp_bog", True, 1, 1); clk[0] += 5; ms.finish("g2")   # too short, ignored
+msnap = ms.snapshot()
+assert msnap["mp_crash"]["played"] == 1 and msnap["mp_crash"]["best_wave"] == 9 and msnap["mp_crash"]["total_seconds"] == 660 and "mp_bog" not in msnap, msnap
+assert btd_mapstats.MapStats(ms.dir.rsplit("/maps", 1)[0]).snapshot() == msnap  # persisted
+sup.mapstats.stats["mp_crash"] = {"played": 2, "last_played": 5, "total_seconds": 1200, "total_wave": 20, "best_wave": 12, "players": 4}
+mp = json.load(urllib.request.urlopen(urllib.request.Request(base + "/api/maps", headers=req.headers)))
+c = next(m for m in mp["servers"] if m["map"] == "mp_crash")
+assert c["played"] == 2 and c["avg_wave"] == 10 and c["avg_minutes"] == 10 and mp["summary"]["total_played"] == 2 and mp["summary"]["top"][0]["map"] == "mp_crash", mp["summary"]
+# --- hitch indicator
+hc = C.Console(sup, {"port": 0})
+assert hc.hitch("t", 2, 0)["level"] == "ok"
+assert hc.hitch("t", 45, 1)["level"] == "warn"
+assert hc.hitch("t", 150, 2)["level"] == "crit"
+assert hc.hitch("t", 2, 100)["level"] == "ok" and hc.hitch("t", None, 101)["level"] == "crit"
+assert snap["zones"][0]["hitch"]["level"] in ("ok", "warn") and snap["games"][0]["hitch"] is not None
+hc.record_hitch("g:x", "g1", 250, 10.0, {"map": "mp_crash", "wave": 7, "zombies": 80})
+hc.record_hitch("g:x", "g1", 300, 11.0, {})       # inside the cooldown: not logged again
+hc.record_hitch("g:x", "g1", 5, 20.0, {})         # fast reply: not a hitch
+hc.record_hitch("g:x", "g1", None, 30.0, {"wave": 8})
+assert [(e["kind"], e["level"]) for e in hc.hitch_events] == [("slow_reply", "crit"), ("no_reply", "crit")], list(hc.hitch_events)
+assert hc.hitch_events[0]["zombies"] == 80 and os.path.getsize(os.path.join(d, "hitches.jsonl")) > 0
 # the console must not delete request files (the supervisor does that)
 assert os.path.exists(os.path.join(d, "requests", "old.txt")) is False  # removed by sup.tick, not by the console
 
