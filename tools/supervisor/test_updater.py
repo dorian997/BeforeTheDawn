@@ -180,6 +180,12 @@ assert sh("git", "rev-parse", "HEAD", cwd=mod) == c3
 assert fm.follow_master() == ""
 assert U.Updater(cfg, data, mod, run=run).follow_master() == ""      # off by default
 
+# --- wait_for_quiet off: a running match does not delay anything
+open(os.path.join(data, "servers", "g1.txt"), "w").write("state=in_match\nplayers=3\n")
+assert U.Updater(cfg, data, mod, run=run).busy_reason() != ""
+assert U.Updater({**cfg, "wait_for_quiet": False}, data, mod, run=run).busy_reason() == ""
+os.remove(os.path.join(data, "servers", "g1.txt"))
+
 # --- switch and disabled mode
 up.set_auto(False); assert not up.auto_enabled() and up.console_action("update_auto_on") and up.auto_enabled()
 off = U.Updater({"enabled": False}, data, mod, run=run, opener=opener2)
