@@ -21,7 +21,7 @@ def popen(cmd, **kw):
     p = FakeProc(cmd, **kw); procs.append(p); return p
 
 root = tempfile.mkdtemp()
-d = os.path.join(root, "mods", "btd", "btd_data")
+d = os.path.join(root, "mods", "btd_revamped", "btd_data")
 os.makedirs(d)
 sup = S.Supervisor({"data_dir": d, "server_dir": root, "public_ip": "1.2.3.4", "max_servers": 4,
                     "maps": {"enabled": False}, "resources": {"enabled": False}, "idle_timeout": 60,
@@ -64,7 +64,7 @@ assert len(procs) == 1 and "z28951" in zs.zones, (len(procs), list(zs.zones))   
 cmd = procs[0].cmd
 assert cmd[cmd.index("net_port") + 1] == "28951" and cmd[cmd.index("sv_maxclients") + 1] == "40"
 assert "btd_zone_28951.cfg" in cmd and cmd[cmd.index("+map") + 1] == "mp_sbase"
-cfgtxt = open(os.path.join(root, "mods", "btd", "btd_zone_28951.cfg")).read()
+cfgtxt = open(os.path.join(root, "mods", "btd_revamped", "btd_zone_28951.cfg")).read()
 assert 'btd_zone_auto "1"' in cfgtxt and 'sv_maxclients "40"' in cfgtxt and "1.2.3.4:28951" in cfgtxt
 # starting zone counts with its slots: -44 + 40 = -4 -> still short, but wait start_interval
 step(5); assert len(procs) == 1

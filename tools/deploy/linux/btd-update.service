@@ -11,4 +11,4 @@ Type=oneshot
 User=cod4
 Group=cod4
 WorkingDirectory=/home/cod4/server
-ExecStart=/usr/bin/python3 /home/cod4/server/mods/btd/tools/supervisor/btd_updater.py --config /etc/btd/supervisor.json auto
+ExecStart=/usr/bin/python3 /home/cod4/server/mods/btd_revamped/tools/supervisor/btd_updater.py --config /etc/btd/supervisor.json auto

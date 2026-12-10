@@ -17,7 +17,7 @@ console.admin.enabled = true. Only the Python standard library is needed.
     "mod_max_ban_minutes": 1440,  longest ban a moderator may give (admins may also ban permanently)
     "allow_remote": false,        true = allow admin login when the console is not on 127.0.0.1.
                                   The page is plain HTTP, so put HTTPS (nginx) or an SSH tunnel in front.
-    "log_files": {"games_mp": "/home/cod4/server/mods/btd/games_mp.log"},   logs admins may read
+    "log_files": {"games_mp": "/home/cod4/server/mods/btd_revamped/games_mp.log"},   logs admins may read
     "zones": {"28960": "other rcon password"}      optional rcon password per safe zone port
     "alerts": {"cpu": 90, "mem": 90, "disk_free_gb": 5, "hold": 20, "cooldown": 300},
     "discord": {"webhook": "https://discord.com/api/webhooks/...", "alerts": true, "actions": true,

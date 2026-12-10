@@ -348,7 +348,7 @@ The server side is a small ecosystem written in Python and GSC:
 
 **Quick start (Windows)**
 
-1. Put this repository in your CoD4 folder as `mods/btd`.
+1. Put this repository in your CoD4 folder as `mods/btd_revamped`.
 2. Edit `server_lobby.cfg` (server name, `rcon_password`, `btd_lobby_address`).
 3. Copy `tools/deploy/windows/start_lobby.bat` and `start_supervisor.bat` next to `cod4x18_dedrun.exe`.
 4. Copy `tools/supervisor/supervisor.example.json` to your supervisor config and fill in your public IP and paths.

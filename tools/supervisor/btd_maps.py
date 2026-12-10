@@ -73,7 +73,7 @@ MAP_DEFAULTS = {
     "retry_failed_after": 3600,     # a failed map can be requested again after this many seconds
     "sevenzip": "7z",               # needed for .rar and .7z archives (apt install p7zip-full / 7-zip)
     "thumbs": True,                 # preview pictures for the map browser (test: 2 slots)
-    "thumbs_iwd": "",               # "" = <server_dir>/mods/btd/zz_btd_thumbs.iwd
+    "thumbs_iwd": "",               # "" = <server_dir>/mods/btd_revamped/zz_btd_thumbs.iwd
     "thumbs_refresh": 86400,        # rebuild the pictures at most once a day
     "info_refresh": 86400,          # map details (description, size) are fetched again after this
     "info_desc_chars": 150,         # description is cut to this many characters (fits the preview box)
@@ -197,7 +197,7 @@ class MapManager:
         for d in (self.dir, self.requests_dir, self.incoming_dir, self.info_requests_dir, self.info_dir):
             os.makedirs(d, exist_ok=True)
         self.usermaps = self.cfg["usermaps_dir"] or os.path.join(server_dir, "usermaps")
-        self.thumbs_iwd = self.cfg["thumbs_iwd"] or os.path.join(server_dir, "mods", "btd", "zz_btd_thumbs.iwd")
+        self.thumbs_iwd = self.cfg["thumbs_iwd"] or os.path.join(server_dir, "mods", "btd_revamped", "zz_btd_thumbs.iwd")
 
         self.lock = threading.Lock()
         self.status = {}            # gb id (str) -> (state, map, message, clock time)

@@ -1,5 +1,5 @@
 {
-  "data_dir": "/home/cod4/server/mods/btd/btd_data",
+  "data_dir": "/home/cod4/server/mods/btd_revamped/btd_data",
   "server_dir": "/home/cod4/server",
   "server_exe": "cod4x18_dedrun",
   "server_args": [
@@ -23,7 +23,7 @@
     "{port}",
     "+set",
     "fs_game",
-    "mods/btd",
+    "mods/btd_revamped",
     "+set",
     "btd_server_role",
     "game",
@@ -189,7 +189,7 @@
       ],
       "session_minutes": 60,
       "mod_max_ban_minutes": 1440,
-      "log_files": {"games_mp": "/home/cod4/server/mods/btd/games_mp.log"},
+      "log_files": {"games_mp": "/home/cod4/server/mods/btd_revamped/games_mp.log"},
       "alerts": {"cpu": 90, "mem": 90, "disk_free_gb": 5, "hold": 20, "cooldown": 300},
       "discord": {"webhook": "", "alerts": true, "actions": true, "summary_minutes": 0, "mention": ""},
       "anticheat": {"window_hours": 24, "alert_points": 15,

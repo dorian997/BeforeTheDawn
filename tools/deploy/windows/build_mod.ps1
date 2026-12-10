@@ -2,7 +2,7 @@
 # z_btd.iwd, runs the CoD4 Mod Tools linker to make a NEW mod.ff and leaves both in ModDir.
 # auto_publish.ps1 runs it through -BuildCommand, e.g.
 #   -BuildCommand 'powershell -ExecutionPolicy Bypass -File F:\BeforeTheDawn-ReVamped\tools\deploy\windows\build_mod.ps1'
-# Manual run (builds into the clone, nothing is published, live Mods\btd is not touched):
+# Manual run (builds into the clone, nothing is published, live Mods\btd_revamped is not touched):
 #   powershell -ExecutionPolicy Bypass -File tools\deploy\windows\build_mod.ps1 -ModDir F:\BeforeTheDawn-ReVamped
 #
 # Environment BTD_REPO_DIR / BTD_MOD_DIR (set by auto_publish.ps1) override the parameters.

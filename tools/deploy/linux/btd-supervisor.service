@@ -10,7 +10,7 @@ Type=simple
 User=cod4
 Group=cod4
 WorkingDirectory=/home/cod4/server
-ExecStart=/usr/bin/python3 /home/cod4/server/mods/btd/tools/supervisor/btd_supervisor.py --config /etc/btd/supervisor.json
+ExecStart=/usr/bin/python3 /home/cod4/server/mods/btd_revamped/tools/supervisor/btd_supervisor.py --config /etc/btd/supervisor.json
 Restart=on-failure
 RestartSec=5
 # On stop the supervisor shuts its game servers down itself (SIGTERM); anything left after

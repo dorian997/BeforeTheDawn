@@ -5,7 +5,7 @@ The game client can't show a picture from the internet. A menu can only show a m
 in mod.ff, but the picture behind it (images/<name>.iwi) is read from the .iwd files, and an iwd
 that sorts later overrides an earlier one. So mod.ff carries fixed materials btd_mapthumb_00 and
 btd_mapthumb_01 (2D, placeholder picture in the mod's own iwd), and this module writes their
-pictures into mods/btd/zz_btd_thumbs.iwd. Players download that iwd when they connect, and the
+pictures into mods/btd_revamped/zz_btd_thumbs.iwd. Players download that iwd when they connect, and the
 safe zone loads it at its next map start.
 
 Pictures come from GameBanana's preview images. Decoding JPG/PNG/WebP needs Pillow

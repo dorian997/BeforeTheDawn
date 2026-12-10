@@ -18,7 +18,7 @@
 # mod.csv, source.iwd) do not trigger a build; the server follows those on its own (updates.follow_master).
 param(
     [string]$RepoDir = 'F:\BeforeTheDawn-ReVamped',
-    [string]$ModDir = 'F:\Program Files (x86)\Activision\Call of Duty 4 - Modern Warfare\Mods\btd',
+    [string]$ModDir = 'F:\Program Files (x86)\Activision\Call of Duty 4 - Modern Warfare\Mods\btd_revamped',
     [string]$BuildCommand = '',
     [string]$Branch = 'master',
     [int]$IntervalMinutes = 5,

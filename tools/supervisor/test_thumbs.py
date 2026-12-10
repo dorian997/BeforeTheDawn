@@ -86,7 +86,7 @@ def run(no_pil):
         mm.tick()
     finally:
         T.picture_to_rgba = orig
-    iwd = os.path.join(server, "mods", "btd", "zz_btd_thumbs.iwd")
+    iwd = os.path.join(server, "mods", "btd_revamped", "zz_btd_thumbs.iwd")
     thumbs = open(os.path.join(data_dir, "maps", "thumbs.txt")).read()
     assert "gb6=btd_mapthumb_00" in thumbs and "gb7=btd_mapthumb_01" in thumbs and "gb5" not in thumbs, thumbs
     z = zipfile.ZipFile(iwd)

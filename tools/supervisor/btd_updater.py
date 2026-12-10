@@ -829,7 +829,13 @@ class Updater:
 
 def from_supervisor_config(cfg):
     ucfg = dict(cfg.get("updates") or {})
-    mod_dir = ucfg.pop("mod_dir", None) or os.path.join(cfg.get("server_dir", "."), "mods", "btd")
+    mod_dir = ucfg.pop("mod_dir", None)
+    if not mod_dir:
+        mods = os.path.join(cfg.get("server_dir", "."), "mods")
+        mod_dir = os.path.join(mods, "btd_revamped")
+        # servers that were not moved to the new folder name yet (docs/mod-folder-migration.md)
+        if not os.path.isdir(mod_dir) and os.path.isdir(os.path.join(mods, "btd")):
+            mod_dir = os.path.join(mods, "btd")
     return Updater(ucfg, cfg["data_dir"], mod_dir)
 
 
@@ -842,7 +848,7 @@ def main(argv=None):
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     with open(args.config, encoding="utf-8") as f:
         cfg = json.load(f)
-    cfg.setdefault("data_dir", "./mods/btd/btd_data")
+    cfg.setdefault("data_dir", "./mods/btd_revamped/btd_data")
     up = from_supervisor_config(cfg)
     up.cfg["enabled"] = True        # explicit command line use works even when the background mode is off
     try:
