@@ -67,6 +67,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
+import btd_mapview
 import btd_modtools
 
 try:
@@ -93,6 +94,13 @@ CONSOLE_DEFAULTS = {
     "cost_min_zombie_range": 20,    # zombie counts must have varied this much
     "cost_cpu_target": 70.0,
     "cost_players": 4,
+    "hitch_warn_ms": 30,        # a getstatus reply slower than this counts as a hitch (orange)
+    "hitch_crit_ms": 100,       # ... slower than this, or no reply at all, is a bad hitch (red)
+    "hitch_window": 60,         # seconds the worst reply time is kept for the colour
+    "hitch_cooldown": 5,        # seconds between two logged events of the same server (keeps logging cheap)
+    "hitch_log_lines": 8,       # lines of the game log (log_files.games_mp) attached to an event, 0 = none
+    "hitch_events": 300,        # events kept in memory (and in btd_data/hitches.jsonl, trimmed at 2 MB)
+    "maps_cache": "",   # GameBanana cache folder for the Mape tab; "" = tools/gamebanana_cache
 }
 
 LOCAL_BINDS = ("127.0.0.1", "localhost", "::1")
@@ -590,6 +598,10 @@ class Console:
         self.cost_samples = collections.deque(maxlen=int(cfg["cost_samples"]))
         self.last_cost_write = 0.0
         self.log_handler = RingLogHandler(int(cfg["log_lines"]))
+        self.hitch_events = collections.deque(maxlen=int(cfg["hitch_events"]))
+        self.hitch_last = {}    # key -> monotonic time of the last logged event
+        self.ping_hist = {}     # key -> deque of (monotonic, reply ms or None)
+        self.mapview = btd_mapview.MapView(supervisor, cfg.get("maps_cache") or None)
         self.httpd = None
         self.admin_off = ""     # why the admin tools are off, shown on the page
         self.admin = None       # btd_modtools.AdminService when console.admin.enabled
@@ -656,6 +668,62 @@ class Console:
                             "updated_ago": age})
         return lobbies
 
+    def hitch(self, key, ms, mono):
+        """Frame hitch indicator from the getstatus round trip: the server answers from its game frame,
+        so a slow or missing answer means the frame took long. Sampled every `interval` seconds, so very
+        short stalls between two samples are not seen. Returns {level, max_ms, spikes, lost}."""
+        c = self.cfg
+        hist = self.ping_hist.setdefault(key, collections.deque(maxlen=600))
+        hist.append((mono, ms))
+        window = float(c["hitch_window"])
+        while hist and mono - hist[0][0] > window * 5:
+            hist.popleft()
+        recent = [m for t, m in hist if mono - t <= window]
+        worst = max([m for m in recent if m is not None] or [0])
+        lost = sum(1 for m in recent if m is None)
+        spikes = sum(1 for t, m in hist if m is None or m >= c["hitch_warn_ms"])
+        level = "crit" if (lost or worst >= c["hitch_crit_ms"]) else "warn" if worst >= c["hitch_warn_ms"] else "ok"
+        return {"level": level, "max_ms": worst, "spikes": spikes, "lost": lost, "window": int(window * 5)}
+
+    def log_tail(self, lines):
+        """Last lines of the mod's game log, to show what the game was doing at the time (read only on an event)."""
+        try:
+            path = ((self.sup.cfg.get("console") or {}).get("admin") or {}).get("log_files", {}).get("games_mp")
+            if lines <= 0 or not path:
+                return []
+            with open(path, "rb") as f:
+                f.seek(0, os.SEEK_END)
+                f.seek(max(0, f.tell() - 16384))
+                return f.read().decode("utf-8", "replace").splitlines()[-lines:]
+        except OSError:
+            return []
+
+    def record_hitch(self, key, label, ms, mono, context):
+        """Logs one hitch with its context. A sample is a hitch when the reply was slower than hitch_warn_ms
+        or missing. One event per server per hitch_cooldown seconds, so a long stall is one line, not hundreds."""
+        c = self.cfg
+        if ms is not None and ms < c["hitch_warn_ms"]:
+            return
+        if mono - self.hitch_last.get(key, -1e9) < c["hitch_cooldown"]:
+            return
+        self.hitch_last[key] = mono
+        ev = {"t": time.time(), "server": label, "kind": "no_reply" if ms is None else "slow_reply",
+              "ms": ms, "level": "crit" if (ms is None or ms >= c["hitch_crit_ms"]) else "warn"}
+        ev.update(context)
+        ev["log"] = self.log_tail(int(c["hitch_log_lines"]))
+        self.hitch_events.append(ev)
+        log.warning("HITCH %s %s: %s | %s", label, ev["level"],
+                    "no getstatus reply in 0.6 s" if ms is None else "getstatus reply %d ms" % ms,
+                    " ".join("%s=%s" % (k, v) for k, v in context.items() if v is not None))
+        try:
+            path = os.path.join(self.sup.cfg["data_dir"], "hitches.jsonl")
+            if os.path.exists(path) and os.path.getsize(path) > 2 * 1024 * 1024:
+                os.replace(path, path + ".1")
+            with open(path, "a", encoding="utf-8") as f:
+                f.write(json.dumps(ev) + "\n")
+        except OSError:
+            pass
+
     def collect(self):
         from btd_supervisor import read_kv, to_int
         now = time.time()
@@ -687,6 +755,17 @@ class Console:
             if zombies is not None and proc_info["cpu"] is not None and state in ("in_match", "idle"):
                 self.cost_samples.append((proc_info["cpu"] * self.cpu.cores, proc_info["rss"] or 0,
                                           zombies, to_int(status.get("players"))))
+            if s.ready:
+                self.record_hitch(key, s.server_id, q["ms"] if q else None, mono, {
+                    "map": q["info"].get("mapname") if q else s.map, "state": state,
+                    "wave": to_int(status.get("wave")), "zombies": zombies,
+                    "players": to_int(status.get("players")), "bots": to_int(status.get("bots")),
+                    "slots": to_int(status.get("slots")), "cpu_pct": round(proc_info["cpu"] * 100, 1) if proc_info["cpu"] is not None else None,
+                    "rss_mb": round(proc_info["rss"] / 1048576) if proc_info["rss"] else None,
+                    "heartbeat_age_s": round(mono - hb, 1) if hb is not None else None,
+                    "uptime_s": round(mono - s.started),
+                    "host_cpu": (self.snapshot.get("host") or {}).get("cpu"),
+                })
             games.append({
                 "id": s.server_id, "port": s.port, "zombies": zombies,
                 "address": "%s:%d" % (sup_cfg["public_ip"], s.port),
@@ -699,6 +778,7 @@ class Console:
                 "process": proc_info,
                 "map": q["info"].get("mapname") if q else None,
                 "ping_ms": q["ms"] if q else None,
+                "hitch": self.hitch(key, q["ms"] if q else None, mono) if s.ready else None,
                 "player_list": q["players"] if q else [],
             })
 
@@ -722,6 +802,7 @@ class Console:
                 "max_players": to_int(info.get("sv_maxclients"), None) if q else None,
                 "player_list": q["players"] if q else [],
                 "process": self._process(key, pid, now),
+                "hitch": self.hitch(key, q["ms"] if q else None, mono),
             })
 
         self.cpu.forget_missing(keys)
@@ -873,6 +954,16 @@ class Console:
                 elif path == "/api/status":
                     body = json.dumps(console.get_snapshot()).encode("utf-8")
                     self.send(200, body, "application/json")
+                elif path == "/api/maps":
+                    body = json.dumps(console.mapview.payload()).encode("utf-8")
+                    self.send(200, body, "application/json")
+                elif path.startswith("/maps/preview/"):
+                    fpath = console.mapview.preview_path(path[len("/maps/preview/"):])
+                    if not fpath:
+                        return self.send(404, b"not found", "text/plain")
+                    with open(fpath, "rb") as f:
+                        data = f.read()
+                    self.send(200, data, "image/jpeg")
                 elif path.startswith("/api/admin/"):
                     self.admin_get(path, query)
                 else:
@@ -893,6 +984,11 @@ class Console:
                     sess = self.admin_session()
                     if sess:
                         self.reply_json(200, console.admin.state(sess))
+                elif path == "/api/admin/hitches":
+                    sess = self.admin_session()
+                    if sess:
+                        self.reply_json(200, {"events": list(console.hitch_events)[-200:], "warn_ms": console.cfg["hitch_warn_ms"],
+                                              "crit_ms": console.cfg["hitch_crit_ms"]})
                 elif path == "/api/admin/logstream":
                     sess = self.admin_session()
                     if sess:
@@ -1121,16 +1217,26 @@ b.critical{color:var(--critical)} b.warning{color:var(--warning)}
 .logbox .l{display:block}.logbox .e{color:var(--critical)}.logbox .w{color:var(--warning)}
 .logbox mark{background:#fbb31555;color:inherit}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:8px}
+.mcard{background:var(--surface-2);border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.mcard .pic{aspect-ratio:220/90;background:var(--surface-0) center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--text-secondary);font-size:12px}
+.mcard .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.mcard .body{padding:8px 10px;display:grid;gap:2px}
+.mcard .t{font-weight:600;overflow-wrap:anywhere}.mcard .s{color:var(--text-secondary);font-size:12px;overflow-wrap:anywhere}
+.badge{display:inline-block;font-size:11px;padding:0 6px;border:1px solid var(--line);border-radius:999px;margin-right:4px;color:var(--text-secondary)}
+.badge.good{color:var(--good);border-color:var(--good)}
+.mcard a{color:var(--series-1);text-decoration:none;font-size:12px}
 .bar{height:6px;background:var(--surface-2);border-radius:3px;overflow:hidden;margin-top:6px}
 .bar i{display:block;height:100%;background:var(--series-1)}
 </style>
 </head>
 <body>
 <header><h1>Before The Dawn: konzola servera</h1>
-  <nav id="nav"><button data-tab="t-over" class="on">Pregled</button><button data-tab="t-serv">Serveri</button>
+  <nav id="nav"><button data-tab="t-over" class="on">Pregled</button><button data-tab="t-serv">Serveri</button><button data-tab="t-maps">Mape</button>
     <button data-tab="t-play" class="adm-only" style="display:none">Igrači</button>
     <button data-tab="t-sus" class="adm-only" style="display:none">Sumnjivi</button>
     <button data-tab="t-logs" class="adm-only" style="display:none">Logovi</button>
+    <button data-tab="t-hitch" class="adm-only" style="display:none">Hitchevi</button>
     <button data-tab="t-admin" id="adm-toggle" style="display:none">Admin</button></nav>
   <span class="pill" id="spawn-pill" style="display:none"></span>
   <span class="meta" id="meta">učitavam...</span></header>
@@ -1170,6 +1276,15 @@ b.critical{color:var(--critical)} b.warning{color:var(--warning)}
     <div class="row"><b>rcon:</b><select id="ctl-cmd"></select><input id="ctl-arg" placeholder="argument" size="24" maxlength="100"><button id="ctl-send">Pošalji</button></div>
   </section>
 </div>
+<div class="tab" id="t-maps">
+  <section class="tiles" id="maps-tiles"></section>
+  <section class="card"><h2>Mape na našim serverima <span class="now" id="maps-count"></span></h2>
+    <div class="players">Standardne mape, instalirane mape i mape iz rotacije servera.</div><div class="mgrid" id="maps-srv"></div></section>
+  <section class="card"><h2>Katalog GameBanana (CoD4) <span class="now" id="cat-count"></span></h2>
+    <div class="row"><input id="cat-filter" placeholder="Traži po imenu, autoru ili tagu..." style="min-width:260px"></div>
+    <div class="players">Samo popis i pregledne slike: mape se ne preuzimaju ovdje. Instaliraju se kroz izbornik mapa u igri.</div>
+    <div class="mgrid" id="maps-cat"></div><div class="row" style="margin-top:8px"><button id="cat-more" style="display:none">Prikaži još</button></div></section>
+</div>
 <div class="tab" id="t-play">
   <section class="card"><h2>Igrači</h2>
     <div class="row">
@@ -1197,6 +1312,11 @@ b.critical{color:var(--critical)} b.warning{color:var(--warning)}
       <label class="muted"><input type="checkbox" id="lg-chat"> samo chat</label>
       <button id="lg-dl">Spremi</button></div>
     <pre class="log logbox" id="lg-box"></pre></section>
+</div>
+<div class="tab" id="t-hitch">
+  <section class="card"><h2>Hitchevi servera <span class="now" id="hi-count"></span></h2>
+    <div class="players">Bilježi se kad odgovor servera na getstatus kasni (iznad praga) ili ga nema. Server odgovara iz svog game framea, pa spor odgovor znači dugačak frame. Mjeri se svake 2 s, pa vrlo kratki zastoji između dva mjerenja ne vide se. Uz svaki događaj: mapa, wave, zombiji, igrači, botovi, CPU/RAM i zadnje linije game loga. Isto ide u log supervisora (WARNING HITCH) i u btd_data/hitches.jsonl.</div>
+    <div id="hi-list"></div></section>
 </div>
 <div class="tab" id="t-admin">
   <section class="card" id="admin">
@@ -1234,6 +1354,12 @@ const STATE = {
   failed:["critical","greška"], unknown:["warning","nepoznato"], online:["good","online"], offline:["critical","offline"]
 };
 function status(s){ const [cls,label]=STATE[s]||["",s]; return '<span class="status '+cls+'">'+esc(label)+'</span>'; }
+function hitchCell(h){
+  if(!h) return dash;
+  const cls={ok:"good",warn:"warning",crit:"critical"}[h.level]||"";
+  const txt = h.lost ? "nema odgovora" : "max "+h.max_ms+" ms";
+  return '<span class="status '+cls+'" title="Najsporiji odgovor u zadnjih 60 s; skokova u zadnjih '+h.window+' s: '+h.spikes+'">'+txt+'</span>'+(h.spikes?'<div class="players">skokova: '+h.spikes+'</div>':"");
+}
 function proc(p){ if(!p||p.pid==null) return [dash,dash]; return [or(pct(p.cpu)), or(bytes(p.rss))]; }
 function plist(list){ if(!list||!list.length) return ""; return '<div class="players">'+list.map(p=>esc(p.name)+" ("+p.ping+" ms)").join(", ")+'</div>'; }
 function table(head, rows, empty){
@@ -1301,20 +1427,21 @@ function render(d){
   spark($("ch-players"), hist, [{key:"players",color:"var(--series-1)"}], v=>v==null?null:String(v), null);
 
   $("zones").innerHTML = table(
-    [["Ime"],["Status"],["Adresa"],["Mapa"],["Igrači",1],["Ping",1],["CPU",1],["RAM",1]],
+    [["Ime"],["Status"],["Adresa"],["Mapa"],["Igrači",1],["Ping",1],["Hitch"],["CPU",1],["RAM",1]],
     d.zones.map(z=>{ const [c,r]=proc(z.process); return [
       esc(z.name)+(z.hostname?'<div class="players">'+esc(z.hostname)+'</div>':"")+plist(z.player_list),
       status(z.online?"online":"offline"), esc(z.address), or(z.map),
-      z.players==null?dash:z.players+(z.max_players?" / "+z.max_players:""), z.ping_ms==null?dash:z.ping_ms+" ms", c, r]; }),
+      z.players==null?dash:z.players+(z.max_players?" / "+z.max_players:""), z.ping_ms==null?dash:z.ping_ms+" ms", hitchCell(z.hitch), c, r]; }),
     "Nijedna safe zona nije upisana u console.zones.");
 
   $("games").innerHTML = table(
-    [["Server"],["Status"],["Adresa"],["Mapa"],["Val",1],["Zombiji",1],["Igrači",1],["Uptime",1],["Heartbeat",1],["CPU",1],["RAM",1]],
+    [["Server"],["Status"],["Adresa"],["Mapa"],["Val",1],["Zombiji",1],["Igrači",1],["Uptime",1],["Heartbeat",1],["Ping",1],["Hitch"],["CPU",1],["RAM",1]],
     d.games.map(g=>{ const [c,r]=proc(g.process); return [
       esc(g.id)+(g.request?'<div class="players">lobi '+esc(g.request)+'</div>':"")+plist(g.player_list),
       status(g.state), esc(g.address), or(g.map), g.wave||dash, g.zombies==null?dash:g.zombies,
       g.players+" / "+(g.slots||"?")+(g.reserved?' <span class="muted">(+'+g.reserved+' rez.)</span>':""),
-      or(dur(g.uptime)), g.heartbeat_ago==null?dash:dur(g.heartbeat_ago)+" prije", c, r]; }),
+      or(dur(g.uptime)), g.heartbeat_ago==null?dash:dur(g.heartbeat_ago)+" prije",
+      g.ping_ms==null?dash:g.ping_ms+" ms", hitchCell(g.hitch), c, r]; }),
     "Nema pokrenutih game servera. Supervisor ih pokreće kad netko otvori lobi.");
 
   $("lobbies").innerHTML = table(
@@ -1356,6 +1483,60 @@ async function tick(){
   }
 }
 
+// ---- hitch log (admin)
+async function hitchLoad(){
+  try{
+    const r=await fetch("api/admin/hitches"); if(!r.ok) return; const d=await r.json();
+    const ev=d.events.slice().reverse();
+    $("hi-count").textContent = ev.length+" događaja";
+    const f=(k,v)=>v==null?"":'<span class="muted">'+k+'</span> '+esc(v)+' ';
+    $("hi-list").innerHTML = ev.length ? ev.map(e=>'<div class="alert" style="border-color:var(--'+(e.level==="crit"?"critical":"warning")+')">'
+      + '<b>'+new Date(e.t*1000).toLocaleTimeString()+'</b> '+esc(e.server)+' · '+(e.kind==="no_reply"?"nema odgovora":"odgovor "+e.ms+" ms")+'<br>'
+      + f("mapa",e.map)+f("stanje",e.state)+f("wave",e.wave)+f("zombiji",e.zombies)+f("igrači",e.players)+f("botovi",e.bots)+f("slotovi",e.slots)
+      + f("CPU %",e.cpu_pct)+f("RAM MB",e.rss_mb)+f("CPU računala",e.host_cpu)+f("heartbeat s",e.heartbeat_age_s)+f("uptime s",e.uptime_s)
+      + (e.log&&e.log.length?'<pre class="log" style="max-height:120px;margin-top:4px">'+esc(e.log.join("\n"))+'</pre>':"")+'</div>').join("")
+      : '<div class="muted">Nema zabilježenih hitcheva.</div>';
+  }catch(e){}
+}
+setInterval(()=>{ if(document.getElementById("t-hitch").classList.contains("on")) hitchLoad(); }, 3000);
+// ---- maps tab
+let mapsData=null, catShown=60;
+function ago(t){ if(!t) return dash; const s=Date.now()/1000-t; return s<90?"upravo":dur(s)+" prije"; }
+function mstat(m){
+  return m.played ? '<div class="s">Odigrano: <b>'+m.played+'</b> · zadnji put: '+ago(m.last_played)+'<br>Prosj. wave: '+m.avg_wave+' (najbolji '+m.best_wave+') · prosj. trajanje: '+m.avg_minutes+' min</div>'
+    : '<div class="s">Još nije igrana</div>';
+}
+function mcard(m){
+  const pic = m.preview ? '<img loading="lazy" referrerpolicy="no-referrer" src="'+esc(m.preview)+'" alt="" onerror="this.replaceWith(document.createTextNode(\'nema slike\'))">' : 'nema slike';
+  const badges = (m.kind==="stock"?'<span class="badge">standardna</span>':m.kind==="installed"?'<span class="badge good">instalirana</span>':"")
+    + (m.rotation?'<span class="badge good">u rotaciji</span>':"") + (m.installed?'<span class="badge good">instalirana</span>':"");
+  return '<div class="mcard"><div class="pic">'+pic+'</div><div class="body"><div class="t">'+esc(m.title||m.name)+'</div>'
+    + (m.map?'<div class="s">'+esc(m.map)+'</div>':"") + (m.author?'<div class="s">'+esc(m.author)+'</div>':"")
+    + '<div>'+badges+'</div>' + (m.played!=null?mstat(m):"") + (m.url?'<a href="'+esc(m.url)+'" target="_blank" rel="noopener noreferrer">GameBanana</a>':"")
+    + (m.tags&&m.tags.length?'<div class="s">'+m.tags.map(esc).join(", ")+'</div>':"") + '</div></div>';
+}
+function mapsRender(){
+  if(!mapsData) return;
+  const sm=mapsData.summary;
+  $("maps-tiles").innerHTML = '<div class="tile"><div class="label">Instalirane mape</div><div class="value">'+sm.installed+'</div><div class="sub">preuzete s GameBanane</div></div>'
+    + '<div class="tile"><div class="label">Odigrano mečeva</div><div class="value">'+sm.total_played+'</div><div class="sub">na '+sm.maps_played+' mapa</div></div>'
+    + '<div class="tile" style="grid-column:span 2"><div class="label">Najigranije mape</div><div class="value" style="font-size:16px">'
+    + (sm.top.length ? sm.top.map(t=>esc(t.title)+" ("+t.played+")").join(", ") : dash) + '</div></div>';
+  $("maps-srv").innerHTML = mapsData.servers.map(mcard).join("") || '<div class="muted">Nema mapa.</div>';
+  $("maps-count").textContent = mapsData.servers.length+" mapa";
+  const q=$("cat-filter").value.trim().toLowerCase();
+  const list = mapsData.catalog.filter(m=>!q || (m.name+" "+m.author+" "+m.tags.join(" ")).toLowerCase().includes(q));
+  $("cat-count").textContent = list.length+" / "+mapsData.catalog.length;
+  $("maps-cat").innerHTML = list.slice(0,catShown).map(mcard).join("") || '<div class="muted">'+(mapsData.cache?"Nema rezultata.":"Katalog nije dostupan (nema maps.json).")+'</div>';
+  $("cat-more").style.display = list.length>catShown ? "" : "none";
+}
+async function mapsLoad(){
+  try{ const r=await fetch("api/maps"); if(r.ok){ mapsData=await r.json(); mapsRender(); } }catch(e){}
+}
+document.addEventListener("DOMContentLoaded", ()=>{
+  $("cat-filter").oninput = ()=>{ catShown=60; mapsRender(); };
+  $("cat-more").onclick = ()=>{ catShown+=60; mapsRender(); };
+});
 // ---- admin and moderation (only when the supervisor has console.admin enabled)
 let adminOn = false, adminOpen = false, me = null;
 function admOnly(on){ document.querySelectorAll(".adm-only").forEach(e=>e.style.display = on ? "" : "none"); if(!on){ lgStop(); const a=document.querySelector("#nav .on"); if(a&&a.classList.contains("adm-only")) showTab("t-admin"); } }
@@ -1365,6 +1546,8 @@ function showTab(id){
   adminOpen = ["t-play","t-logs","t-admin","t-serv"].includes(id) && adminOn;
   if(adminOpen) admRefresh();
   if(id==="t-logs") lgStart(); else lgStop();
+  if(id==="t-maps") mapsLoad();
+  if(id==="t-hitch") hitchLoad();
   history.replaceState(null,"","#"+id);
 }
 // ---- spawn pause
