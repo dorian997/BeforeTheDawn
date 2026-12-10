@@ -775,7 +775,8 @@ class AdminService:
                 out = rcon(target["host"], target["port"], target["password"], (cmd + " " + arg).strip())
             except (RconError, OSError) as e:
                 raise AdminError("rcon: %s" % e, 502)
-            return "rcon %s na %s: %s" % ((cmd + " " + arg).strip(), target["name"], re.sub(r"\s+", " ", out or "").strip()[:200])
+            out = re.sub(r"(?i)(g_password|\bpassword)\W+\S+", r"\1 ***", out or "")   # a game server's lock password never reaches the console
+            return "rcon %s na %s: %s" % ((cmd + " " + arg).strip(), target["name"], re.sub(r"\s+", " ", out).strip()[:200])
         if action == "stop_server":
             server = self.console.sup.servers.get(tid)
             if server is None:

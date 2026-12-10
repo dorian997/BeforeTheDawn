@@ -458,7 +458,7 @@ send_remote(server_id, address)
 		self iPrintLnBold("^1Could not save your match ticket.");
 		return;
 	}
-	self thread redirect(address, "^2Match starting! ^7Joining...");
+	self thread redirect(address, "^2Match starting! ^7Joining...", server_password(server_id));
 }
 
 //================================================================================================

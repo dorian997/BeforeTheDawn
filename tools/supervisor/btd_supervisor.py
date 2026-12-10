@@ -56,6 +56,7 @@ import argparse
 import json
 import logging
 import os
+import secrets
 import signal
 import subprocess
 import sys
@@ -64,6 +65,7 @@ import time
 import btd_affinity
 import btd_leaderboard
 import btd_mapstats
+import btd_mapview
 import btd_maps
 import btd_resources
 import btd_social
@@ -136,6 +138,15 @@ DEFAULTS = {
     "max_slots": 64,
     # sv_maxclients = slots + spare_clients, so a player who reconnects still finds a free client.
     "spare_clients": 1,
+    # Name of a game match server in the server browser: prefix + readable map name. The prefix is
+    # written to the match config together with btd_host_prefix, so the mod renames the server when
+    # the map changes (sourcecode/btd_lobby/_game.gsc).
+    "hostname_prefix": "Before The Dawn ReVamped - Game Match - ",
+    # Lock every game server with a random password (g_password), new for each server start. Only
+    # players sent by the safe zone get it (written to btd_data/secret/<server id>.txt, which the
+    # lobby servers read and put into the client's connect command). Direct connects are refused
+    # with "Invalid password". false = servers stay open (the mod still needs a ticket).
+    "lock_game_servers": True,
     # Resource check before a new game server starts, see btd_resources.py for all keys.
     # {"enabled": false} turns it off.
     "resources": {},
@@ -182,6 +193,17 @@ def write_kv(path, data):
         for key, value in data.items():
             f.write("%s=%s\n" % (key, value))
     os.replace(tmp, path)
+
+
+def new_password():
+    """12 letters and digits: safe in a config file and in a client "set password" command."""
+    alphabet = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    return "".join(secrets.choice(alphabet) for _ in range(12))
+
+
+def clean_cfg_text(text):
+    """Text for a quoted config value: no quotes, semicolons, backslashes or line breaks."""
+    return "".join(c for c in str(text) if c not in '";\\\r\n' and c.isprintable()).strip()
 
 
 def remove_file(path):
@@ -239,11 +261,14 @@ class Supervisor:
         self.assign_dir = os.path.join(self.cfg["data_dir"], "assign")
         self.servers_dir = os.path.join(self.cfg["data_dir"], "servers")
         self.zones_dir = os.path.join(self.cfg["data_dir"], "zones")
+        self.secret_dir = os.path.join(self.cfg["data_dir"], "secret")
         self.last_zones = None
-        for d in (self.requests_dir, self.assign_dir, self.servers_dir, self.zones_dir,
+        for d in (self.requests_dir, self.assign_dir, self.servers_dir, self.zones_dir, self.secret_dir,
                   os.path.join(self.zones_dir, "members"),
                   os.path.join(self.cfg["data_dir"], "trades")):	# player trade journal and audit log
             os.makedirs(d, exist_ok=True)
+        for name in os.listdir(self.secret_dir):	# servers do not survive a supervisor restart
+            remove_file(os.path.join(self.secret_dir, name))
 
         self.load_spawn_pause()
         self.zonescale = btd_zonescale.ZoneScaler(self, self.cfg["safezone"], popen=popen, clock=clock)
@@ -288,6 +313,9 @@ class Supervisor:
 
     def assign_path(self, name):
         return os.path.join(self.assign_dir, name + ".txt")
+
+    def secret_path(self, server_id):
+        return os.path.join(self.secret_dir, server_id + ".txt")
 
     def status_path(self, server_id):
         return os.path.join(self.servers_dir, server_id + ".txt")
@@ -407,7 +435,7 @@ class Supervisor:
             settings.append(("sv_maxclients", slots + self.cfg["spare_clients"]))
         return game_map, settings
 
-    def build_command(self, port, server_id, game_map, settings):
+    def build_command(self, port, server_id, game_map, settings, extra_cfg=None):
         home = os.path.abspath(self.cfg["server_dir"])
         args = [a.format(port=port, server_id=server_id, map=game_map, home=home) for a in self.cfg["server_args"]]
         # A setting from the request replaces the same "+set <dvar> <value>" in server_args
@@ -425,8 +453,8 @@ class Supervisor:
         extra = []
         for dvar, value in settings:
             extra += ["+set", dvar, str(value)]
-        if settings:
-            name = self.write_match_cfg(server_id, settings)
+        if settings or extra_cfg:
+            name = self.write_match_cfg(server_id, settings, extra_cfg)
             if name:
                 extra += ["+exec", name]
         # "+devmap" (instead of "+map") starts the match with cheats on, so /god, /noclip and /give work.
@@ -443,13 +471,15 @@ class Supervisor:
         mod_dir = os.path.dirname(os.path.abspath(self.cfg["data_dir"]))
         return os.path.join(mod_dir, "btd_match_%s.cfg" % server_id)
 
-    def write_match_cfg(self, server_id, settings):
+    def write_match_cfg(self, server_id, settings, extra_cfg=None):
         """Writes the match settings as a config; returns the name to exec, or None."""
         path = self.match_cfg_path(server_id)
         try:
             with open(path, "w", newline="\n") as f:
                 f.write("// written by btd_supervisor.py for %s, deleted when the server stops\n" % server_id)
                 for dvar, value in settings:
+                    f.write('set %s "%s"\n' % (dvar, value))
+                for dvar, value in extra_cfg or []:
                     f.write('set %s "%s"\n' % (dvar, value))
         except OSError as e:
             self.log.warning("could not write %s: %s", path, e)
@@ -471,7 +501,15 @@ class Supervisor:
 
         server_id = "g%d" % port
         game_map, settings = self.match_settings(request)
-        cmd = self.build_command(port, server_id, game_map, settings)
+        extra = self.identity_cfg(game_map)
+        password = ""
+        if self.cfg["lock_game_servers"]:
+            password = new_password()
+            extra.append(("g_password", password))
+        cmd = self.build_command(port, server_id, game_map, settings, extra)
+        if password and not self.write_secret(server_id, password):
+            remove_file(self.match_cfg_path(server_id))
+            return False
 
         # A status file left by an earlier crash must not look like a fresh heartbeat.
         remove_file(self.status_path(server_id))
@@ -484,6 +522,8 @@ class Supervisor:
                                  stderr=subprocess.DEVNULL)
         except OSError as e:
             self.log.error("could not start %s: %s", server_id, e)
+            remove_file(self.secret_path(server_id))
+            remove_file(self.match_cfg_path(server_id))
             return False
 
         server = GameServer(server_id, port, request_name, process)
@@ -508,6 +548,25 @@ class Supervisor:
         server.last_busy = self.clock()
         self.servers[server_id] = server
         return server
+
+    def map_title(self, game_map):
+        """Readable map name: an installed map's own name, else the stock title, else the map name."""
+        info = self.maps.installed.get(game_map) if self.maps else None
+        return (info or {}).get("name") or btd_mapview.STOCK_TITLES.get(game_map) or game_map
+
+    def identity_cfg(self, game_map):
+        """Server name for the browser, as config lines for the match config."""
+        prefix = clean_cfg_text(self.cfg["hostname_prefix"] + "x")[:-1]
+        return [("sv_hostname", prefix + clean_cfg_text(self.map_title(game_map))),
+                ("btd_host_prefix", prefix)]
+
+    def write_secret(self, server_id, password):
+        try:
+            write_kv(self.secret_path(server_id), {"password": password})
+        except OSError as e:
+            self.log.error("could not write the password file of %s: %s", server_id, e)
+            return False
+        return True
 
     def test_load_map(self, map_name):
         """Starts a throw-away game server with a newly installed map and waits for its first
@@ -551,6 +610,7 @@ class Supervisor:
                 server.process.kill()
         remove_file(self.status_path(server.server_id))
         remove_file(self.match_cfg_path(server.server_id))
+        remove_file(self.secret_path(server.server_id))
         if server.request and os.path.exists(self.request_path(server.request)):
             assign = read_kv(self.assign_path(server.request))
             if assign and assign.get("server_id") == server.server_id:

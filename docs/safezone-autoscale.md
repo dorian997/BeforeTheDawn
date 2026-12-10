@@ -71,7 +71,8 @@ Pretpostavke (nisam mogao isprobati na CoD4X serveru): `connect <ip:port>` kroz 
 | `reserve` | `4` | `btd_zone_reserve` auto zone, vidi gore |
 | `return_pct` | `100` | koliki dio igrača iz mečeva se računa da će se vratiti |
 | `boot_timeout`, `alive_age`, `retry_delay` | `120`, `20`, `60` | zona bez zone datoteke nakon 120 s se gasi; zona čija datoteka je starija od 20 s se ne računa; neuspjeli port se 60 s ne ponavlja |
-| `map`, `cfg`, `name_prefix` | `mp_sbase`, `server_lobby.cfg`, `BTD Safe Zone ` | karta i config auto zone; ime je prefiks + port |
+| `map`, `cfg`, `name_prefix` | `mp_sbase`, `server_lobby.cfg`, `Lobby #` | karta i config auto zone; kratko ime (`btd_zone_name`) je `name_prefix` + broj zone |
+| `hostname_prefix` | `Before The Dawn ReVamped - Lobby #` | `sv_hostname` auto zone: prefiks + broj zone (port - `port_first` + 1) |
 | `server_args` | kao `start_lobby.sh` | naredba zone (`{port}`, `{maxclients}`, `{map}`, `{cfg}`, `{home}`, `{zone_cfg}`) |
 | `write_interval` | `3` | koliko često se piše `return.txt` |
 

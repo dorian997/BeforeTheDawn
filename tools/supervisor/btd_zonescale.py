@@ -98,7 +98,10 @@ ZONE_DEFAULTS = {
     # Map and config of an auto zone. cfg is exec'd by the zone; name_prefix + port is its name.
     "map": "mp_sbase",
     "cfg": "server_lobby.cfg",
-    "name_prefix": "BTD Safe Zone ",
+    # name_prefix + number is the short zone name in the lobby lists (btd_zone_name); hostname_prefix + number
+    # is the name in the server browser (sv_hostname). The number is the port's place in port_first..port_last.
+    "name_prefix": "Lobby #",
+    "hostname_prefix": "Before The Dawn ReVamped - Lobby #",
     # Command line. {port}, {zone_id}, {map}, {cfg}, {maxclients}, {home} and {zone_cfg} are filled in.
     "server_args": [
         "+set", "dedicated", "2",
@@ -408,6 +411,9 @@ class ZoneScaler:
                          home=home, zone_cfg=zone_cfg) for a in c["server_args"]]
         return [self.sup.server_exe()] + args
 
+    def zone_number(self, port):
+        return port - self.cfg["port_first"] + 1
+
     def write_zone_cfg(self, port):
         """Settings that must win over server_lobby.cfg: it is exec'd right after it."""
         path = self.zone_cfg_path(port)
@@ -416,8 +422,8 @@ class ZoneScaler:
                 f.write("// written by btd_supervisor.py for the auto started safe zone %s, deleted when it stops\n"
                         % zone_id(port))
                 f.write('set sv_maxclients "%d"\n' % self.cfg["slots"])
-                f.write('set sv_hostname "%s%d"\n' % (self.cfg["name_prefix"], port))
-                f.write('set btd_zone_name "%s%d"\n' % (self.cfg["name_prefix"], port))
+                f.write('set sv_hostname "%s%d"\n' % (self.cfg["hostname_prefix"], self.zone_number(port)))
+                f.write('set btd_zone_name "%s%d"\n' % (self.cfg["name_prefix"], self.zone_number(port)))
                 f.write('set btd_zone_auto "1"\n')
                 f.write('set btd_zone_reserve "%d"\n' % self.cfg["reserve"])
                 f.write('set btd_lobby_address "%s:%d"\n' % (self.sup.cfg["public_ip"], port))

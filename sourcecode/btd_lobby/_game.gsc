@@ -39,10 +39,61 @@ main()
 
 	btd_lobby\_loadtest::init();
 
+	set_server_name();
 	thread heartbeat();
 	thread challenge_waves();
 	thread onPlayerConnect();
 	thread onGameEnded();
+}
+
+// Browser name "<btd_host_prefix><map name>". The supervisor sets btd_host_prefix (and the first
+// sv_hostname); this runs on every map load, so the name follows the map. Empty prefix = untouched.
+set_server_name()
+{
+	prefix = getdvar("btd_host_prefix");
+	if(prefix == "")
+		return;
+	setDvar("sv_hostname", prefix + map_title(getdvar("mapname")));
+}
+
+// Readable map name: GameBanana maps from btd_data/maps/installed.txt, then the stock titles.
+map_title(map)
+{
+	data = read_kv_file(level.btd_data_dir + "/maps/installed.txt");
+	if(isDefined(data))
+	{
+		count = to_int(data["count"]);
+		for(i = 0; i < count; i++)
+		{
+			if(isDefined(data["map" + i]) && data["map" + i] == map && isDefined(data["name" + i]) && data["name" + i] != "")
+				return data["name" + i];
+		}
+	}
+	titles = [];
+	titles["mp_convoy"] = "Ambush";
+	titles["mp_backlot"] = "Backlot";
+	titles["mp_bloc"] = "Bloc";
+	titles["mp_bog"] = "Bog";
+	titles["mp_broadcast"] = "Broadcast";
+	titles["mp_carentan"] = "Chinatown";
+	titles["mp_countdown"] = "Countdown";
+	titles["mp_crash"] = "Crash";
+	titles["mp_creek"] = "Creek";
+	titles["mp_crossfire"] = "Crossfire";
+	titles["mp_citystreets"] = "District";
+	titles["mp_farm"] = "Downpour";
+	titles["mp_killhouse"] = "Killhouse";
+	titles["mp_overgrown"] = "Overgrown";
+	titles["mp_pipeline"] = "Pipeline";
+	titles["mp_shipment"] = "Shipment";
+	titles["mp_showdown"] = "Showdown";
+	titles["mp_strike"] = "Strike";
+	titles["mp_vacant"] = "Vacant";
+	titles["mp_cargoship"] = "Wet Work";
+	titles["mp_crash_snow"] = "Winter Crash";
+	if(isDefined(titles[map]))
+		return titles[map];
+	return map;
 }
 
 // Every player who is alive when a wave is defeated survived it (challenges: "Survive N waves").

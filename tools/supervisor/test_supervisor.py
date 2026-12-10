@@ -146,3 +146,22 @@ dcmd = dm.build_command(28961, "g28961", "mp_crash", [("btd_zombiewaves", 20)])
 di = dcmd.index("+devmap"); assert dcmd[di-2:di] == ["+exec", "btd_match_g28961.cfg"], dcmd
 assert dcmd[di+1] == "mp_crash" and "+map" not in dcmd, dcmd
 print("devmap OK")
+
+# ---- game server name and lock password
+t=[2000.0]; procs.clear()
+d3=tempfile.mkdtemp()
+sup=S.Supervisor({"data_dir":d3,"public_ip":"1.2.3.4","max_servers":3,"maps":{"enabled":False},"resources":{"enabled":False}}, popen=popen, clock=clock)
+S.write_kv(os.path.join(d3,"requests","lobbyP.txt"),{"active":"1","map":"mp_crash"})
+sup.tick(); sid=[s for s in sup.servers][0]
+mtext=open(sup.match_cfg_path(sid)).read(); print(mtext)
+assert 'set sv_hostname "Before The Dawn ReVamped - Game Match - Crash"' in mtext
+assert 'set btd_host_prefix "Before The Dawn ReVamped - Game Match - "' in mtext
+sec=S.read_kv(sup.secret_path(sid)); pw=sec["password"]
+assert len(pw)==12 and pw.isalnum() and ('set g_password "%s"' % pw) in mtext
+assert pw not in " ".join(procs[-1].cmd)      # never on the command line (ps)
+assert not any(pw in str(v) for v in S.read_kv(os.path.join(d3,"assign","lobbyP.txt")).values())
+sup.stop_server(sup.servers[sid],"test"); assert not os.path.exists(sup.secret_path(sid))
+sup.cfg["lock_game_servers"]=False; S.write_kv(os.path.join(d3,"requests","lobbyQ.txt"),{"active":"1","map":"mp_crash"})
+t[0]+=100; sup.tick(); sid2=[s for s in sup.servers][0]
+assert "g_password" not in open(sup.match_cfg_path(sid2)).read() and not os.path.exists(sup.secret_path(sid2))
+print("name + password OK")
