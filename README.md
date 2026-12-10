@@ -28,7 +28,7 @@ with persistent progression, ten classes, giant bosses, random events from the s
 
 ![Call of Duty 4](https://img.shields.io/badge/Call%20of%20Duty%204-Mod-8b0000?style=for-the-badge)
 ![Server](https://img.shields.io/badge/CoD4X-Dedicated%20server-222?style=for-the-badge)
-![Co-op](https://img.shields.io/badge/Co--op-up%20to%2024%20players-2e7d32?style=for-the-badge)
+![Co-op](https://img.shields.io/badge/Co--op-up%20to%2064%20players-2e7d32?style=for-the-badge)
 ![Zombies](https://img.shields.io/badge/Zombies-up%20to%20250%20alive-b71c1c?style=for-the-badge)
 ![Join the server](https://img.shields.io/badge/Server-193.7.203.237%3A28960-1565c0?style=for-the-badge)
 [![Discord](https://img.shields.io/badge/Discord-Join%20us-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/zwhrZz2wU)
@@ -105,7 +105,7 @@ map installed on the safe zone servers (see [Hosting](#️-hosting-and-tooling))
                                           Fight ──► Wave bonus paid ──► Back to the safe zone
 ```
 
-- The **lobby leader** picks match settings while the group fills up (up to 24 players by default).
+- The **lobby leader** picks match settings while the group fills up (up to 64 players; the default lobby size is 24, set with `btd_lobby_max_slots`).
 - **Start match** locks the settings; the supervisor starts a game server with them and sends every member there together with a ticket.
 - **Running matches** can be joined mid-game; you play from the next wave.
 - Several safe zone **channels** share their lobbies, so friends on different channels can still queue together.
