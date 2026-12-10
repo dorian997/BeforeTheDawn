@@ -61,6 +61,15 @@ h = snap["host"]; print("host", h["cpu"], h["mem_used"], h["mem_total"], h["net_
 assert h["mem_total"] and h["cpu"] is not None and len(snap["history"]) >= 2
 page = urllib.request.urlopen(urllib.request.Request(base + "/", headers=req.headers)).read().decode()
 assert "<title>BTD konzola</title>" in page
+# --- player history: always on, written by the first sample, served by /api/players
+ph = json.load(urllib.request.urlopen(urllib.request.Request(base + "/api/players", headers=req.headers)))
+assert len(ph["days"]) == 1 and ph["days"][0]["peak"] == 5, ph
+pd = json.load(urllib.request.urlopen(urllib.request.Request(base + "/api/players?day=" + ph["days"][0]["day"], headers=req.headers)))
+assert pd["series"] and {x["id"] for x in pd["servers"]} == {"g28961", "SZ"} and len(pd["hours"]) == 24, pd
+try:
+    urllib.request.urlopen(urllib.request.Request(base + "/api/players?day=../x", headers=req.headers)); assert False
+except urllib.error.HTTPError as e:
+    assert e.code == 400
 # --- maps tab: stock + installed maps matched against the GameBanana cache, previews served only as <digits>.jpg
 mp = json.load(urllib.request.urlopen(urllib.request.Request(base + "/api/maps", headers=req.headers)))
 assert any(m["map"] == "mp_crash" and m["kind"] == "stock" for m in mp["servers"]), mp["servers"][:3]
