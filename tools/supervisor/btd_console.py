@@ -900,9 +900,30 @@ class Console:
 
     # --------------------------------------------------------------- http
 
-    def check_auth(self, header):
+    COOKIE = "btd_console"
+    COOKIE_SECONDS = 12 * 3600
+
+    def console_cookie(self):
+        """Signed, expiring proof that the console password was given. The page's own calls then work even when
+        the browser forgets to resend the Basic credentials (it does, intermittently, on fetch calls)."""
+        exp = str(int(time.time()) + self.COOKIE_SECONDS)
+        sig = hmac.new(str(self.cfg.get("password") or "").encode(), b"btd-console-cookie " + exp.encode(), "sha256").hexdigest()
+        return exp + "." + sig
+
+    def cookie_ok(self, value):
+        password = self.cfg.get("password") or ""
+        exp, _, sig = (value or "").partition(".")
+        if not password or not exp.isdigit() or int(exp) < time.time():
+            return False
+        good = hmac.new(password.encode(), b"btd-console-cookie " + exp.encode(), "sha256").hexdigest()
+        return hmac.compare_digest(sig.encode(), good.encode())
+
+    def check_auth(self, header, cookie=""):
+        """True when no password is set, or Basic credentials or a valid console cookie are given."""
         password = self.cfg.get("password") or ""
         if not password:
+            return True
+        if cookie and self.cookie_ok(cookie):
             return True
         if not header or not header.startswith("Basic "):
             return False
@@ -956,12 +977,31 @@ class Console:
                 self.end_headers()
                 self.wfile.write(body)
 
-            def token(self):
+            def cookie(self, name):
                 for part in (self.headers.get("Cookie") or "").split(";"):
                     k, _, v = part.strip().partition("=")
-                    if k == "btd_session":
+                    if k == name:
                         return v
                 return ""
+
+            def token(self):
+                return self.cookie("btd_session")
+
+            def authed(self):
+                """Checks the console password. A login by Basic header also hands out the console cookie."""
+                self.give_cookie = False
+                cookie = self.cookie(console.COOKIE)
+                if not console.check_auth(self.headers.get("Authorization"), cookie):
+                    return False
+                if (self.headers.get("Authorization") or "").startswith("Basic ") and (console.cfg.get("password") or ""):
+                    self.give_cookie = not console.cookie_ok(cookie)
+                return True
+
+            def end_headers(self):
+                if getattr(self, "give_cookie", False):
+                    self.send_header("Set-Cookie", "%s=%s; Path=/; HttpOnly; SameSite=Strict; Max-Age=%d" % (
+                        console.COOKIE, console.console_cookie(), console.COOKIE_SECONDS))
+                super().end_headers()
 
             def reply_json(self, code, obj, cookie=None):
                 body = json.dumps(obj).encode("utf-8")
@@ -977,7 +1017,7 @@ class Console:
                 self.wfile.write(body)
 
             def do_GET(self):
-                if not console.check_auth(self.headers.get("Authorization")):
+                if not self.authed():
                     return self.unauthorized()
                 path, _, query = self.path.partition("?")
                 if path == "/":
@@ -1101,7 +1141,7 @@ class Console:
                     admin.close_stream()
 
             def do_POST(self):
-                if not console.check_auth(self.headers.get("Authorization")):
+                if not self.authed():
                     return self.unauthorized()
                 path = self.path.split("?", 1)[0]
                 if not path.startswith("/api/admin/") or console.admin is None:
