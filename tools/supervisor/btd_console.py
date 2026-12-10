@@ -855,6 +855,7 @@ class Console:
                 point["m:" + label] = proc_info["rss"] / 1048576.0     # MB
         snap["perf"] = self.perfmon.summary()
         snap["spawn_paused"] = dict(self.sup.spawn_paused)
+        snap["version"] = self.sup.updater.version()
         snap["admin"] = {"enabled": self.admin is not None, "reason": "" if self.admin is not None else self.admin_off}
         if self.admin is not None:
             self.admin.on_snapshot(snap)
@@ -1295,6 +1296,10 @@ b.critical{color:var(--critical)} b.warning{color:var(--warning)}
   <section class="card"><h2>Stvaranje novih servera <span class="now" id="spawn-state"></span></h2>
     <div class="players">Pauza ne gasi postojeće servere: samo sprječava supervisor da pokrene nove game servere (lobiji čekaju) odnosno nove safe zone (autoscale). Stanje se pamti nakon restarta supervisora.</div>
     <div class="row" id="spawn-ctl" style="margin-top:8px"><span class="need-admin">Za upravljanje se prijavi kao admin (kartica Admin).</span></div></section>
+  <section class="card"><h2>Verzija i ažuriranje <span class="now" id="upd-state"></span></h2>
+    <div class="players">Serveri se ažuriraju iz izgrađenog releasea na GitHubu (mod.ff, iwd, zadnji commit). Instalacija čeka da nijedan meč ne traje, pa se safe zone restartaju.</div>
+    <div id="upd-info" style="margin-top:6px"></div>
+    <div class="row" id="upd-ctl" style="margin-top:8px"><span class="need-admin">Za upravljanje se prijavi kao admin (kartica Admin).</span></div></section>
   <section class="card"><h2>Safe zone (lobby serveri)</h2><div id="zones"></div></section>
   <section class="card"><h2>Game serveri</h2><div id="games"></div></section>
   <section class="card"><h2>Lobiji (čekaju server ili početak meča)</h2><div id="lobbies"></div></section>
@@ -1761,6 +1766,26 @@ function spawnCtl(st){
     btn((sp[k]?"Nastavi: ":"Pauziraj: ")+n,{action:sp[k]?"spawn_resume":"spawn_pause",kind:k},sp[k]?"":"danger")).join("") +
     btn(sp.game&&sp.zone?"Nastavi sve":"Pauziraj sve",{action:sp.game&&sp.zone?"spawn_resume":"spawn_pause",kind:"all"},"");
 }
+// ---- version and updates
+function updRender(st){
+  const u=st.update; if(!u) return;
+  const inst=u.installed, av=u.available;
+  const upToDate = !av || (inst && inst.commit===av.commit && av.tag===inst.tag);
+  $("upd-state").innerHTML = '<span class="status '+(u.last_error?"critical":(u.pending?"warning":"good"))+'">'+
+    (!u.enabled?"isključeno":(u.pending?"čeka: "+esc(u.pending.waiting_for||"mir"):(u.working?esc(u.working):(upToDate?"najnovije":"dostupno ažuriranje"))))+'</span>';
+  const line=(k,v)=>'<div><span class="muted">'+k+':</span> '+v+'</div>';
+  $("upd-info").innerHTML =
+    line("Instalirano", inst?esc(inst.tag)+" · "+esc((inst.commit||"").slice(0,7))+' <span class="muted">('+esc(inst.applied||"")+')</span>':esc(u.version)) +
+    (av?line("Zadnji build", esc(av.tag)+" · "+esc(av.commit.slice(0,7))+' <span class="muted">(izgrađen '+esc(av.built||"?")+', '+Math.round((av.size||0)/1048576)+' MB)</span>'):"") +
+    line("Zadnja provjera", esc(u.last_check||"nikad")+" · repo "+esc(u.repo)) +
+    (u.last_error?'<div class="status critical">'+esc(u.last_error)+'</div>':"") +
+    (u.failed&&u.failed.length?line("Neuspjeli buildovi", esc(u.failed.join(", "))):"");
+  if(st.role!=="admin") return;
+  $("upd-ctl").innerHTML = btn("Provjeri sada",{action:"update_check"}) +
+    btn(upToDate?"Primijeni (nema novog)":"Instaliraj kad nema meča",{action:"update_apply"},upToDate?"":"danger") +
+    btn("Automatski: "+(u.auto?"UKLJUČENO (isključi)":"isključeno (uključi)"),{action:u.auto?"update_auto_off":"update_auto_on"}) +
+    (u.enabled?"":' <span class="muted">updates.enabled je false u supervisor.json</span>');
+}
 // ---- live log (server-sent events)
 const lg = {es:null, src:"", lines:[], paused:false, pending:0};
 const LG_MAX = 5000;
@@ -1829,7 +1854,7 @@ function ctlRender(st){
     ' '+btn("Pokreni novu zonu",{action:"zone_start"}) + st.auto_zones.map(z=>btn("Ugasi "+esc(z),{action:"zone_stop",server:z},"danger")).join("");
 }
 function admRender(st){
-  me = st; ctlRender(st); pfCtl();
+  me = st; ctlRender(st); pfCtl(); updRender(st);
   $("adm-login").style.display = "none"; $("adm-panel").style.display = "";
   admOnly(true);
   spawnCtl(st);

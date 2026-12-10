@@ -1,0 +1,26 @@
+#!/bin/bash
+# Root helper of the automatic updates (installed to /usr/local/sbin by install.sh, started by
+# btd-restart.service when btd-restart.path sees the request file).
+#
+# The updater runs as the game user inside the supervisor's NoNewPrivileges sandbox, where sudo does not
+# work. It writes a request file (one line per unit: "restart btd-lobby@1", "restart btd-supervisor") into
+# its own btd_data folder; this script runs ONLY those two kinds of restart and nothing else, whatever
+# the file contains. The request file is removed when the restarts are done, which is the updater's
+# signal to go on.
+set -u
+REQ="${1:?request file}"
+[ -f "$REQ" ] && [ ! -L "$REQ" ] || exit 0
+mapfile -t LINES < <(head -c 4096 "$REQ")
+sup=0
+for l in "${LINES[@]}"; do
+	case "$l" in
+		"restart btd-lobby@"[0-9] | "restart btd-lobby@"[0-9][0-9])
+			/usr/bin/systemctl restart "${l#restart }.service" || echo "btd-restart-helper: restart of ${l#restart } failed" >&2 ;;
+		"restart btd-supervisor") sup=1 ;;
+		*) echo "btd-restart-helper: ignored a line of the request" >&2 ;;
+	esac
+done
+rm -f -- "$REQ"
+# the supervisor stops the process that asked, so it is restarted last and without waiting
+[ "$sup" = 1 ] && /usr/bin/systemctl --no-block restart btd-supervisor.service
+exit 0

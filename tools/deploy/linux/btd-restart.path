@@ -1,0 +1,11 @@
+# Root helper trigger for automatic updates: starts btd-restart.service when the updater asks for a
+# restart of the safe zones or the supervisor. Installed by install.sh (paths are filled in there).
+[Unit]
+Description=Before The Dawn: restart requests of the automatic updater
+
+[Path]
+PathExists=/home/cod4/server/mods/btd/btd_data/update/restart.request
+Unit=btd-restart.service
+
+[Install]
+WantedBy=multi-user.target

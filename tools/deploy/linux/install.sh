@@ -10,6 +10,8 @@
 #   4. writes /etc/btd/supervisor.json sized for this machine's CPU count + random secrets
 #   5. installs systemd units (safe zone btd-lobby@1, btd-supervisor incl. web console)
 #   6. nginx map downloads on port 80, and ufw rules (never locks out SSH)
+#   Also: the automatic updates (docs/auto-update.md): "updates" in supervisor.json (switched on) and the
+#   small root helper btd-restart.path that lets the updater restart the safe zones.
 #
 # What it can NOT do for you (you supply these, the script only checks and tells you):
 #   - the original CoD4 files: main/*.iwd and zone/ (copy from your Windows install)
@@ -207,6 +209,7 @@ else:
     # 1-2 cores: pinning only gets in the way
     c["cpu_affinity"] = {"mode": "off"}
     c["max_servers"] = max(1, n)
+c["updates"] = {**c.get("updates", {}), "enabled": True, "auto": True}
 con = c["console"]
 con["perfmon"]["enabled"] = True
 con["admin"]["rcon_password"] = e["RCON_PASSWORD"]
@@ -220,6 +223,17 @@ PY
 	NEW_CONSOLE=1
 else
 	echo "$ETC/supervisor.json exists, keeping it"
+	# an older config has no automatic updates yet: add the section (nothing else is touched)
+	if ! python3 -I -c 'import json,sys; sys.exit(0 if "updates" in json.load(open(sys.argv[1])) else 1)' "$ETC/supervisor.json"; then
+		python3 -I - "$ETC/supervisor.json" <<'PY'
+import json, sys
+p = sys.argv[1]
+c = json.load(open(p))
+c["updates"] = {"enabled": True, "auto": True}
+json.dump(c, open(p, "w"), indent=2)
+PY
+		echo "added \"updates\": {\"enabled\": true} to $ETC/supervisor.json (automatic updates, see docs/auto-update.md)"
+	fi
 	CONSOLE_PASSWORD="(unchanged, see $ETC/supervisor.json)"
 	NEW_CONSOLE=0
 fi
@@ -237,7 +251,15 @@ if [ "$NPROC" -ge 3 ]; then
 else
 	rm -f /etc/systemd/system/btd-lobby@.service.d/cpu.conf
 fi
+# root helper for the updater: restarts only btd-lobby@N and btd-supervisor, on request (a file in btd_data)
+install -o root -g root -m 755 "$DEPLOY/btd-restart-helper" /usr/local/sbin/btd-restart-helper
+as_btd mkdir -p "$MOD_DIR/btd_data/update"
+render "$DEPLOY/btd-restart.path" /etc/systemd/system/btd-restart.path
+render "$DEPLOY/btd-restart.service" /etc/systemd/system/btd-restart.service
+render "$DEPLOY/btd-update.service" /etc/systemd/system/btd-update.service
+install -m 644 "$DEPLOY/btd-update.timer" /etc/systemd/system/btd-update.timer
 systemctl daemon-reload
+systemctl enable --now btd-restart.path >/dev/null 2>&1 || warn "could not enable btd-restart.path: automatic updates cannot restart the safe zones"
 
 READY=1
 [ -x "$SERVER_DIR/$COD4X_EXE" ] || READY=0

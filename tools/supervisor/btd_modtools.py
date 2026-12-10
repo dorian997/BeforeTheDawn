@@ -667,7 +667,8 @@ class AdminService:
         need = {"kick": 1, "ban": 1, "say": 1, "tell": 1, "unban": 2, "restart_match": 2, "stop_server": 2,
                 "spawn_pause": 2, "spawn_resume": 2, "set_cvar": 2, "spawn_boss": 2, "rcon": 2,
                 "zone_start": 2, "zone_stop": 2, "ac_clear": 1, "chat_unmute": 1,
-                "perfmon_on": 2, "perfmon_off": 2}
+                "perfmon_on": 2, "perfmon_off": 2,
+                "update_check": 2, "update_apply": 2, "update_auto_on": 2, "update_auto_off": 2}
         if action not in need:
             raise AdminError("nepoznata radnja")
         if role < need[action]:
@@ -705,6 +706,12 @@ class AdminService:
             on = action == "perfmon_on"
             self.console.perfmon.set_enabled(on, user)
             return "praćenje performansi %s" % ("uključeno" if on else "isključeno")
+        if action.startswith("update_"):
+            import btd_updater
+            try:
+                return "ažuriranje: " + self.console.sup.updater.console_action(action)
+            except btd_updater.UpdateError as e:
+                raise AdminError(str(e), 502)
         if action in ("spawn_pause", "spawn_resume"):
             kind = str(req.get("kind", "all"))
             kinds = ("game", "zone") if kind == "all" else (kind,)
@@ -838,6 +845,7 @@ class AdminService:
                 "log_files": self.log_sources(), "spawn_paused": dict(self.console.sup.spawn_paused),
                 "allowed_settings": self.console.sup.cfg["allowed_settings"], "rcon_allowed": self.cfg["rcon_allowed"],
                 "auto_zones": sorted(self.console.sup.zonescale.zones) if self.console.sup.zonescale.enabled else None,
+                "update": self.console.sup.updater.status(),
                 "discord": self.discord.enabled, "mod_max_ban_minutes": int(self.cfg["mod_max_ban_minutes"])}
 
     def read_log(self, name, lines=200):
