@@ -73,5 +73,9 @@ Parametri pretvorbe (os cijevi, duljina u inčima, rukohvat h v, cijev h v), da 
 | `wrenchpistol` | Engineer | `-x 11 0.36 -0.08 -0.495 0.154` |
 | `scrapcannon` | Engineer | `-x 36 0.24 -0.05 -0.495 0.039` |
 | `nailgunpro` | Engineer | `-x 24 0.18 0.00 -0.495 0.29` |
+| `syringerifle` | Medic | `+y 36 -0.25 -0.05 0.495 0.063` |
+| `silentvipersmg` | Assassin | `-x 26 0.21 0.00 -0.495 0.153` |
+| `shadowfangpistol` | Assassin | `-x 12 0.32 -0.08 -0.495 0.20` |
+| `mortarlauncher` | Demolisher | `-y 34 0.08 -0.12 -0.495 0.05` |
 
 Neki Meshy exporti nemaju normal map: tada skripta pravi ravnu (`_nml.tga`). Rukohvat i cijev su očitani sa slike bočne projekcije modela, bez rendera u igri, pa ih treba provjeriti u igri.
