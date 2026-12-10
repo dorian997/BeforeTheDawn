@@ -8,7 +8,7 @@ init()
 	level.fx_light = loadFx("other/spotlight_small");
 
 	game["menu_client"] = "client";
-	precacheMenu(game["menu_client"]);
+	if(!btd_lobby\_common::is_lobby()) precacheMenu(game["menu_client"]);
 	
 	createdvar("btd_client_third",1,0,1,"int");
 	createdvar("btd_client_lasers",2,0,2,"int");

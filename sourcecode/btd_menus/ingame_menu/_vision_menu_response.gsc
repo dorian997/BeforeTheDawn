@@ -6,7 +6,7 @@ init()
 	level thread checkPlayerConnect();
 
 	game["menu_visionsettings"] = "visionsettings";
-	precacheMenu(game["menu_visionsettings"]);
+	if(!btd_lobby\_common::is_lobby()) precacheMenu(game["menu_visionsettings"]);
 
 }
 
