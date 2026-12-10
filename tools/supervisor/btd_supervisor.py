@@ -75,14 +75,14 @@ import btd_zonescale
 DEFAULTS = {
     # Folder that holds requests/, assign/ and servers/. Must be the same folder the
     # servers use: <fs_homepath>/<fs_game>/<btd_data_dir>
-    "data_dir": "./mods/btd/btd_data",
+    "data_dir": "./mods/btd_revamped/btd_data",
     # Working directory and command used to start one CoD4X server.
     "server_dir": ".",
     # Relative to server_dir. Linux: cod4x18_dedrun (32-bit), Windows: cod4x18_dedrun.exe
     "server_exe": "cod4x18_dedrun.exe" if os.name == "nt" else "cod4x18_dedrun",
     # Extra arguments for every game server. {port}, {server_id}, {map} and {home} (server_dir as
     # an absolute path) are filled in. fs_basepath/fs_homepath are set so that every server and
-    # this supervisor use the same <home>/mods/btd/btd_data folder on Linux and Windows.
+    # this supervisor use the same <home>/mods/btd_revamped/btd_data folder on Linux and Windows.
     "server_args": [
         "+set", "dedicated", "2",
         # No Steam authorization: players with a non-Steam CoD4 are not kicked ("Steam authorization failed").
@@ -92,7 +92,7 @@ DEFAULTS = {
         "+set", "fs_homepath", "{home}",
         "+set", "sv_maxclients", "8",
         "+set", "net_port", "{port}",
-        "+set", "fs_game", "mods/btd",
+        "+set", "fs_game", "mods/btd_revamped",
         "+set", "btd_server_role", "game",
         "+set", "btd_server_id", "{server_id}",
         "+exec", "server.cfg",

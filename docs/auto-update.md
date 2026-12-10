@@ -14,7 +14,7 @@ Server (VPS) sam skida zadnji build moda i instalira ga kad nijedan meč ne traj
 
 ## Kako teče
 
-1. Na PC-u izgradiš mod kao i do sada (u `Mods\btd`, iz zadnjeg commita s mastera) i pokreneš `tools\deploy\windows\publish_build.ps1`. Skripta provjeri da je commit na GitHubu, izračuna sha256 datoteka, napravi `btd-build.json` (commit + hashevi) i objavi release `build-<datum>-<commit>`.
+1. Na PC-u izgradiš mod kao i do sada (u `Mods\btd_revamped`, iz zadnjeg commita s mastera) i pokreneš `tools\deploy\windows\publish_build.ps1`. Skripta provjeri da je commit na GitHubu, izračuna sha256 datoteka, napravi `btd-build.json` (commit + hashevi) i objavi release `build-<datum>-<commit>`.
 2. Na VPS-u updater (unutar supervisora) svakih 10 minuta pita GitHub za zadnji release.
 3. Skine datoteke u `btd_data/update/staging/` i provjeri veličinu i sha256.
 4. Čeka mir: ni jedan zahtjev za meč, nijedan game server u meču ili s igračima.
@@ -43,7 +43,7 @@ Kartica **Verzija i ažuriranje** (tab Serveri): instalirani i zadnji build, zad
 ## Naredbe
 
 ```sh
-python3 mods/btd/tools/supervisor/btd_updater.py --config /etc/btd/supervisor.json status   # JSON stanje
+python3 mods/btd_revamped/tools/supervisor/btd_updater.py --config /etc/btd/supervisor.json status   # JSON stanje
 python3 ... check                  # samo pogledaj ima li novog
 python3 ... apply [--force]        # instaliraj ako je mir (--force: odmah)
 python3 ... rollback               # vrati zadnji backup, taj build se ne instalira opet sam
@@ -62,7 +62,7 @@ Umjesto ugrađene petlje u supervisoru može se koristiti systemd timer: `update
 powershell -ExecutionPolicy Bypass -File F:\BeforeTheDawn-ReVamped\tools\deploy\windows\auto_publish.ps1 -Install -BuildCommand 'powershell -ExecutionPolicy Bypass -File F:\btd-build\build_mod.ps1'
 ```
 
-Registrira zadatak "BTD auto publish" (pokreće se pri prijavi, ponovno se diže ako stane). `-Uninstall` ga uklanja, log je u `%LOCALAPPDATA%\btd-publish\auto_publish.log`. `-BuildCommand` je tvoja skripta koja kopira izvore iz klona u `Mods\btd` i pokreće linker (`BTD_REPO_DIR`, `BTD_MOD_DIR`, `BTD_COMMIT` su joj dostupni); ona nije dio repozitorija jer točan postupak builda nije zapisan u njemu.
+Registrira zadatak "BTD auto publish" (pokreće se pri prijavi, ponovno se diže ako stane). `-Uninstall` ga uklanja, log je u `%LOCALAPPDATA%\btd-publish\auto_publish.log`. `-BuildCommand` je tvoja skripta koja kopira izvore iz klona u `Mods\btd_revamped` i pokreće linker (`BTD_REPO_DIR`, `BTD_MOD_DIR`, `BTD_COMMIT` su joj dostupni); ona nije dio repozitorija jer točan postupak builda nije zapisan u njemu.
 
 ## PC strana
 

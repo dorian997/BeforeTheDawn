@@ -1,6 +1,6 @@
 # Publishes the built mod files as a GitHub Release, so the Linux server can install them by itself
 # (tools/supervisor/btd_updater.py, docs/auto-update.md). Run it on the PC that has the CoD4 Mod Tools,
-# after mod.ff / common_mp.ff / the iwd files were built from the commit that is checked out in Mods\btd:
+# after mod.ff / common_mp.ff / the iwd files were built from the commit that is checked out in Mods\btd_revamped:
 #
 #   powershell -ExecutionPolicy Bypass -File publish_build.ps1
 #
@@ -16,7 +16,7 @@
 # call the linker). -WatchMinutes N keeps running: every N minutes it fetches origin, and when the branch
 # has new commits it pulls them (fast-forward only), runs -BuildCommand and publishes; the PC must be on.
 param(
-    [string]$ModDir = 'F:\Program Files (x86)\Activision\Call of Duty 4 - Modern Warfare\Mods\btd',
+    [string]$ModDir = 'F:\Program Files (x86)\Activision\Call of Duty 4 - Modern Warfare\Mods\btd_revamped',
     [string]$RepoDir = '',          # git clone of the repository, when it is not the same folder as ModDir
     [string]$Repo = 'dorian997/BeforeTheDawn-ReVamped',
     [string[]]$Files = @('mod.ff', 'common_mp.ff', 'z_btd.iwd', 'z_btd_models.iwd', 'zz_btd_thumbs.iwd'),

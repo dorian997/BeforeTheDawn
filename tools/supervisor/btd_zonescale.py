@@ -109,7 +109,7 @@ ZONE_DEFAULTS = {
         "+set", "fs_homepath", "{home}",
         "+set", "net_port", "{port}",
         "+set", "sv_maxclients", "{maxclients}",
-        "+set", "fs_game", "mods/btd",
+        "+set", "fs_game", "mods/btd_revamped",
         "+set", "btd_server_role", "lobby",
         "+exec", "{cfg}",
         "+exec", "{zone_cfg}",

@@ -19,7 +19,7 @@ exec ./cod4x18_dedrun \
 	+set fs_homepath "$HOME_DIR" \
 	+set net_port "$PORT" \
 	+set sv_maxclients "$MAXCLIENTS" \
-	+set fs_game mods/btd \
+	+set fs_game mods/btd_revamped \
 	+set btd_server_role lobby \
 	+exec "$CFG" \
 	+map "$MAP"

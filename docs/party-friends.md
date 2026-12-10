@@ -52,7 +52,7 @@ Prijateljstvo je dvostrano bez pisanja u tuđu datoteku: tko prihvati prvo sprem
 
 ## Što treba rebuildati / restartati
 
-1. **Rebuild moda** (`mod.csv` ima novi `btd_party.menu`, novi `_social.gsc`; promijenjeni `_common`, `_lobby`, `_game`, `_lobbies`, `_zones`, `btd_lobbies.menu`, `btd_ability.menu`): ponovno složi `mods/btd` i stavi na **sve** servere.
+1. **Rebuild moda** (`mod.csv` ima novi `btd_party.menu`, novi `_social.gsc`; promijenjeni `_common`, `_lobby`, `_game`, `_lobbies`, `_zones`, `btd_lobbies.menu`, `btd_ability.menu`): ponovno složi `mods/btd_revamped` i stavi na **sve** servere.
 2. Restart supervisora (novi `btd_social.py`, tvori `social/` mape), pa zona i game servera (game servere pokreće supervisor).
 3. Opcionalno `supervisor.json`: `"social": {...}` (primjer u `supervisor.example.json`), dvarovi u `btd_lobby.cfg`.
 4. Igrači koji već igraju dobiju tipku 0 tek kad se meni `btd_ability` opet otvori (novi spoj), ili ručno `/bind 0 "openscriptmenu btd_party key"`.

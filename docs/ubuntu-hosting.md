@@ -14,10 +14,10 @@ Vodič za pokretanje safe zone, supervisora (game serveri po potrebi) i preuzima
 | --- | --- |
 | originalne CoD4 datoteke: `main/*.iwd` i cijeli `zone/` | `~btd/server/main/` i `~btd/server/zone/` (scp/WinSCP s Windowsa) |
 | CoD4X Linux zip s https://cod4x.me | `COD4X_ZIP=/putanja/cod4x_server-linux.zip`, ili ručno binarnu datoteku u `~btd/server/` |
-| izgrađeni mod: `mod.ff` i mod `.iwd` datoteke | `~btd/server/mods/btd/` (build radiš na Windowsu, repozitorij ih ne sadrži) |
+| izgrađeni mod: `mod.ff` i mod `.iwd` datoteke | `~btd/server/mods/btd_revamped/` (build radiš na Windowsu, repozitorij ih ne sadrži) |
 | mapa safe zone `mp_sbase` (`.ff`, `.iwd`, `_load.ff`) | `~btd/server/usermaps/mp_sbase/` |
 
-Lozinke (rcon, konzola) skripta sama generira i ispiše jednom. Spremaju se samo u `mods/btd/server_local.cfg` (600) i `/etc/btd/supervisor.json` (640), nikad u git.
+Lozinke (rcon, konzola) skripta sama generira i ispiše jednom. Spremaju se samo u `mods/btd_revamped/server_local.cfg` (600) i `/etc/btd/supervisor.json` (640), nikad u git.
 
 ```sh
 # kao root (ili sudo), iz kloniranog repozitorija:
@@ -78,7 +78,7 @@ Datoteke igre kopiraj s Windowsa (npr. preko `scp` ili WinSCP-a) tako da izgleda
 ├── cod4x18_dedrun          CoD4X server (Linux)
 ├── main/                   iw_00.iwd ... iw_13.iwd, localized_*.iwd (+ datoteke iz CoD4X zipa)
 ├── zone/english/           sve iz zone/ instalacije igre
-├── mods/btd/               ovaj repozitorij: mod.csv, *.cfg, mod datoteke, tools/
+├── mods/btd_revamped/               ovaj repozitorij: mod.csv, *.cfg, mod datoteke, tools/
 │   └── btd_data/           nastaje sam: igrači, lobiji, statusi servera, mape
 ├── usermaps/               custom mape (mp_ime/mp_ime.ff, ...)
 └── start_lobby.sh
@@ -86,30 +86,30 @@ Datoteke igre kopiraj s Windowsa (npr. preko `scp` ili WinSCP-a) tako da izgleda
 
 ```sh
 cd ~/server
-git clone https://github.com/dorian997/BeforeTheDawn.git mods/btd
-cp mods/btd/tools/deploy/linux/start_lobby.sh .
-cp mods/btd/tools/deploy/linux/server_lobby.cfg mods/btd/
+git clone https://github.com/dorian997/BeforeTheDawn.git mods/btd_revamped
+cp mods/btd_revamped/tools/deploy/linux/start_lobby.sh .
+cp mods/btd_revamped/tools/deploy/linux/server_lobby.cfg mods/btd_revamped/
 mkdir -p usermaps
 ```
 
-**Velika i mala slova:** Linux ih razlikuje, a Windows ne. Na Windowsu je folder moda možda `Mods\btd`, ali ovdje mora biti točno `mods/btd`, jer serveri dobivaju `fs_game mods/btd`. Isto vrijedi za `main`, `zone` i `usermaps`, kao i za imena mapa (`mp_crash`, ne `MP_Crash`).
+**Velika i mala slova:** Linux ih razlikuje, a Windows ne. Na Windowsu je folder moda možda `Mods\btd_revamped`, ali ovdje mora biti točno `mods/btd_revamped`, jer serveri dobivaju `fs_game mods/btd_revamped`. Isto vrijedi za `main`, `zone` i `usermaps`, kao i za imena mapa (`mp_crash`, ne `MP_Crash`).
 
 ## 4. Postavke
 
-**Safe zona:** uredi `mods/btd/server_lobby.cfg` (ime servera, `rcon_password`, `btd_lobby_address` s javnom IP adresom). Ostale opcije su u `mods/btd/btd_lobby.cfg`, a `server.cfg` mora imati `exec btd_lobby.cfg`.
+**Safe zona:** uredi `mods/btd_revamped/server_lobby.cfg` (ime servera, `rcon_password`, `btd_lobby_address` s javnom IP adresom). Ostale opcije su u `mods/btd_revamped/btd_lobby.cfg`, a `server.cfg` mora imati `exec btd_lobby.cfg`.
 
 **Supervisor:**
 
 ```sh
 sudo mkdir -p /etc/btd
-sudo cp ~/server/mods/btd/tools/supervisor/supervisor.example.json /etc/btd/supervisor.json
-sudo cp ~/server/mods/btd/tools/deploy/linux/lobby-1.env /etc/btd/lobby-1.env
+sudo cp ~/server/mods/btd_revamped/tools/supervisor/supervisor.example.json /etc/btd/supervisor.json
+sudo cp ~/server/mods/btd_revamped/tools/deploy/linux/lobby-1.env /etc/btd/lobby-1.env
 sudo nano /etc/btd/supervisor.json
 ```
 
 U `supervisor.json` provjeri:
 - `server_dir`: `/home/cod4/server`
-- `data_dir`: `/home/cod4/server/mods/btd/btd_data`
+- `data_dir`: `/home/cod4/server/mods/btd_revamped/btd_data`
 - `server_exe`: `cod4x18_dedrun` (relativno na `server_dir`)
 - `public_ip`: javna IP adresa servera
 - `maps.usermaps_dir`: `/home/cod4/server/usermaps`
@@ -127,8 +127,8 @@ set sv_wwwBaseURL "http://<javna IP>/cod4"
 ## 5. Servisi (systemd)
 
 ```sh
-sudo cp ~/server/mods/btd/tools/deploy/linux/btd-lobby@.service /etc/systemd/system/
-sudo cp ~/server/mods/btd/tools/deploy/linux/btd-supervisor.service /etc/systemd/system/
+sudo cp ~/server/mods/btd_revamped/tools/deploy/linux/btd-lobby@.service /etc/systemd/system/
+sudo cp ~/server/mods/btd_revamped/tools/deploy/linux/btd-supervisor.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now btd-lobby@1 btd-supervisor
 ```
@@ -146,14 +146,14 @@ Game servere pali i gasi supervisor, pa oni nemaju vlastiti servis. Kad se super
 ## 6. Preuzimanje mapa za igrače (nginx)
 
 ```sh
-sudo cp ~/server/mods/btd/tools/deploy/linux/nginx-btd-maps.conf /etc/nginx/sites-available/btd-maps
+sudo cp ~/server/mods/btd_revamped/tools/deploy/linux/nginx-btd-maps.conf /etc/nginx/sites-available/btd-maps
 sudo ln -s /etc/nginx/sites-available/btd-maps /etc/nginx/sites-enabled/btd-maps
 sudo rm -f /etc/nginx/sites-enabled/default
 sudo chmod o+x /home/cod4 /home/cod4/server
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-nginx poslužuje samo `.ff` i `.iwd` datoteke iz `usermaps/` i `mods/btd/`, a sve ostalo vraća 404. Provjera: `curl -I http://<javna IP>/cod4/usermaps/mp_ime/mp_ime.ff` mora vratiti `200`. ⚠ nginx radi kao korisnik `www-data`, pa mu treba pravo čitanja tih foldera (zato `chmod o+x` gore, a datoteke moraju biti čitljive svima, što je zadano).
+nginx poslužuje samo `.ff` i `.iwd` datoteke iz `usermaps/` i `mods/btd_revamped/`, a sve ostalo vraća 404. Provjera: `curl -I http://<javna IP>/cod4/usermaps/mp_ime/mp_ime.ff` mora vratiti `200`. ⚠ nginx radi kao korisnik `www-data`, pa mu treba pravo čitanja tih foldera (zato `chmod o+x` gore, a datoteke moraju biti čitljive svima, što je zadano).
 
 ## 7. Vatrozid (UDP portovi)
 
@@ -174,7 +174,7 @@ Port 29050 (probno učitavanje mapa) **ne otvaraj**, jer je samo za lokalni test
 | --- | --- |
 | `start_lobby.bat` (`start "BTD Lobby" cod4x18_dedrun.exe ...`) | `start_lobby.sh` + servis `btd-lobby@1` |
 | `start_game1.bat` i stalno upaljen game server | nema: supervisor pali game servere po potrebi (`btd-supervisor`) |
-| `server_lobby.cfg` u `Mods\btd\` | `mods/btd/server_lobby.cfg` (iz `tools/deploy/linux/`) |
+| `server_lobby.cfg` u `Mods\btd_revamped\` | `mods/btd_revamped/server_lobby.cfg` (iz `tools/deploy/linux/`) |
 | `server_game1.cfg` (`btd_server_id`, `btd_lobby_address`) | supervisor sam postavlja `btd_server_role`, `btd_server_id`, port i postavke meča; `btd_lobby_address` ide u `server.cfg` |
 | `+set dedicated 1` (LAN) | `+set dedicated 2` (internet) |
 | prozor konzole | `journalctl -u ...` |

@@ -6,7 +6,7 @@
 # What it does (safe to run again; it never overwrites an existing config):
 #   1. installs packages (i386 libs, python3, nginx, clamav, p7zip, ufw)
 #   2. creates the game user (default "btd", only if it does not exist yet)
-#   3. builds ~/server (CoD4X binary, mods/btd checkout, main/, zone/, usermaps/)
+#   3. builds ~/server (CoD4X binary, mods/btd_revamped checkout, main/, zone/, usermaps/)
 #   4. writes /etc/btd/supervisor.json sized for this machine's CPU count + random secrets
 #   5. installs systemd units (safe zone btd-lobby@1, btd-supervisor incl. web console)
 #   6. nginx map downloads on port 80, and ufw rules (never locks out SSH)
@@ -16,7 +16,7 @@
 # What it can NOT do for you (you supply these, the script only checks and tells you):
 #   - the original CoD4 files: main/*.iwd and zone/ (copy from your Windows install)
 #   - the CoD4X Linux server zip (COD4X_ZIP=...), https://cod4x.me
-#   - the built mod: mods/btd/mod.ff (+ the *.iwd of the mod), see docs/ubuntu-hosting.md
+#   - the built mod: mods/btd_revamped/mod.ff (+ the *.iwd of the mod), see docs/ubuntu-hosting.md
 # Secrets (rcon, console password) are generated here and written only to files on this
 # machine (mode 600/640). Nothing secret is stored in the repository.
 #
@@ -39,7 +39,7 @@ set -euo pipefail
 BTD_USER="${BTD_USER:-btd}"
 BTD_HOME="${BTD_HOME:-/home/$BTD_USER}"
 SERVER_DIR="$BTD_HOME/server"
-MOD_DIR="$SERVER_DIR/mods/btd"
+MOD_DIR="$SERVER_DIR/mods/btd_revamped"
 REPO_URL="${REPO_URL:-https://github.com/dorian997/BeforeTheDawn-ReVamped.git}"
 REPO_BRANCH="${REPO_BRANCH:-}"
 COD4X_ZIP="${COD4X_ZIP:-}"
@@ -96,7 +96,7 @@ say "2/6 User $BTD_USER"
 if id "$BTD_USER" >/dev/null 2>&1; then
 	echo "user $BTD_USER already exists, keeping it"
 	BTD_HOME="$(getent passwd "$BTD_USER" | cut -d: -f6)"
-	SERVER_DIR="$BTD_HOME/server"; MOD_DIR="$SERVER_DIR/mods/btd"
+	SERVER_DIR="$BTD_HOME/server"; MOD_DIR="$SERVER_DIR/mods/btd_revamped"
 else
 	adduser --disabled-password --gecos "" --home "$BTD_HOME" "$BTD_USER"
 fi
@@ -106,7 +106,7 @@ say "3/6 Server folder $SERVER_DIR"
 as_btd mkdir -p "$SERVER_DIR/mods" "$SERVER_DIR/usermaps" "$SERVER_DIR/main" "$SERVER_DIR/zone"
 
 if [ -d "$MOD_DIR/.git" ]; then
-	echo "mods/btd already a git checkout, leaving it alone (update: sudo -u $BTD_USER git -C $MOD_DIR pull --ff-only)"
+	echo "mods/btd_revamped already a git checkout, leaving it alone (update: sudo -u $BTD_USER git -C $MOD_DIR pull --ff-only)"
 elif [ -e "$MOD_DIR" ]; then
 	warn "$MOD_DIR exists but is not a git checkout; not touching it"
 else
@@ -189,7 +189,7 @@ e = os.environ
 c = json.load(open(e["EXAMPLE"]))
 n = int(e["NPROC"])
 c["server_dir"] = e["SERVER_DIR"]
-c["data_dir"] = e["SERVER_DIR"] + "/mods/btd/btd_data"
+c["data_dir"] = e["SERVER_DIR"] + "/mods/btd_revamped/btd_data"
 c["server_exe"] = e["COD4X_EXE"]
 c["public_ip"] = e["PUBLIC_IP"]
 c["maps"]["usermaps_dir"] = e["SERVER_DIR"] + "/usermaps"
@@ -269,7 +269,7 @@ READY=1
 [ -x "$SERVER_DIR/$COD4X_EXE" ] || READY=0
 ls "$SERVER_DIR"/main/iw_*.iwd >/dev/null 2>&1 || { warn "main/iw_00.iwd ... missing in $SERVER_DIR/main (copy from your CoD4 install)"; READY=0; }
 [ -d "$SERVER_DIR/zone/english" ] || { warn "zone/english missing in $SERVER_DIR/zone (copy from your CoD4 install)"; READY=0; }
-[ -f "$MOD_DIR/mod.ff" ] || { warn "mods/btd/mod.ff missing: build it and copy mod.ff (+ mod .iwd files) to $MOD_DIR"; READY=0; }
+[ -f "$MOD_DIR/mod.ff" ] || { warn "mods/btd_revamped/mod.ff missing: build it and copy mod.ff (+ mod .iwd files) to $MOD_DIR"; READY=0; }
 [ -f "$SERVER_DIR/usermaps/mp_sbase/mp_sbase.ff" ] || warn "safe zone map usermaps/mp_sbase/ missing (mp_sbase.ff, mp_sbase.iwd, mp_sbase_load.ff); lobby will not start without it"
 
 if [ "$READY" = 1 ]; then

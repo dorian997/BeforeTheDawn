@@ -4,7 +4,7 @@
 Description=Before The Dawn: restart requests of the automatic updater
 
 [Path]
-PathExists=/home/cod4/server/mods/btd/btd_data/update/restart.request
+PathExists=/home/cod4/server/mods/btd_revamped/btd_data/update/restart.request
 Unit=btd-restart.service
 
 [Install]

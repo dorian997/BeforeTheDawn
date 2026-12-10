@@ -19,7 +19,7 @@ for bad in ({**good, "format": 2}, {**good, "commit": "xyz"}, {**good, "files": 
     except U.UpdateError: pass
 
 # --- a bare origin and the server's checkout of the mod
-origin, work, mod = [os.path.join(tmp, n) for n in ("origin.git", "work", "server/mods/btd")]
+origin, work, mod = [os.path.join(tmp, n) for n in ("origin.git", "work", "server/mods/btd_revamped")]
 sh("git", "init", "-q", "--bare", "-b", "master", origin)
 sh("git", "clone", "-q", origin, work)
 os.makedirs(os.path.join(work, "tools/supervisor"))

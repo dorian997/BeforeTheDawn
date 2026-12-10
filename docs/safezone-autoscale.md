@@ -76,7 +76,7 @@ Pretpostavke (nisam mogao isprobati na CoD4X serveru): `connect <ip:port>` kroz 
 | `server_args` | kao `start_lobby.sh` | naredba zone (`{port}`, `{maxclients}`, `{map}`, `{cfg}`, `{home}`, `{zone_cfg}`) |
 | `write_interval` | `3` | koliko često se piše `return.txt` |
 
-Auto zona izvršava `server_lobby.cfg`, pa `btd_zone_<port>.cfg` (supervisor ga piše u `mods/btd/` i briše pri gašenju). On postavlja `sv_maxclients`, `sv_hostname`, `btd_zone_name`, `btd_lobby_address` i `btd_zone_auto 1`. Zone dijele isti `server_lobby.cfg`, pa `rcon_password` i ostalo ostaje isto.
+Auto zona izvršava `server_lobby.cfg`, pa `btd_zone_<port>.cfg` (supervisor ga piše u `mods/btd_revamped/` i briše pri gašenju). On postavlja `sv_maxclients`, `sv_hostname`, `btd_zone_name`, `btd_lobby_address` i `btd_zone_auto 1`. Zone dijele isti `server_lobby.cfg`, pa `rcon_password` i ostalo ostaje isto.
 
 Stanje: `btd_data/zones/scale.txt` (živih zona, slobodno, vraća se, projicirano, razlog zašto ne pokreće) i log supervisora (`btd_zonescale`).
 
@@ -88,7 +88,7 @@ Isti kod i ista naredba: supervisor pokreće `cod4x18_dedrun(.exe)` iz `server_d
 
 ## Što treba restartati nakon ažuriranja
 
-1. `mods/btd` s novim GSC-om (`_common.gsc`, `_zones.gsc`) na **sve** servere: restart safe zone servera (`btd-lobby@N`) i game servera (njih pokreće supervisor, pa restart supervisora).
+1. `mods/btd_revamped` s novim GSC-om (`_common.gsc`, `_zones.gsc`) na **sve** servere: restart safe zone servera (`btd-lobby@N`) i game servera (njih pokreće supervisor, pa restart supervisora).
 2. `supervisor.json`: dodaj `"safezone": {"enabled": true, ...}` (primjer u `supervisor.example.json`), pa restart supervisora.
 3. Vatrozid: otvori UDP `28900:28960` i `28961:29010` (`sudo ufw allow 28900:28960/udp`, `sudo ufw allow 28961:29010/udp`).
 4. Ručne zone drži na 28950-28960, a ako već koristiš portove iz auto raspona, promijeni `port_first`/`port_last`.
