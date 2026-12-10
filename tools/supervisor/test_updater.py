@@ -160,6 +160,26 @@ try: up3.restart_units(["btd-lobby@1.service"]); raise SystemExit("no helper but
 except U.UpdateError as e: assert "helper" in str(e)
 os.remove(up3.request_path())
 
+# --- follow_master: docs/cfg/tools commits are taken without a build, sourcecode commits wait for one
+for n, text in (("README.md", "doc\n"), ("tools/supervisor/y.py", "print(3)\n")):
+    open(os.path.join(work, n), "w").write(text)
+sh("git", "add", ".", cwd=work); sh("git", "commit", "-qm", "three", cwd=work); sh("git", "push", "-q", "origin", "HEAD:master", cwd=work)
+c3 = sh("git", "rev-parse", "HEAD", cwd=work)
+os.makedirs(os.path.join(work, "sourcecode"), exist_ok=True); open(os.path.join(work, "sourcecode/a.gsc"), "w").write("x\n")
+sh("git", "add", ".", cwd=work); sh("git", "commit", "-qm", "four", cwd=work); sh("git", "push", "-q", "origin", "HEAD:master", cwd=work)
+fm = U.Updater({**cfg, "follow_master": True}, data, mod, run=run, opener=opener2, sleep=lambda s: None)
+head0 = sh("git", "rev-parse", "HEAD", cwd=mod)
+assert fm.follow_master() == "", "a commit range that includes sourcecode must wait for a build"
+assert sh("git", "rev-parse", "HEAD", cwd=mod) == head0
+sh("git", "reset", "-q", "--hard", "origin/master~1", cwd=work)     # pretend master only has the docs/tools commit
+sh("git", "push", "-q", "-f", "origin", "HEAD:master", cwd=work)
+calls.clear()
+r = fm.follow_master()
+assert r.startswith("followed") and "supervisor restarting" in r, r
+assert sh("git", "rev-parse", "HEAD", cwd=mod) == c3
+assert fm.follow_master() == ""
+assert U.Updater(cfg, data, mod, run=run).follow_master() == ""      # off by default
+
 # --- switch and disabled mode
 up.set_auto(False); assert not up.auto_enabled() and up.console_action("update_auto_on") and up.auto_enabled()
 off = U.Updater({"enabled": False}, data, mod, run=run, opener=opener2)
