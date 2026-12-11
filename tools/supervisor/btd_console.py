@@ -1836,17 +1836,25 @@ function spawnCtl(st){
 function updRender(st){
   const u=st.update; if(!u) return;
   const inst=u.installed, av=u.available;
-  const upToDate = !av || (inst && inst.commit===av.commit && av.tag===inst.tag);
+  const utd=u.up_to_date;   // true | false | null (nepoznato)
+  const cls = u.last_error&&utd===null ? "critical" : (utd===true?"good":(utd===false?"warning":"warning"));
+  const verdict = utd===true ? "✔ NAJNOVIJA VERZIJA" : (utd===false ? "⚠ DOSTUPNO AŽURIRANJE" : "? VERZIJA NEPOZNATA");
   $("upd-state").innerHTML = '<span class="status '+(u.last_error?"critical":(u.pending?"warning":"good"))+'">'+
-    (!u.enabled?"isključeno":(u.pending?"čeka: "+esc(u.pending.waiting_for||"mir"):(u.working?esc(u.working):(upToDate?"najnovije":"dostupno ažuriranje"))))+'</span>';
+    (!u.enabled?"isključeno":(u.pending?"čeka: "+esc(u.pending.waiting_for||"mir"):(u.working?esc(u.working):(utd===true?"najnovije":"dostupno ažuriranje"))))+'</span>';
   const line=(k,v)=>'<div><span class="muted">'+k+':</span> '+v+'</div>';
+  const ver=x=>esc(x.tag||"?")+" · "+esc((x.commit||"").slice(0,7));
   $("upd-info").innerHTML =
-    line("Instalirano", inst?esc(inst.tag)+" · "+esc((inst.commit||"").slice(0,7))+' <span class="muted">('+esc(inst.applied||"")+')</span>':esc(u.version)) +
-    (av?line("Zadnji build", esc(av.tag)+" · "+esc(av.commit.slice(0,7))+' <span class="muted">(izgrađen '+esc(av.built||"?")+', '+Math.round((av.size||0)/1048576)+' MB)</span>'):"") +
+    '<div class="status '+cls+'" style="font-size:1.1em;margin-bottom:6px">'+verdict+
+      (utd===false&&av?' <span class="muted">(instalirano '+(inst?ver(inst):"?")+' → dostupno '+ver(av)+')</span>':"")+'</div>' +
+    line("Instalirana verzija", inst?ver(inst):esc(u.version)) +
+    line("Zadnji build (izgrađen)", inst&&inst.built?esc(inst.built):'<span class="muted">nepoznato</span>') +
+    line("Zadnja primjena na serveru", inst&&inst.applied?esc(inst.applied):'<span class="muted">nikad (preko updatera)</span>') +
+    (av?line("Najnovija dostupna", ver(av)+' <span class="muted">(izgrađena '+esc(av.built||"?")+', objavljena '+esc(av.published||"?")+', '+Math.round((av.size||0)/1048576)+' MB)</span>'):line("Najnovija dostupna",'<span class="muted">još nije provjereno</span>')) +
     line("Zadnja provjera", esc(u.last_check||"nikad")+" · repo "+esc(u.repo)) +
     (u.last_error?'<div class="status critical">'+esc(u.last_error)+'</div>':"") +
     (u.failed&&u.failed.length?line("Neuspjeli buildovi", esc(u.failed.join(", "))):"");
   if(st.role!=="admin") return;
+  const upToDate = utd===true;
   $("upd-ctl").innerHTML = btn("Provjeri sada",{action:"update_check"}) +
     btn(upToDate?"Primijeni (nema novog)":"Instaliraj kad nema meča",{action:"update_apply"},upToDate?"":"danger") +
     btn("Automatski: "+(u.auto?"UKLJUČENO (isključi)":"isključeno (uključi)"),{action:u.auto?"update_auto_off":"update_auto_on"}) +
