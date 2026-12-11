@@ -315,7 +315,8 @@ class Updater:
                 "installed": s.get("installed"), "available": s.get("available"),
                 "pending": s.get("pending"), "last_check": s.get("last_check"), "last_error": s.get("last_error"),
                 "failed": s.get("failed", []), "history": s.get("history", [])[-5:], "working": self.working,
-                "busy": why if busy else "", "version": self.version(), "check_minutes": self.cfg["check_minutes"]}
+                "busy": why if busy else "", "version": self.version(), "up_to_date": self.up_to_date(s),
+                "check_minutes": self.cfg["check_minutes"]}
 
     # ------------------------------------------------------------ helpers
 
@@ -442,6 +443,14 @@ class Updater:
     def files_match(self, inst, man):
         have = inst.get("files") or {}
         return all(have.get(f["name"]) == f["sha256"] for f in man["files"])
+
+    def up_to_date(self, s=None):
+        """True = installed build is the latest release, False = a newer one exists, None = not known
+        (nothing installed through the updater yet, or no successful check yet)."""
+        s = s or self.state()
+        if not s.get("available") or not s.get("installed"):
+            return None
+        return not self.update_available(s)
 
     def update_available(self, s=None):
         s = s or self.state()

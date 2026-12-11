@@ -109,6 +109,7 @@ bk = os.path.join(data, "update", "backups"); b1 = os.path.join(bk, os.listdir(b
 assert open(os.path.join(b1, "mod.ff"), "rb").read() == b"OLD-MOD"
 assert up.apply() == "up to date"
 assert "build-2" in up.version()
+assert up.up_to_date() is True and up.status()["up_to_date"] is True
 
 # --- rollback restores files and commit, and the tag is not installed again
 msg = up.rollback()
