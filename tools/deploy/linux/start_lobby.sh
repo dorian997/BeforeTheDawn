@@ -5,7 +5,8 @@
 cd "$(dirname "$0")" || exit 1
 HOME_DIR="$(pwd)"
 PORT="${BTD_PORT:-28960}"
-MAXCLIENTS="${BTD_MAXCLIENTS:-40}"
+MAXCLIENTS="${BTD_MAXCLIENTS:-64}"
+PRIVATECLIENTS="${BTD_PRIVATECLIENTS:-2}"
 MAP="${BTD_MAP:-mp_sbase}"
 CFG="${BTD_CFG:-server_lobby.cfg}"
 # sv_noauth 1 = no Steam authorization, so players with a non-Steam CoD4 are not kicked after ~90 s
@@ -19,6 +20,7 @@ exec ./cod4x18_dedrun \
 	+set fs_homepath "$HOME_DIR" \
 	+set net_port "$PORT" \
 	+set sv_maxclients "$MAXCLIENTS" \
+	+set sv_privateclients "$PRIVATECLIENTS" \
 	+set fs_game mods/btd \
 	+set btd_server_role lobby \
 	+exec "$CFG" \
