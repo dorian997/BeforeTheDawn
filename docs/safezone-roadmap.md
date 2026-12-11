@@ -17,7 +17,7 @@ Plan only. Nothing here is built yet. Effort: S = hours, M = a day or two, L = s
 
 ## Walking NPCs
 - script_model NPCs moving between points with `moveTo` cost almost nothing on the server, but without a walk animation they slide in a fixed pose. Playing animations on script_models needs the animation set up in the model's animtree, which is extra work.
-- Real bots (`addtestclient`) animate properly but use player slots (the lobby has 40) and PeZBOT has no waypoints on most maps. Not recommended.
+- Real bots (`addtestclient`) animate properly but use player slots (the lobby has 64, 2 of them private) and PeZBOT has no waypoints on most maps. Not recommended.
 - Recommendation: start with standing or turning NPCs (guards, a vendor), add walking only if we find a model with a usable animation.
 
 ## Monitoring console
